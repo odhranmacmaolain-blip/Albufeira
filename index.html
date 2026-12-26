@@ -96,6 +96,11 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 .entryRow button.deleteEntry{flex-shrink:0;font-size:14px}
 .entryRow button.deleteEntry:disabled{opacity:.55}
 .deleteFeedback:empty{display:none}
+.drawPlayer,.drawTask,.drawCredit{display:block;overflow-wrap:anywhere}
+.drawPlayer{color:#aa3020;font-size:1.22em;margin-bottom:7px}
+.dark .drawPlayer{color:#ff997d}
+.drawTask{line-height:1.24}
+.drawCredit{margin-top:9px;font:normal 14px/1.4 Arial,sans-serif;opacity:.82}
 </style>
 <nav><strong>✺ Mission Club</strong><button id=themeBtn aria-label="Toggle dark mode">☾</button><button id=navBtn onclick="location.hash=community.hidden?'community':''">Community</button></nav>
 <header><svg viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
@@ -125,7 +130,7 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 <p id="turnText" aria-live="polite"></p>
 <div id="seatsList" aria-label="Spin order"></div>
 <div class="lobbyControls">
-<button id="seatBtn" onclick="play(tableState.joined?'leave':'sit')">Join lobby</button>
+<button id="seatBtn" onclick="play(tableState.joined?'leave':'sit')">Start Lobby</button>
 <button id="startBtn" class="accent" onclick="play('start')">Start game</button>
 <button id="passBtn" onclick="play('pass')">Pass turn</button>
 </div>
@@ -337,7 +342,7 @@ function showGame(data){
  if(queue.length)draw(2)
  playArea.hidden=ended||!!queue.length
  activeRound.hidden=!(round.player||round.item)
- assignment.textContent=description()
+ assignment.replaceChildren(description())
  review.hidden=!(round.player&&round.item)
  const btns=playArea.querySelectorAll('button')
  btns[0].disabled=!!round.player;btns[1].disabled=!!round.item;btns[2].disabled=!!(round.item||round.player)
@@ -348,10 +353,21 @@ function showGame(data){
 }
 function description(){
  const r=game.round,item=rows.find(x=>x.id===r.item)
- return [r.player||'Spin names next',item?item.mission+' · '+points(item.id)+' pts\nAdded by '+item.author:'Spin challenges next'].join('\n')
+ const content=document.createDocumentFragment()
+ function line(className,text){
+ const span=document.createElement('span')
+ span.className=className;span.textContent=text;content.append(span)
+ }
+ line(r.player?'drawPlayer':'drawTask',r.player||'Spin names next')
+ if(item){
+ const value=points(item.id)
+ line('drawTask',item.mission+' · '+value+(value===1?' pt':' pts'))
+ line('drawCredit','Added by '+item.author)
+ }else line('drawTask','Spin challenges next')
+ return content
 }
 function message(title,text,question=false){
- drawLabel.textContent=title;result.textContent=text;answerBtns.hidden=!question;doneBtn.hidden=question
+ drawLabel.textContent=title;result.replaceChildren(text);answerBtns.hidden=!question;doneBtn.hidden=question
  if(!win.open)win.showModal()
 }
 function ask(){
@@ -464,7 +480,7 @@ function showLobby(data){
  }
  seatsList.append(chip)
  })
- seatBtn.textContent=joined?'Leave lobby':'Join lobby'
+ seatBtn.textContent=joined?'Leave Lobby':players.length?'Join Lobby':'Start Lobby'
  seatBtn.disabled=!!queue.length||!joined&&players.includes(data.user)
  seatBtn.classList.toggle('accent',!joined)
  startBtn.hidden=!host||started

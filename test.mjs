@@ -65,7 +65,8 @@ await run('draw',{mode:0})
 await run('draw',{mode:1})
 const loser=state.game.round.player
 assert.deepEqual((await run('answer',{completed:false})).queue,[loser])
-assert.equal((await run('punish')).last.who,loser)
+const spinSeat=name=>name==='Sam'?{}:{name,hostKey:'',seat:name==='Alex'?'second-test-browser-1234567':'third-browser-token-for-test'}
+assert.equal((await run('punish',spinSeat(loser))).last.who,loser)
 const winner=(await run('draw',{mode:2,name:'Alex',hostKey:'',seat:'second-test-browser-1234567'})).round.player
 const version=state.revision
 const done=await run('answer',{completed:true})
@@ -76,7 +77,18 @@ assert.equal(done.final[0].points,3)
 assert.equal(done.queue.length,2)
 assert.ok(!done.queue.includes(winner))
 assert.ok((await call('answer',{code:'points',version,completed:true})).error)
-await run('skip');await run('punish');await run('restart')
+for(const who of done.queue){
+ tick()
+ const wrong=who==='Sam'?'Alex':'Sam'
+ for(const name of new Set([wrong,winner])){
+ assert.match((await call('punish',{code:'points',version:state.revision,hostKey:'private test phrase',...spinSeat(name)})).error,/Only the player/)
+ }
+ const result=await run('punish',spinSeat(who))
+ assert.equal(result.last.who,who)
+ assert.equal(result.last.task,'Test penalty')
+ assert.equal(result.spin.by,who)
+}
+await run('restart')
 await run('settings',{options:{...options,auto:false}})
 await setupGame(run)
 await run('draw',{mode:2})
@@ -383,7 +395,8 @@ for(const auto of [true,false]){
  assert.deepEqual(other.game.flip,flip)
  assert.deepEqual(other.game.spin,spin)
  assert.ok((await call('skip',{...uniqueHost,version:roundData.revision})).error)
- await uniqueStep('skip')
+ await uniqueStep('punish',spinSeat(queue[0]))
+ assert.equal(roundData.game.last.who,flip.faces[flip.side])
  await uniqueStep('restart')
  assert.equal(roundData.game.flip,null)
 }

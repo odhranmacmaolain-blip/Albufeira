@@ -77,6 +77,20 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 #siteInfo .updated,.backHome{font-size:14px}
 #siteInfo form{margin-top:24px;padding-top:8px;border-top:1px solid #8798ae88}
 #siteInfo textarea{height:150px}
+#gameLobby{background:#bfe7fa;padding:18px;border:2px solid;border-radius:20px;margin-top:18px}
+.dark #gameLobby{background:#1b2b43}
+#phase{font:700 12px monospace;text-transform:uppercase;letter-spacing:1px}
+#turnText{font:bold 23px Georgia;margin:12px 0}
+#seatsList,.lobbyControls{display:flex;flex-wrap:wrap;gap:10px}
+#seatsList{margin-bottom:18px}
+.seat{border:1px solid currentColor;padding:7px 12px;border-radius:22px;display:inline-flex;align-items:center;gap:6px;max-width:100%;overflow-wrap:anywhere;font-weight:bold}
+.seat.next{background:#132e58;color:white}
+.seat button{font-size:20px;padding:0 4px;box-shadow:none;background:none;border:none;color:inherit}
+#tableHelp{margin:16px 0 0;font-size:14px}
+.lobbyControls button{padding:10px 15px}
+#spinStatus{text-align:center;font-weight:bold;padding:10px;overflow-wrap:anywhere}
+#playArea button:disabled,#penalties button:disabled,.lobbyControls button:disabled{opacity:.55;cursor:default;transform:none}
+#playArea,#penalties{scroll-margin:20px}
 </style>
 <nav><strong>✺ Mission Club</strong><button id=themeBtn aria-label="Toggle dark mode">☾</button><button id=navBtn onclick="location.hash=community.hidden?'community':''">Community</button></nav>
 <header><svg viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
@@ -101,7 +115,23 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 <button hidden id=editHoliday>Edit holiday</button><details><summary id=memberTitle>Members</summary><p id=members></p><form id=invite class=line autocomplete=off><input required maxlength=26 placeholder="Friend’s name" aria-label="Friend’s name" id=friend><button>Add person</button></form>
 <p>Send your friends this site link and your group code. They can join with their own name.</p><button id=copyLink>Copy link & code</button><p id=linkState></p></details>
 <p id=notice role=status></p>
-<div id=scoreBox>
+<div id="gameLobby" hidden>
+<div class="line"><h2>Game lobby</h2><b id="phase"></b></div>
+<p id="turnText" aria-live="polite"></p>
+<div id="seatsList" aria-label="Spin order"></div>
+<div class="lobbyControls">
+<button id="seatBtn" onclick="play(tableState.joined?'leave':'sit')">Join lobby</button>
+<button id="startBtn" class="accent" onclick="play('start')">Start game</button>
+<button id="passBtn" onclick="play('pass')">Pass turn</button>
+</div>
+<p id="tableHelp"></p>
+</div>
+<p id="gameError" role="alert"></p>
+<div id="spinStatus" hidden role="status"></div>
+<div id=penalties hidden><h2>Punishment wheel</h2><p id=due></p><canvas width=900 height=900 aria-label="Punishment wheel"></canvas><button class=accent onclick="play('punish')">Spin punishment</button> <button onclick="play('skip')">Skip</button></div>
+<div id=activeRound hidden><p id=assignment></p><button class=accent id=review onclick="ask()">Record result</button></div>
+<section id=playArea><article><h2>Who?</h2><canvas width=900 height=900 aria-label="Friends wheel"></canvas><button onclick="spin(0)">Spin names</button></article>
+<article><h2>What?</h2><canvas width=900 height=900 aria-label="Challenge wheel"></canvas><button onclick="spin(1)">Spin challenges</button></article><button id=both onclick="spin(2)">Spin both</button></section><div id=scoreBox>
 <div class=line><h2 id=boardTitle>Leaderboard</h2><button id=rulesBtn onclick="openRules()">Game settings</button></div>
 <div id=viewWrap><select id=boardView aria-label="Leaderboard view" autocomplete=off>
 <option value=live selected>Live</option><option value=games>Finished Games</option>
@@ -112,18 +142,14 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 <p id=finalText></p>
 <div id=hostActions><button class=accent onclick="newGame()">＋ New game</button><button id=endBtn onclick="endGame()">End game</button><button id=cancelBtn onclick="play('cancel')">Cancel draw</button></div>
 </div>
-<p id=gameError role=alert></p>
-<div id=penalties hidden><h2>Punishment wheel</h2><p id=due></p><canvas width=900 height=900 aria-label="Punishment wheel"></canvas><button class=accent onclick="play('punish')">Spin punishment</button> <button onclick="play('skip')">Skip</button></div>
-<div id=activeRound hidden><p id=assignment></p><button class=accent id=review onclick="ask()">Record result</button></div>
-<section id=playArea><article><h2>Who?</h2><canvas width=900 height=900 aria-label="Friends wheel"></canvas><button onclick="spin(0)">Spin names</button></article>
-<article><h2>What?</h2><canvas width=900 height=900 aria-label="Challenge wheel"></canvas><button onclick="spin(1)">Spin challenges</button></article><button id=both onclick="spin(2)">Spin both</button></section>
+
 <details open><summary><span>All challenges <span id=count></span></span></summary><div id=list></div></details>
 <details><summary id=punCount>Punishments</summary><div id=taskList></div></details><details id=logBox><summary>Recent results</summary><div id=recent></div></details><div id=previousGames><h2>Previous games</h2><p id=archiveFeedback role=status></p><div id=archiveList></div></div><footer><span id=status></span><button onclick="sync()">Refresh</button></footer></div><div id="siteInfo" hidden>
 <a class="backHome" href="#">← Back to Mission Club</a>
 <div id="about" hidden>
 <h1 tabindex="-1">About Us</h1>
 <p class="intro">Mission Club started with six friends planning a sixth-year holiday in Albufeira. We had a list of challenges and one question. Who’s going first?</p>
-<p>That’s where the two wheels came in. One picks a person, the other picks a mission. You can spin both at once, so nobody has to volunteer their mate.</p>
+<p>That’s where the two wheels came in. One picks a person, the other picks a mission. Join the game lobby from your group page. Once the host starts the game, you’ll take turns spinning, and everyone can watch the same draw on their phone.</p>
 <h2>Make it your trip</h2>
 <p>Give your group a name, pick a banner and send the code to your friends. Everyone can add ideas from their own phone. The host sets the points, chooses when the game ends and decides whether to use the punishment wheel.</p>
 <h2>Keep it fun for everyone</h2>
@@ -156,7 +182,7 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 <p>Other groups can copy a public suggestion. Removing the original doesn’t remove copies already added to other groups.</p>
 <h2>Cookies and device storage</h2>
 <p>“Keep me signed in” is on by default. It sets a login cookie for up to 365 days. Our database holds a matching device record, including your group, display name, host status, expiry and an encrypted copy of the group code for invitations. The app stores verification hashes for group codes and host keys.</p>
-<p>Untick the box on a shared device. Use <b>Sign out / switch group</b> to remove this browser’s login. Clearing cookies also stops automatic sign-in on that browser. Your light or dark theme is stored locally until you change it or clear site data.</p>
+<p>Untick the box on a shared device. Use <b>Sign out / switch group</b> to remove this browser’s login. Clearing cookies also stops automatic sign-in on that browser. We use a temporary browser tab identifier to remember your lobby seat when you are playing without a saved login. Your light or dark theme is stored locally until you change it or clear site data.</p>
 <h2>Hosting and retention</h2>
 <p>Mission Club runs on ChatGPT Sites with Cloudflare hosting and database services. These providers may process connection data such as your IP address and browser information to deliver and protect the site. The game has no advertising or analytics trackers added by us.</p>
 <p>Group records have no automatic expiry. Starting a new game archives the previous one. Hosts can delete archived games. Signing out leaves group records in place. Expired login records stop working at expiry and are cleared during subsequent sign-ins.</p>
@@ -192,7 +218,7 @@ themeBtn.onclick=()=>{theme(!document.body.classList.contains('dark'));try{local
 let names=[];const wheels=[...playArea.querySelectorAll('canvas'),penalties.querySelector('canvas')],angles=[0,0,0],$=id=>document.getElementById(id)
 let rows=[],busy=false,ready=false
 function draw(k){
- const c=wheels[k].getContext('2d'),data=k===2?game.rules.tasks:k?(rows.length?rows.map((r,i)=>rows.length>14?String(i+1):r.mission):Array(8).fill('?')):names
+ const c=wheels[k].getContext('2d'),data=k===2?game.rules.tasks:k?(rows.length?rows.map((r,i)=>rows.length>14?String(i+1):r.mission):Array(8).fill('?')):playerNames()
  const step=2*Math.PI/data.length,ink='#132e58',cream='#fff8e6'
  c.setTransform(2,0,0,2,450,460);c.clearRect(-225,-230,450,450)
  function disc(r,color,y=0){c.beginPath();c.arc(0,y,r,0,7);c.fillStyle=color;c.fill()}
@@ -229,8 +255,8 @@ function updateViews(data,board){
 function renderBoard(){
  if(!totalsData)return
  const mode=boardView.value,live=mode==='live'
- boardView.options[0].textContent=game.ended?'Finished':'Live'
- viewWrap.classList.toggle('live',live&&!game.ended)
+ boardView.options[0].textContent=game.ended?'Finished':game.started?'Live':'Waiting'
+ viewWrap.classList.toggle('live',live&&game.started&&!game.ended)
  const match=mode==='games'&&finishedBoards.find(a=>String(a.number)===gamePick.value)
  gamePick.hidden=mode!=='games'||!finishedBoards.length
  goal.hidden=!live
@@ -261,7 +287,7 @@ function showGame(data){
  if(win.open&&!answerBtns.hidden&&data.revision!==answerVersion)win.close()
  game=data.game;revision=data.revision;host=data.isHost
  const {rules,round,ended,queue}=game
- const board=game.final||names.map(name=>({name,points:game.scores.find(s=>s.name===name)?.points||0})).sort((a,b)=>b.points-a.points)
+ const board=game.final||(game.participants?.length?game.participants:data.lobby.players).map(name=>({name,points:game.scores.find(s=>s.name===name)?.points||0})).sort((a,b)=>b.points-a.points)
  goal.textContent=(ended?'Final scores':rules.auto?'First to '+rules.target+' points':'Target '+rules.target+' · Host ends the game')+' · '+({fail:'Spin on failure',both:'Spin on failure & at the end',end:'End-game spins',off:'No punishment spins'})[rules.when]+(rules.loss?' · −'+rules.loss+' on failure':'')
  punCount.textContent='All punishments ('+rules.tasks.length+')'
  taskList.replaceChildren()
@@ -292,6 +318,7 @@ function showGame(data){
  recent.replaceChildren()
  for(const text of game.history){const p=document.createElement('p');p.textContent=text;recent.append(p)}
  logBox.hidden=!game.history.length
+ showLobby(data)
 }
 function description(){
  const r=game.round,item=rows.find(x=>x.id===r.item)
@@ -380,42 +407,132 @@ function spin(mode){
  if(mode&&!rows.length)return add()
  play('draw',{mode})
 }
-function animate(keys,indices){
- const start=performance.now(),from=angles.slice(),delta=[]
- for(const k of keys)delta[k]=Math.PI*2*(6+k-indices[k]/[names,rows,game.rules.tasks][k].length)-from[k]
- return new Promise(resolve=>{
+let tableState=null,lastEvent='',lastRefresh=0,polling=false
+let seatToken=crypto.randomUUID()
+try{
+ const existing=sessionStorage.getItem('mission-seat')
+ if(existing)seatToken=existing
+ else sessionStorage.setItem('mission-seat',seatToken)
+}catch{}
+const playerNames=()=>tableState?.players.length?tableState.players:names
+function showLobby(data){
+ tableState=data.lobby
+ const {players,joined,myTurn,started,turn}=tableState
+ const {round,ended,queue}=game
+ const active=!!(round.item||round.player)
+ gameLobby.hidden=ended
+ phase.textContent=started?'Round '+turn:game.participants?.length?'Paused':'Waiting'
+ const mine=myTurn&&started
+ const next=players[0]
+ turnText.textContent=started?(queue.length?'Punishment round':mine?'Your turn to spin':next+'’s turn to spin'):players.length+' player'+(players.length===1?'':'s')+' in the lobby'
+ seatsList.replaceChildren()
+ players.forEach((name,i)=>{
+ const chip=document.createElement('span')
+ chip.className='seat'+(!i&&started?' next':'')
+ chip.textContent=(i+1)+'. '+name+(joined&&name===data.user?' (you)':'')
+ if(host&&(!joined||name!==data.user)){
+ const remove=document.createElement('button')
+ remove.textContent='×';remove.setAttribute('aria-label','Remove '+name+' from the lobby')
+ remove.onclick=()=>{if(confirm('Remove '+name+' from this lobby? They will stay in the group.'))play('remove',{player:name})}
+ chip.append(remove)
+ }
+ seatsList.append(chip)
+ })
+ seatBtn.textContent=joined?'Leave lobby':'Join lobby'
+ seatBtn.disabled=!!queue.length||!joined&&players.includes(data.user)
+ seatBtn.classList.toggle('accent',!joined)
+ startBtn.hidden=!host||started
+ startBtn.disabled=players.length<2||!rows.length
+ startBtn.textContent=game.participants?.length?'Resume game':'Start game'
+ passBtn.hidden=!host||!started||active||!!queue.length
+ tableHelp.textContent=!joined&&players.includes(data.user)?'This name has a seat on another device. Ask the host to remove that seat to rejoin.':
+ !started?[(players.length<2?'At least two players are needed.':''),(!rows.length?'Add a challenge to start.':''),host?'Join to play or start as a spectator.':'The host starts the game.'].filter(Boolean).join(' '):
+ !joined?'You’re watching. Join to take a turn and appear on the wheel.':
+ active?'The spinner or host records the result.':('Spin in order. The name wheel picks who does the challenge. Next up is '+players[1]+'.')
+ playArea.hidden=!started||ended||!!queue.length
+ endBtn.hidden=!started||ended||!!queue.length
+ activeRound.hidden=!active||!started
+ review.hidden=!(round.player&&round.item&&(mine||host))
+ const buttons=playArea.querySelectorAll('button')
+ buttons[0].disabled=!mine||!!round.player
+ buttons[1].disabled=!mine||!!round.item
+ buttons[2].disabled=!mine||active
+ penalties.querySelectorAll('button').forEach(b=>b.disabled=!(host||joined&&data.user===queue[0]))
+ if(!started&&!ended){goal.textContent='Waiting for the host · Target '+game.rules.target;endBtn.hidden=true}
+}
+function displaySpin(data){
+ const event=data.game.spin
+ if(!event||event.id===lastEvent)return false
+ lastEvent=event.id
+ const remaining=event.end-data.serverTime-data.transit
+ if(remaining<=0||document.hidden||room.hidden)return false
+ busy=true;room.inert=true
+ if(win.open)win.close()
+ const penalty=event.kind==='punish'
+ const area=penalty?penalties:playArea
+ playArea.hidden=penalty;penalties.hidden=!penalty
+ if(penalty)due.textContent=data.game.last.who+' · Punishment wheel'
+ activeRound.hidden=true
+ if(!penalty)rows=rows.slice(0,event.sizes[1])
+ spinStatus.hidden=false
+ spinStatus.textContent=event.by+' is spinning…'
+ if(!document.querySelector('dialog[open]'))area.scrollIntoView({block:'center'})
+ const until=performance.now()+remaining
+ const stop=event.indices.map((i,k)=>i==null?null:Math.PI*2*(6+k-i/event.sizes[k]))
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  function frame(t){
- const p=matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.min(1,Math.max(0,(t-start)/3000))
- for(const k of keys){angles[k]=(from[k]+delta[k]*(1-(1-p)**4))%(2*Math.PI);draw(k)}
- if(p<1)requestAnimationFrame(frame);else resolve()
+ const p=Math.min(1,Math.max(0,1-(until-t)/(event.end-event.start)))
+ if(p>0)spinStatus.textContent=event.by+' is spinning…'
+ else spinStatus.textContent='Get ready · '+event.by+' is up'
+ stop.forEach((angle,k)=>{
+ if(angle===null)return
+ angles[k]=angle*(reduced?(p===1?1:0):1-(1-p)**3)%(2*Math.PI)
+ draw(k)
+ })
+ if(p<1){requestAnimationFrame(frame);return}
+ spinStatus.hidden=true;busy=false;room.inert=false
+ render(data)
+ if(!room.hidden&&!document.querySelector('dialog[open]')){
+ if(penalty)message('PUNISHMENT',game.last.who+'\n'+game.rules.tasks[game.last.index])
+ else if(tableState.myTurn)ask()
+ else if(game.round.item&&game.round.player)message('GROUP DRAW',description())
+ }
  }
  requestAnimationFrame(frame)
- })
+ return true
 }
 async function play(action,opts={},version=revision){
  if(busy)return
  busy=true;++seq;gameError.textContent='';room.inert=true
  try{
- const data=await api(action,{version,...opts})
- names=data.names;rows=data.rows;game=data.game
- if(action==='draw')await animate(opts.mode===2?[0,1]:[opts.mode],[names.indexOf(game.round.player),rows.findIndex(x=>x.id===game.round.item)])
- if(action==='punish')await animate([2],[0,0,game.last.index])
- busy=false;render(data)
+ let data
+ for(let attempt=0;attempt<4;attempt++){
+ try{data=await api(action,{version,...opts});break}
+ catch(err){
+ if(action!=='sit'||attempt===3||!err.message.startsWith('The game changed.'))throw err
+ const fresh=await api('sync')
+ if((fresh.game.number||1)!==(game.number||1))throw err
+ if(fresh.lobby.joined){data=fresh;break}
+ version=fresh.revision
+ }
+ }
+ busy=false;room.inert=false;render(data)
+ if(busy)return
  if(action==='restart'){boardView.value='live';renderBoard()}
  if(action==='settings')rulesBox.close()
- if(action==='draw')ask()
- if(action==='punish')message('PUNISHMENT',game.last.who+'\n'+game.rules.tasks[game.last.index])
+
+
  if(action==='answer'||action==='end'||action==='skip'||action==='restart'){
- const target=game.queue.length?penalties:scoreBox
+ const target=game.queue.length?penalties:game.ended?scoreBox:gameLobby
  target.scrollIntoView({block:'start'})
  if(action==='answer')message(game.ended?'GAME OVER':'RESULT',game.history[0]+(game.ended?'\n'+finalText.textContent:'')+(game.queue.length?'\nPunishment wheel next':''))
  }
  }catch(err){
  gameError.textContent=err.message;ruleError.textContent=err.message+' Reopen settings if the game changed.'
  busy=false;await sync()
- }finally{busy=false;room.inert=false}
+ }finally{if(!busy)room.inert=false}
 }
-let session=null,creatingGroup=false,feed=[],seq=0,pending=null
+let session=null,creatingGroup=false,feed=[],seq=0
 const beach=document.querySelector('header svg').innerHTML
 const scenes={
  dunes:['Desert sunset',`<rect width="1200" height="200" fill="#ffcd9c"/><circle cx="975" cy="94" r="67" fill="#ff784c"/><path fill="#d75c42" d="M0 68Q145 55 320 158T890 148L1080 93L1200 123V200H0Z"/><path fill="#ffab51" d="M0 140Q105 80 255 149T749 151T1200 124V200H0Z"/><path fill="#a33442" d="M0 159Q110 121 345 200H0M1200 137Q1020 131 794 200H1200"/><path stroke="#56233c" stroke-width="15" stroke-linecap="round" fill="none" d="M101 155V37M100 104Q65 104 65 78V67M102 80Q137 80 137 49M1118 159V81M1118 128Q1086 128 1086 105"/></svg>`.replace('</svg>','')],
@@ -467,8 +584,10 @@ function mode(make){
 }
 mode(false)
 async function api(action,values={}){
- const res=await fetch('/api/club',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({...(session||{}),action,...values})})
+ const sent=performance.now()
+ const res=await fetch('/api/club',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({...(session||{}),seat:seatToken,action,...values})})
  const data=await res.json().catch(()=>({}))
+ data.transit=Math.min(1500,(performance.now()-sent)/2)
  if(res.status===401){location.replace(location.pathname);throw Error('Please sign in again.')}
  if(!res.ok)throw Error(data.error||'Couldn’t connect. Please try again.')
  return data
@@ -514,7 +633,8 @@ function page(){
 }
 window.onhashchange=page
 function render(data){
- if(busy){pending=data;return}
+ if(busy)return
+ if(!data.lobby)throw Error('Refresh to reconnect to the game lobby.')
  currentTrip=data.trip;banner(currentTrip);editHoliday.hidden=!data.isHost
  names=data.names;rows=data.rows;groupName.textContent=data.title
  identity.textContent='Playing as '+data.user;members.textContent=names.join(' • ')
@@ -522,7 +642,13 @@ function render(data){
  count.textContent='('+rows.length+')';list.replaceChildren()
  if(!rows.length)list.textContent='Add your first challenge or pick one from the community.'
  rows.forEach((r,i)=>{const p=document.createElement('p'),a=document.createElement('em');p.textContent=(i+1)+'. '+r.mission+' · '+(data.game.rules.weights[r.id]||1)+' pts';a.textContent='Added by '+r.author+(r.shared?' · Shared publicly':'');p.append(a);list.prepend(p)})
- showGame(data);$('status').textContent='● Group up to date';draw(0);draw(1)
+ lastRefresh=Date.now()
+ game=data.game;tableState=data.lobby
+ if(displaySpin(data))return
+ showGame(data);
+ if(game.round.player)angles[0]=-2*Math.PI*playerNames().indexOf(game.round.player)/playerNames().length
+ if(game.round.item&&rows.length)angles[1]=-2*Math.PI*rows.findIndex(x=>x.id===game.round.item)/rows.length
+ $('status').textContent='● Group up to date';draw(0);draw(1)
 }
 login.onsubmit=async e=>{
  e.preventDefault();enter.disabled=true;loginError.textContent=''
@@ -539,10 +665,10 @@ login.onsubmit=async e=>{
  login.reset();render(data);page()}
  catch(err){loginError.textContent=err.message}finally{enter.disabled=false}
 }
-async function sync(){
+async function sync(fast=false){
  if(!session||busy)return
  const id=++seq
- try{const data=await api('sync');if(id===seq)render(data)}
+ try{const data=await api(fast?'pulse':'sync',{version:revision});if(id===seq&&!data.unchanged)render(data)}
  catch{$('status').textContent='Couldn’t sync. Please refresh.'}
 }
 async function change(action,data){
@@ -593,12 +719,23 @@ function showFeed(){
  if(!ideas.childElementCount)ideas.textContent=feed.length?'No matches.':'No community '+feedKind+'s yet. Share one from your group to get started.'
 }
 searchBox.oninput=showFeed
-setInterval(()=>{if(!document.hidden&&!room.hidden)sync()},6000)
+async function watchLobby(){
+ if(!document.hidden&&!room.hidden&&session&&!busy&&!polling){
+ polling=true
+ try{await sync(Date.now()-lastRefresh<12000)}finally{polling=false}
+ }
+ setTimeout(watchLobby,tableState?.started||game?.queue?.length?700:1800)
+}
+watchLobby()
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!room.hidden)sync()})
 window.addEventListener('focus',()=>{if(!room.hidden)sync()})
 logOut.onclick=async()=>{
  if(busy)return
  logOut.disabled=true
- try{await api('logout');session=null;location.replace(location.pathname)}
+ try{
+ if(tableState?.joined&&!game.ended)await api('leave',{version:revision}).catch(()=>{})
+ await api('logout');session=null;location.replace(location.pathname)
+ }
  catch{logOut.disabled=false;gameError.textContent='Could not sign out. Check your connection and try again.'}
 }
 async function resume(){

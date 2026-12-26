@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Mission Club · Challenge wheels</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Mission Club · Lads’ Holidays</title>
 <style>
 *{box-sizing:border-box}body{--ink:#132e58;--paper:#fff8e6;--red:#fc532f;margin:0;background:var(--paper);color:var(--ink);font:16px Arial,sans-serif}main,nav{max-width:980px;margin:auto;padding:0 20px}nav,section,summary{display:flex;align-items:center;justify-content:space-between}nav{height:74px}strong{font:bold italic 23px Georgia;letter-spacing:-1px}button,input,textarea,select{font:inherit;color:inherit;border:2px solid var(--ink);padding:12px 19px;border-radius:30px;background:var(--paper)}button{cursor:pointer;font-weight:800;box-shadow:0 3px var(--ink)}button:hover{transform:translateY(-2px)}button:active{transform:translateY(2px);box-shadow:none}button:disabled{opacity:.65;cursor:wait}nav button,#save{background:var(--ink);color:white;box-shadow:none}header{position:relative;text-align:center;overflow:hidden;background:#a7e4f6;border-block:2px solid;height:204px;padding-top:26px}header svg{position:absolute;bottom:0;left:0;width:100%;height:100%}h1,small{position:relative}small{font:bold 12px monospace;letter-spacing:3px}h1{font:italic 1000 clamp(58px,8vw,104px)/1 Georgia;margin:5px 0;letter-spacing:-.075em;text-shadow:2px 3px var(--paper)}section{justify-content:center;gap:8%;text-align:center;position:relative;padding:26px 0}article{width:min(39%,338px)}h2{font:bold 28px Georgia;letter-spacing:-1px;margin:0 0 14px}canvas{display:block;width:100%}article button{min-width:76%;margin-top:12px;background:#ffca44}article+article button{background:#ff8265}#both{position:absolute;top:48%;background:var(--ink);color:white;width:86px;height:86px;box-shadow:0 0 0 5px var(--paper);border-radius:100%;line-height:1.15}summary{cursor:pointer;border-block:2px solid;padding:19px 0;font-weight:bold;font-size:20px}summary:after{content:'＋'}details[open] summary:after{content:'−'}p{line-height:1.5;overflow-wrap:anywhere}#list p{padding-bottom:14px;border-bottom:1px solid #132e5833}em{display:block;font:14px Arial;margin-top:5px}dialog{background:var(--paper);color:inherit;border:3px solid;border-radius:22px;width:min(92%,420px);padding:28px;box-shadow:5px 6px var(--ink)}dialog::backdrop{background:#102748aa}label{font-weight:bold;display:block;margin:17px 0}textarea,select,input{display:block;width:100%;border-radius:12px;margin-top:6px;background:white}textarea{height:110px;resize:vertical}.close{float:right;padding:0 6px;border:none;box-shadow:none;font-size:24px}footer{display:flex;align-items:center;justify-content:space-between;padding:18px 0 32px;font-size:14px}footer button{border:none;box-shadow:none;text-decoration:underline;padding:8px}#result{font:bold 23px Georgia;white-space:pre-line}#status{max-width:65%}
 @media(max-width:700px){nav{height:63px}strong{font-size:19px}nav button{font-size:14px;padding:10px}header{height:155px;padding-top:20px}h1{font-size:13vw}main{padding:0 10px}section{gap:2%;padding:24px 0 85px}article{width:49%}article button{font-size:14px;padding:10px 8px;width:95%}#both{top:auto;bottom:16px;width:98%;height:43px;border-radius:40px}h2{font-size:22px}summary{font-size:18px}small{font-size:10px}}
@@ -16,6 +16,13 @@
 #share{display:inline;width:18px;height:18px;vertical-align:bottom;accent-color:var(--ink)}
 #loginError,#error{color:#a72917}#list{padding-top:12px}
 @media(max-width:500px){.line button{padding:8px 10px}#lobby{margin-top:22px}}
+.preview svg{display:block;width:100%;background:#a7e4f6;border-radius:12px;border:2px solid;margin-bottom:16px}
+.night #heroTitle,.night #strap{color:#fff8e6;text-shadow:1px 2px #132e58}
+#strap{letter-spacing:1px;font-size:clamp(10px,2.4vw,14px);overflow-wrap:anywhere;max-width:95%}
+#heroTitle{letter-spacing:-.05em;overflow-wrap:anywhere;max-width:94%;margin:8px auto}
+#privateKey{display:block;background:#ffdd80;padding:12px;text-align:center;user-select:all;font-size:16px}
+label em{display:inline;font-size:13px;font-weight:400}
+#editHoliday{margin-bottom:18px}#hostLogin{font-size:14px}
 </style>
 <nav><strong>✺ Mission Club</strong><button id=navBtn onclick="location.hash=community.hidden?'community':''">Community</button></nav>
 <header><svg viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
@@ -24,26 +31,28 @@
 <path fill="#ee743f" d="M1200 93L1102 110L1086 132L1032 137L1009 167L968 188L1200 200Z"/><path fill="#ffb450" d="M1200 140L1150 142L1134 170L1097 174L1082 200H1200Z"/>
 <g id="palm" fill="#132e58"><path d="M45 200Q83 134 76 57Q94 128 65 200M78 58Q22 28 -12 90Q31 63 78 58Q27 59 32 118Q48 83 78 58Q114 68 123 104Q133 56 78 58Q119 37 157 58Q125 17 78 58Q104 19 125 15Q91 9 78 58Q62 5 17 19Q58 29 78 58"/></g><use href="#palm" transform="translate(1190 3) scale(-.84 .86)"/>
 <path d="M240 44q13-3 19 7q6-12 21-12m-5 30q9-2 14 5q6-9 14-9M980 41q9-2 16 6q6-12 20-11" fill="none" stroke="#132e58" stroke-width="3"/></svg>
-<small>SPIN • PICK • PLAY</small><h1>Mission Club</h1></header>
+<small id=strap>MISSION CLUB</small><h1 id=heroTitle>Lads’ Holidays</h1></header>
 <main><div id=lobby>
 <div class=tabs><button id=joining onclick="mode(false)">Join group</button><button id=creating onclick="mode(true)">Create group</button></div>
 <form id=login autocomplete=off>
-<label id=titleBox hidden>Group name<input id=clubTitle maxlength=50 placeholder="e.g. Albufeira 2027"></label>
+<label id=titleBox hidden>Group name<input id=clubTitle maxlength=50 placeholder="e.g. The Summer Crew"></label>
 <label>Your name<input id=person required maxlength=26 placeholder="Name on the wheel"></label>
 <label><span id=codeLabel>Group code</span><input id=code required minlength=6 maxlength=40 autocapitalize=none spellcheck=false placeholder="Enter your group's code"></label>
-<p id=hint>Returning? Use the same name and code.</p>
+<div id=newTrip hidden></div><label id=hostLogin>Host key <em>Only for returning hosts</em><input id=returnKey type=password autocomplete=off placeholder="Members leave this blank"></label><p id=hint>Returning? Use the same name and code.</p>
 <button id=enter class=accent>Join group →</button><p role=alert id=loginError></p></form></div>
 <div id=community hidden><div class=line><h2>Community challenges</h2><button onclick="location.hash=''">← Back</button></div>
 <p id=feedHint></p><input type=search placeholder="Search challenges" aria-label="Search challenges" id=searchBox><div id=ideas></div></div>
 <div id=room hidden><div class=line><h2 id=groupName></h2><button class=accent onclick="add()">＋ Add challenge</button></div>
 <div class=line><span id=identity></span><button onclick="location.reload()">Switch group</button></div>
-<details><summary id=memberTitle>Members</summary><p id=members></p><form id=invite class=line autocomplete=off><input required maxlength=26 placeholder="Friend’s name" aria-label="Friend’s name" id=friend><button>Add person</button></form>
+<button hidden id=editHoliday>Edit holiday</button><details><summary id=memberTitle>Members</summary><p id=members></p><form id=invite class=line autocomplete=off><input required maxlength=26 placeholder="Friend’s name" aria-label="Friend’s name" id=friend><button>Add person</button></form>
 <p>Send your friends this site link and your group code. They can join with their own name.</p><button id=copyLink>Copy link & code</button><p id=linkState></p></details>
 <p id=notice role=status></p>
 <section><article><h2>Who?</h2><canvas width=900 height=900 aria-label="Friends wheel"></canvas><button onclick="spin(0)">Spin names</button></article>
 <article><h2>What?</h2><canvas width=900 height=900 aria-label="Challenge wheel"></canvas><button onclick="spin(1)">Spin challenges</button></article><button id=both onclick="spin(2)">Spin both</button></section>
 <details open><summary><span>All challenges <span id=count></span></span></summary><div id=list></div></details>
-<footer><span id=status></span><button onclick="sync()">Refresh</button></footer></div></main><dialog id=edit><button class=close aria-label=Close onclick="edit.close()">×</button><h2>Add a challenge</h2><form id=entry autocomplete=off><label>Challenge<textarea id=task required maxlength=200 placeholder="What’s the mission?"></textarea></label><label><input id=share type=checkbox checked> Add to community page</label><p>Anyone can see and reuse the challenge text. Your name and group stay private. Leave out personal details.</p><button id=save>Add to wheel</button><p id=error role=alert></p></form></dialog>
+<footer><span id=status></span><button onclick="sync()">Refresh</button></footer></div></main><dialog id=holiday><button class=close aria-label=Close onclick="holiday.close()">×</button><h2>Edit holiday</h2><form autocomplete=off id=tripForm><label>Group name<input required maxlength=50 id=editName></label><div id=editFields></div><button class=accent>Save changes</button><p id=tripError role=alert></p></form></dialog>
+<dialog id=keyDialog><h2>Save your host key</h2><p>Keep this key private. You’ll need it with your name and group code to edit the holiday when you return.</p><code id=privateKey></code><p>Share only the group code with friends.</p><button class=accent onclick="keyDialog.close()">I’ve saved it</button></dialog>
+<dialog id=edit><button class=close aria-label=Close onclick="edit.close()">×</button><h2>Add a challenge</h2><form id=entry autocomplete=off><label>Challenge<textarea id=task required maxlength=200 placeholder="What’s the mission?"></textarea></label><label><input id=share type=checkbox checked> Add to community page</label><p>Anyone can see and reuse the challenge text. Your name and group stay private. Leave out personal details.</p><button id=save>Add to wheel</button><p id=error role=alert></p></form></dialog>
 <dialog id=win><button class=close aria-label=Close onclick="win.close()">×</button><small>✺ YOUR DRAW</small><p id=result></p><button onclick="win.close()">Done</button></dialog>
 <script>
 let names=[];const wheels=[...document.querySelectorAll('canvas')],angles=[0,0],$=id=>document.getElementById(id)
@@ -81,7 +90,41 @@ function spin(mode){
  requestAnimationFrame(frame)
 }
 let session=null,creatingGroup=false,feed=[],seq=0,pending=null
+const beach=document.querySelector('header svg').innerHTML
+const scenes={
+ beach:['Beach',beach],
+ sunset:['Sunset',`<defs><linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#ff9881"/><stop offset="1" stop-color="#ffde76"/></linearGradient></defs><rect width="1200" height="200" fill="url(#dusk)"/><circle cx="960" cy="127" r="68" fill="#fff3a7"/><path fill="#bc4861" d="M0 139H1200V200H0Z"/><path stroke="#ffd681" stroke-width="5" d="M850 145h210m-168 12h114m-60 12h81m-125 14h86M280 160h120m-74 26h200"/><path fill="#132e58" d="M0 112L150 150L375 200H0ZM1200 126L980 200H1200Z"/>`+beach.slice(beach.indexOf('<g id="palm"'))],
+ city:['City lights',`<rect width="1200" height="200" fill="#363576"/><circle cx="968" cy="58" r="35" fill="#ffdb8d"/><circle cx="982" cy="49" r="31" fill="#363576"/><path fill="#9660a4" d="M0 134L130 83L400 170L970 150L1200 56V200H0Z"/>`+Array.from({length:40},(_,i)=>{const y=i<9||i>31?50+i*37%99:156+i*23%39;return '<g transform="translate('+i*30+' '+y+')"><rect width="31" height="160" fill="'+(i%2?'#10234c':'#213464')+'"/><path stroke="#ffb996" stroke-width="5" stroke-dasharray="6 7" d="M9 10v75M21 21v95"/></g>'}).join('')+'<path stroke="#fff9d8" stroke-width="3" d="M86 29h14m-7-7v14m135 10h10m-5-5v10m858-18h12m-6-6v12"/>'],
+ peaks:['Mountains',`<rect width="1200" height="200" fill="#b3ece3"/><circle cx="1000" cy="67" r="45" fill="#ffbb52"/><path fill="#568eae" d="M0 90L92 28L156 96L235 45L422 191L817 183L967 90L1010 115L1100 22L1200 80V200H0Z"/><path fill="#fff9e8" d="M49 57L92 28L132 71L88 49L79 62L71 51ZM183 79L235 45L290 88L237 68L226 82L213 69ZM1049 75L1100 22L1160 57L1103 45L1095 60L1083 49Z"/><path fill="#298e85" d="M0 94L410 192L770 177L1200 99V200H0Z"/><path fill="#71cbe6" d="M225 172H994L877 200H310Z"/>`+Array.from({length:30},(_,i)=>'<path fill="#153d48" transform="translate('+(i<15?i*22:1200-(i-15)*22)+' 200) scale(1 '+(1.3-(i%15)*.055)+')" d="M-25 0L-10 -25H-17L0 -'+(45+i*13%36)+'L17 -25H10L25 0Z"/>').join('')]
+}
+let currentTrip={}
+function banner(trip={}){
+ const scene=scenes[trip.scene]?trip.scene:'beach'
+ const svg=document.querySelector('header svg')
+ if(svg.dataset.scene!==scene){svg.innerHTML=scenes[scene][1];svg.dataset.scene=scene}
+ const title=trip.destination||'Lads’ Holidays'
+ heroTitle.textContent=title
+ heroTitle.style.fontSize='min('+Math.min(96,1430/title.length)+'px,'+Math.min(13,141/title.length)+'vw)'
+ strap.textContent=trip.timing||(trip.destination?'LADS’ HOLIDAYS':'MISSION CLUB • TRIP CHALLENGES')
+ document.querySelector('header').classList.toggle('night',scene==='city')
+}
+function settings(container,prefix){
+ container.innerHTML='<label>Where? <em>Optional</em><input maxlength="42" id="'+prefix+'Place" placeholder="City or destination"></label><label>When? <em>Optional</em><input maxlength="38" id="'+prefix+'Time" placeholder="Month or travel dates"></label><label>Banner image<select id="'+prefix+'Scene">'+Object.entries(scenes).map(([v,[label]])=>'<option value="'+v+'">'+label+'</option>').join('')+'</select></label><div class="preview" aria-hidden="true"></div>'
+ const update=()=>{const v=$(prefix+'Scene').value;container.lastChild.innerHTML='<svg viewBox="0 0 1200 200">'+scenes[v][1].replaceAll('palm',prefix+'Palm').replaceAll('dusk',prefix+'Dusk')+'</svg>';if(prefix==='new')banner(values(prefix))}
+ container.oninput=update;update()
+}
+function values(prefix){return {destination:$(prefix+'Place').value.trim(),timing:$(prefix+'Time').value.trim(),scene:$(prefix+'Scene').value}}
+settings(newTrip,'new');settings(editFields,'edit')
+editHoliday.onclick=()=>{
+ editName.value=groupName.textContent;editPlace.value=currentTrip.destination||'';editTime.value=currentTrip.timing||'';editScene.value=currentTrip.scene||'beach'
+ editFields.oninput();tripError.textContent='';holiday.showModal()
+}
+tripForm.onsubmit=async e=>{
+ e.preventDefault()
+ try{await change('editTrip',{title:editName.value,trip:values('edit')});holiday.close()}catch(err){tripError.textContent=err.message}
+}
 function mode(make){
+ newTrip.hidden=!make;hostLogin.hidden=make;banner(make?values('new'):{})
  creatingGroup=make;titleBox.hidden=!make;clubTitle.required=make
  creating.classList.toggle('selected',make);joining.classList.toggle('selected',!make)
  codeLabel.textContent=make?'Choose a group code':'Group code'
@@ -106,6 +149,7 @@ function page(){
 window.onhashchange=page
 function render(data){
  if(busy){pending=data;return}
+ currentTrip=data.trip;banner(currentTrip);editHoliday.hidden=!data.isHost
  names=data.names;rows=data.rows;groupName.textContent=data.title
  identity.textContent='Playing as '+data.user;members.textContent=names.join(' • ')
  memberTitle.textContent='Members ('+names.length+') & invites'
@@ -116,8 +160,9 @@ function render(data){
 }
 login.onsubmit=async e=>{
  e.preventDefault();enter.disabled=true;loginError.textContent=''
- const credentials={code:code.value.trim(),name:person.value.trim()}
- try{const data=await api(creatingGroup?'create':'join',{...credentials,title:clubTitle.value})
+ const credentials={code:code.value.trim(),name:person.value.trim(),hostKey:creatingGroup?'':returnKey.value.trim()}
+ try{const data=await api(creatingGroup?'create':'join',{...credentials,title:clubTitle.value,trip:values('new')})
+ if(data.issued){credentials.hostKey=data.issued;privateKey.textContent=data.issued;keyDialog.showModal()}
  session=credentials;login.reset();render(data);page()}
  catch(err){loginError.textContent=err.message}finally{enter.disabled=false}
 }

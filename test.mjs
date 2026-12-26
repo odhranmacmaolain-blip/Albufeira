@@ -77,7 +77,12 @@ assert.equal(done.final[0].points,3)
 assert.equal(done.queue.length,2)
 assert.ok(!done.queue.includes(winner))
 assert.ok((await call('answer',{code:'points',version,completed:true})).error)
-for(const who of done.queue){
+for(const [i,who] of done.queue.entries()){
+ if(i){
+ tick()
+ assert.match((await call('punish',{code:'points',version:state.revision,hostKey:'private test phrase',...spinSeat(who)})).error,/Add another/)
+ await run('add',{kind:'punishment',mission:'Another penalty'})
+ }
  tick()
  const wrong=who==='Sam'?'Alex':'Sam'
  for(const name of new Set([wrong,winner])){
@@ -85,7 +90,8 @@ for(const who of done.queue){
  }
  const result=await run('punish',spinSeat(who))
  assert.equal(result.last.who,who)
- assert.equal(result.last.task,'Test penalty')
+ assert.equal(result.last.task,i?'Another penalty':'Test penalty')
+ assert.equal(result.spin.tasks.length,1)
  assert.equal(result.spin.by,who)
 }
 await run('restart')
@@ -401,3 +407,18 @@ for(const auto of [true,false]){
  assert.equal(roundData.game.flip,null)
 }
 console.log('Shared coin flips, target and manual endings, spin lock and reset passed')
+
+await uniqueStep('settings',{options:{target:1,auto:true,loss:0,when:'end',count:2,samePunishment:true}})
+assert.deepEqual(roundData.game.rules.tasks,['Sing'])
+await setupGame(uniqueStep)
+await uniqueStep('sit',spinSeat('Jamie'))
+await uniqueStep('draw',{mode:2})
+await uniqueStep('answer',{completed:true})
+const groupDue=roundData.game.queue
+assert.equal(groupDue.length,2)
+await uniqueStep('punish',spinSeat(groupDue[0]))
+assert.equal(roundData.game.last.who,groupDue.join(', '))
+assert.deepEqual(roundData.game.queue,[])
+await uniqueStep('restart')
+assert.deepEqual(roundData.game.usedTasks,[])
+console.log('Shared punishment, distinct spins, exhausted wheel and task preservation passed')

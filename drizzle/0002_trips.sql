@@ -1,0 +1,1 @@
+CREATE TABLE trips (club TEXT PRIMARY KEY NOT NULL REFERENCES clubs(key), host TEXT NOT NULL, proof TEXT NOT NULL, destination TEXT NOT NULL, timing TEXT NOT NULL, scene TEXT NOT NULL);

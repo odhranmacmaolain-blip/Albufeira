@@ -259,7 +259,8 @@ export default {async fetch(req,{DB}){
  }
  if(action==='draw'&&!hasTurn())return fail('Wait for your turn to spin.')
  if(action==='answer'&&!hasTurn()&&!isHost)return fail('Only the spinner or host can record this result.')
- if(['skip','punish'].includes(action)&&!isHost&&!(joined()&&game.queue[0]===user))return fail('Only the selected player or host can handle this punishment.')
+ if(action==='punish'&&(!joined()||game.queue[0]!==user))return fail('Only the player due for punishment can spin.')
+ if(action==='skip'&&!isHost&&!(joined()&&game.queue[0]===user))return fail('Only the selected player or host can handle this punishment.')
  if(adding){
  const text=clean(mission,120).replace(/[\r\n]+/g,' ')
  if(!text)return fail('Enter a punishment of 1–120 characters.')
@@ -319,7 +320,7 @@ export default {async fetch(req,{DB}){
  if(['punish','skip'].includes(action)){
  if(!game.queue.length)return fail('No punishment due.')
  const who=game.queue.shift()
- if(action==='punish'){game.last={who,index:Math.floor(Math.random()*game.rules.tasks.length)};beginSpin('punish',[null,null,game.last.index],[0,0,game.rules.tasks.length]);event(who+' · '+game.rules.tasks[game.last.index])}
+ if(action==='punish'){const index=Math.floor(Math.random()*game.rules.tasks.length);game.last={who,index,task:game.rules.tasks[index]};beginSpin('punish',[null,null,game.last.index],[0,0,game.rules.tasks.length]);event(who+' · '+game.rules.tasks[game.last.index])}
  else event(who+' · Skipped punishment')
  }
  const state=JSON.stringify(game)

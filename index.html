@@ -51,6 +51,13 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 .dark button,.dark dialog{box-shadow:0 3px #475e7c}
 .dark nav button,.dark .tabs button{box-shadow:none}
 @media(max-width:480px){nav{padding:0 10px}#themeBtn{padding:6px 9px}nav strong{font-size:16px}nav button{font-size:12px}#uploads{font-size:14px}}
+#hostActions{display:flex;flex-wrap:wrap;gap:12px}
+#previousGames{margin:28px 0 15px}
+.oldGame{width:100%;margin:12px 0;padding:16px;border:1px solid #8798ae88;border-radius:16px;text-align:left;background:#8798ae0c}
+.oldGame .line{margin:0}.oldGame summary{font-size:15px;padding:10px 0;border-bottom:0;border-top:1px solid #8798ae66}
+.oldGame p{margin:12px 0}.oldGame details p{font-size:14px}
+.oldGame button.removeGame{min-width:0;margin:0;background:#be2839;border:1px solid #94182a;color:white;box-shadow:none;padding:10px 17px}
+#archiveFeedback{font-weight:bold}
 </style>
 <nav><strong>✺ Mission Club</strong><button id=themeBtn aria-label="Toggle dark mode">☾</button><button id=navBtn onclick="location.hash=community.hidden?'community':''">Community</button></nav>
 <header><svg viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
@@ -76,10 +83,10 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 <p>Send your friends this site link and your group code. They can join with their own name.</p><button id=copyLink>Copy link & code</button><p id=linkState></p></details>
 <p id=notice role=status></p>
 <div id=scoreBox>
-<div class=line><h2>Leaderboard</h2><button id=rulesBtn onclick="openRules()">Game settings</button></div>
+<div class=line><h2 id=boardTitle>Leaderboard</h2><button id=rulesBtn onclick="openRules()">Game settings</button></div>
 <p id=goal></p><div id=ranks></div>
 <p id=finalText></p>
-<div id=hostActions><button id=endBtn onclick="endGame()">End game</button><button id=cancelBtn onclick="play('cancel')">Cancel draw</button></div>
+<div id=hostActions><button class=accent onclick="newGame()">＋ New game</button><button id=endBtn onclick="endGame()">End game</button><button id=cancelBtn onclick="play('cancel')">Cancel draw</button></div>
 </div>
 <p id=gameError role=alert></p>
 <div id=penalties hidden><h2>Punishment wheel</h2><p id=due></p><canvas width=900 height=900 aria-label="Punishment wheel"></canvas><button class=accent onclick="play('punish')">Spin punishment</button> <button onclick="play('skip')">Skip</button></div>
@@ -87,7 +94,7 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 <section id=playArea><article><h2>Who?</h2><canvas width=900 height=900 aria-label="Friends wheel"></canvas><button onclick="spin(0)">Spin names</button></article>
 <article><h2>What?</h2><canvas width=900 height=900 aria-label="Challenge wheel"></canvas><button onclick="spin(1)">Spin challenges</button></article><button id=both onclick="spin(2)">Spin both</button></section>
 <details open><summary><span>All challenges <span id=count></span></span></summary><div id=list></div></details>
-<details><summary id=punCount>Punishments</summary><div id=taskList></div></details><details id=logBox><summary>Recent results</summary><div id=recent></div></details><footer><span id=status></span><button onclick="sync()">Refresh</button></footer></div></main><dialog id=holiday><button class=close aria-label=Close onclick="holiday.close()">×</button><h2>Edit holiday</h2><form autocomplete=off id=tripForm><label>Group name<input required maxlength=50 id=editName></label><label>Change host key <em>Optional</em><input id=replaceKey type=password autocomplete=new-password minlength=8 maxlength=100 placeholder="Leave blank to keep current key"><em>Changing the key signs out your other host devices.</em></label><div id=editFields></div><button class=accent>Save changes</button><p id=tripError role=alert></p></form></dialog>
+<details><summary id=punCount>Punishments</summary><div id=taskList></div></details><details id=logBox><summary>Recent results</summary><div id=recent></div></details><div id=previousGames><h2>Previous games</h2><p id=archiveFeedback role=status></p><div id=archiveList></div></div><footer><span id=status></span><button onclick="sync()">Refresh</button></footer></div></main><dialog id=holiday><button class=close aria-label=Close onclick="holiday.close()">×</button><h2>Edit holiday</h2><form autocomplete=off id=tripForm><label>Group name<input required maxlength=50 id=editName></label><label>Change host key <em>Optional</em><input id=replaceKey type=password autocomplete=new-password minlength=8 maxlength=100 placeholder="Leave blank to keep current key"><em>Changing the key signs out your other host devices.</em></label><div id=editFields></div><button class=accent>Save changes</button><p id=tripError role=alert></p></form></dialog>
 <dialog id=edit><button class=close aria-label=Close onclick="edit.close()">×</button><h2 id=entryTitle>Add a challenge</h2><form id=entry autocomplete=off><label><span id=entryLabel>Challenge</span><textarea id=task required maxlength=200 placeholder="What’s the mission?"></textarea></label><label><input id=share type=checkbox checked> Add to community page</label><p>Anyone can see and reuse the text if checked. Your name and group stay private. Leave out personal details.</p><button id=save>Add to wheel</button><p id=error role=alert></p></form></dialog>
 <dialog id=rulesBox><button class=close aria-label=Close onclick="rulesBox.close()">×</button><h2>Game settings</h2>
 <form id=ruleForm>
@@ -157,7 +164,9 @@ function showGame(data){
  finalText.textContent=ended?'Winner'+(board.filter(s=>s.points===board[0].points).length>1?'s':'')+' • '+board.filter(s=>s.points===board[0].points).map(s=>s.name).join(', '):''
  finalText.hidden=!ended
  rulesBtn.hidden=!host||ended||!!queue.length
- hostActions.hidden=!host||!!queue.length;endBtn.textContent=ended?'Start new game':'End game'
+ hostActions.hidden=!host;endBtn.hidden=ended||!!queue.length
+ boardTitle.textContent='Leaderboard · Game '+(game.number||1)
+ showArchives(data.archives||[])
  cancelBtn.hidden=ended||!(round.item||round.player)
  penalties.hidden=!queue.length
  due.textContent=queue.length?queue[0]+' spins next.'+(queue.length>1?' Then '+queue.slice(1).join(', '):''):''
@@ -189,9 +198,54 @@ function answer(completed){
  if(busy)return
  win.close();play('answer',{completed},answerVersion)
 }
+let archiveSignature=''
+function showArchives(items){
+ const signature=JSON.stringify([host,items.map(a=>a.id)])
+ if(signature===archiveSignature)return
+ archiveSignature=signature
+ const opened=new Set([...archiveList.querySelectorAll('details[open]')].map(d=>d.dataset.id))
+ archiveList.replaceChildren()
+ if(!items.length)archiveList.textContent='Previous games will appear here when the host starts a new game.'
+ for(const old of items){
+ const card=document.createElement('article')
+ card.className='oldGame'
+ const row=document.createElement('div'),label=document.createElement('div'),heading=document.createElement('b'),date=document.createElement('em')
+ row.className='line'
+ heading.textContent='Game '+old.number+' · '+(old.ended?'Finished':'Unfinished')
+ date.textContent=new Date(old.date).toLocaleString('en-IE',{dateStyle:'medium',timeStyle:'short'})
+ label.append(heading,date);row.append(label)
+ if(host){
+ const del=document.createElement('button')
+ del.className='removeGame';del.textContent='Delete';del.title='Permanently delete game '+old.number
+ del.setAttribute('aria-label',del.title)
+ del.onclick=async e=>{
+ if(busy||e.detail>1)return
+ archiveFeedback.textContent='';del.disabled=true
+ try{
+ await change('deleteArchive',{archiveId:old.id})
+ archiveFeedback.textContent='Game '+old.number+' deleted.'
+ }catch(err){archiveFeedback.textContent=err.message;del.disabled=false}
+ }
+ row.append(del)
+ }
+ const standings=document.createElement('p')
+ standings.textContent=old.board.map(s=>s.name+' '+s.points).join('  ·  ')
+ const details=document.createElement('details'),summary=document.createElement('summary')
+ details.dataset.id=old.id;details.open=opened.has(old.id)
+ summary.textContent='Game details';details.append(summary)
+ const line=text=>{const p=document.createElement('p');p.textContent=text;details.append(p)}
+ line('Target · '+old.target+' points')
+ if(old.player||old.mission)line('Unfinished draw · '+[old.player,old.mission].filter(Boolean).join(' · '))
+ if(old.queue.length)line('Pending spins · '+old.queue.join(', '))
+ for(const entry of old.history)line(entry)
+ card.append(row,standings,details);archiveList.append(card)
+ }
+}
+function newGame(){
+ if(confirm('Save game '+(game.number||1)+' below and start a fresh scoreboard? Your group, wheels and settings will stay.')){archiveFeedback.textContent='';play('restart')}
+}
 function endGame(){
- const again=game.ended
- if(confirm(again?'Reset scores and recent results? Challenges and rules will stay.':'End the game now? Any unscored draw will be cancelled.'))play(again?'restart':'end')
+ if(confirm('End the game now? Any unscored draw will be cancelled.'))play('end')
 }
 function openRules(){
  const r=game.rules

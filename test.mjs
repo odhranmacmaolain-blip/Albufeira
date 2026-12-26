@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 const db=new DatabaseSync(':memory:')
 for(const file of fs.readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort())db.exec(fs.readFileSync('drizzle/'+file,'utf8'))
 const DB={prepare(sql){const stmt=db.prepare(sql);return {bind(...args){return {all:()=>({results:stmt.all(...args)}),first:()=>stmt.get(...args),run:()=>({meta:stmt.run(...args)})}},all:()=>({results:stmt.all()})}},batch(items){db.exec('BEGIN');try{items.forEach(i=>i.run());db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}}
-const call=async(action,opts={})=>(await worker.fetch(new Request('https://test/api/club',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Sam',code:'000001',action,...opts})}),{DB})).json()
+const call=async(action,opts={})=>(await worker.fetch(new Request('https://test/api/club',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Sam',code:'000001',action,...(action==='create'?{hostKey:'private test phrase'}:{}),...opts})}),{DB})).json()
 assert.ok((await call('join')).error)
 await call('create',{title:'Beach'})
 assert.ok((await call('create',{title:'Taken',name:'Alex'})).error)
@@ -26,7 +26,7 @@ const trip={destination:'Lisbon',timing:'August',scene:'sunset'}
 const created=await call('create',{code:'travel1',title:'Trip',trip})
 assert.equal(created.isHost,true)
 assert.deepEqual(created.trip,trip)
-const hostKey=created.issued
+const hostKey='private test phrase'
 const guest=await call('join',{code:'travel1'})
 assert.equal(guest.isHost,false)
 assert.equal(guest.issued,undefined)
@@ -39,7 +39,7 @@ console.log('Host checks passed')
 const start=await call('create',{title:'Game',code:'points'})
 let state=start
 const run=async(action,opts={})=>{
- const result=await call(action,{code:'points',hostKey:start.issued,version:state.revision,...opts})
+ const result=await call(action,{code:'points',hostKey:'private test phrase',version:state.revision,...opts})
  assert.ok(!result.error,result.error)
  state=result
  return result.game
@@ -47,7 +47,7 @@ const run=async(action,opts={})=>{
 await run('invite',{title:'Alex'})
 await run('invite',{title:'Jamie'})
 await run('add',{mission:'Sing'})
-const options={...state.game.rules,when:'both',count:2,target:3,weights:{[state.rows[0].id]:3}}
+const options={...state.game.rules,tasks:['Test penalty'],when:'both',count:2,target:3,weights:{[state.rows[0].id]:3}}
 for(const action of ['end','settings','cancel','restart'])assert.ok((await call(action,{code:'points',version:state.revision,options})).error)
 await run('settings',{options})
 await run('draw',{mode:0})
@@ -74,7 +74,7 @@ async function deviceRequest(action,body={},cookie=''){
  const set=res.headers.get('Set-Cookie')
  return {data:await res.json(),cookie:set?.split(';')[0],set,status:res.status}
 }
-const fresh=await deviceRequest('create',{name:'Odhrán',title:'Trip',code:'trip99',remember:true})
+const fresh=await deviceRequest('create',{name:'Odhrán',hostKey:'host test phrase',title:'Trip',code:'trip99',remember:true})
 assert.match(fresh.set,/Max-Age=31536000; Secure; HttpOnly; SameSite=Lax/)
 const back=await deviceRequest('restore',{},fresh.cookie)
 assert.equal(back.data.user,'Odhrán')
@@ -91,3 +91,35 @@ db.exec('UPDATE devices SET expires=0')
 assert.equal((await deviceRequest('restore',{},memberLogin.cookie)).data.signedIn,false)
 assert.equal((await deviceRequest('join',{name:'Seb',code:'trip99',remember:false})).set,null)
 console.log('Device persistence, host access, expiry, logout and opt-out passed')
+const config={code:'test1234',title:'Team',hostKey:'Test phrase 2027'}
+assert.ok((await call('create',{...config,hostKey:config.code})).error)
+const g=await call('create',config)
+assert.deepEqual(g.game.rules.tasks,[])
+assert.equal((await call('join',config)).isHost,true)
+assert.ok((await call('join',{...config,hostKey:'Not the key'})).error)
+const task={code:config.code,kind:'punishment',name:'Jo'}
+await call('join',task)
+await call('add',{...task,mission:'Private task'})
+const updated=await call('add',{...task,mission:'Public task',shared:true})
+assert.equal(updated.game.posts[1].author,'Jo')
+assert.deepEqual(await call('feed',{kind:'punishment'}),[{mission:'Public task'}])
+assert.deepEqual(await call('feed'),[{mission:'Public'}])
+assert.ok((await call('import',{...other,kind:'punishment',mission:'Private task'})).error)
+assert.deepEqual((await call('import',{...other,kind:'punishment',mission:'Public task'})).game.rules.tasks,['Public task'])
+const changed=await call('editTrip',{...config,newKey:'New key here',trip:{scene:'aurora'}})
+assert.equal(changed.trip.scene,'aurora')
+assert.ok((await call('join',config)).error)
+assert.equal((await call('join',{...config,hostKey:'New key here'})).isHost,true)
+let single=await call('create',{code:'single',title:'Solo'})
+const step=async(action,args={})=>{single=await call(action,{code:'single',hostKey:'private test phrase',version:single.revision,...args});assert.ok(!single.error,single.error)}
+await step('add',{mission:'Demo'})
+await step('settings',{options:{...single.game.rules,loss:4,weights:{[single.rows[0].id]:6}}})
+for(const completed of [true,false]){await step('draw',{mode:2});await step('answer',{completed})}
+assert.equal(single.game.scores[0].points,2)
+assert.deepEqual(single.game.queue,[])
+console.log('Custom keys, feeds, empty wheel and multi-point loss passed')
+const old=await call('create',{title:'Original',code:'oldkey',hostKey:'legacy test'})
+const oldId=db.prepare("SELECT key FROM clubs WHERE title='Original'").get().key
+db.prepare('INSERT INTO games(club,revision,state) VALUES(?,?,?)').run(oldId,1,JSON.stringify({...old.game,posts:undefined,rules:{...old.game.rules,tasks:['Do a robot dance','Our own idea']}}))
+assert.deepEqual((await call('sync',{code:'oldkey'})).game.rules.tasks,['Our own idea'])
+console.log('Existing custom entries preserved')

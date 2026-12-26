@@ -5,7 +5,10 @@ import assert from 'node:assert/strict'
 const db=new DatabaseSync(':memory:')
 for(const file of fs.readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort())db.exec(fs.readFileSync('drizzle/'+file,'utf8'))
 const DB={prepare(sql){const stmt=db.prepare(sql);return {bind(...args){return {all:()=>({results:stmt.all(...args)}),first:()=>stmt.get(...args),run:()=>({meta:stmt.run(...args)})}},all:()=>({results:stmt.all()})}},batch(items){db.exec('BEGIN');try{const results=items.map(i=>i.run());db.exec('COMMIT');return results}catch(e){db.exec('ROLLBACK');throw e}}}
-const call=async(action,opts={})=>(await worker.fetch(new Request('https://test/api/club',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Sam',code:'000001',action,...(action==='create'?{hostKey:'private test phrase'}:{}),...opts})}),{DB})).json()
+let clock=Date.now()
+Date.now=()=>clock
+const tick=()=>{clock+=6500}
+const call=async(action,opts={})=>(await worker.fetch(new Request('https://test/api/club',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Sam',code:'000001',seat:'one-test-browser-1234567',action,...(action==='create'?{hostKey:'private test phrase'}:{}),...opts})}),{DB})).json()
 assert.ok((await call('join')).error)
 await call('create',{title:'Beach'})
 assert.ok((await call('create',{title:'Taken',name:'Alex'})).error)
@@ -36,9 +39,15 @@ assert.equal((await call('join',{code:'travel1',hostKey})).isHost,true)
 assert.equal((await call('editTrip',{code:'travel1',hostKey,title:'Trip',trip:{scene:'city'}})).trip.scene,'city')
 assert.equal((await call('sync',{code:'travel1'})).trip.destination,'')
 console.log('Host checks passed')
+async function setupGame(send){
+ await send('sit')
+ await send('join',{name:'Alex',hostKey:''})
+ await send('sit',{name:'Alex',hostKey:'',seat:'second-test-browser-1234567'})
+ await send('start')
+}
 const start=await call('create',{title:'Game',code:'points'})
 let state=start
-const run=async(action,opts={})=>{
+const run=async(action,opts={})=>{tick();
  const result=await call(action,{code:'points',hostKey:'private test phrase',version:state.revision,...opts})
  assert.ok(!result.error,result.error)
  state=result
@@ -50,12 +59,14 @@ await run('add',{mission:'Sing'})
 const options={...state.game.rules,tasks:['Test penalty'],when:'both',count:2,target:3,weights:{[state.rows[0].id]:3}}
 for(const action of ['end','settings','cancel','restart'])assert.ok((await call(action,{code:'points',version:state.revision,options})).error)
 await run('settings',{options})
+await setupGame(run)
+await run('sit',{name:'Jamie',hostKey:'',seat:'third-browser-token-for-test'})
 await run('draw',{mode:0})
 await run('draw',{mode:1})
 const loser=state.game.round.player
 assert.deepEqual((await run('answer',{completed:false})).queue,[loser])
 assert.equal((await run('punish')).last.who,loser)
-const winner=(await run('draw',{mode:2})).round.player
+const winner=(await run('draw',{mode:2,name:'Alex',hostKey:'',seat:'second-test-browser-1234567'})).round.player
 const version=state.revision
 const done=await run('answer',{completed:true})
 assert.equal(done.finishReason,'target')
@@ -67,6 +78,7 @@ assert.ok(!done.queue.includes(winner))
 assert.ok((await call('answer',{code:'points',version,completed:true})).error)
 await run('skip');await run('punish');await run('restart')
 await run('settings',{options:{...options,auto:false}})
+await setupGame(run)
 await run('draw',{mode:2})
 assert.equal((await run('answer',{completed:true})).ended,false)
 assert.equal(state.totals.counts.games,1)
@@ -116,10 +128,17 @@ assert.equal(changed.trip.scene,'aurora')
 assert.ok((await call('join',config)).error)
 assert.equal((await call('join',{...config,hostKey:'New key here'})).isHost,true)
 let single=await call('create',{code:'single',title:'Solo'})
-const step=async(action,args={})=>{single=await call(action,{code:'single',hostKey:'private test phrase',version:single.revision,...args});assert.ok(!single.error,single.error)}
+const step=async(action,args={})=>{tick();single=await call(action,{code:'single',hostKey:'private test phrase',version:single.revision,...args});assert.ok(!single.error,single.error)}
 await step('add',{mission:'Demo'})
 await step('settings',{options:{...single.game.rules,loss:4,weights:{[single.rows[0].id]:6}}})
-for(const completed of [true,false]){await step('draw',{mode:2});await step('answer',{completed})}
+await setupGame(step)
+await step('draw',{mode:2})
+await step('answer',{completed:true})
+const actualRandom=Math.random
+Math.random=()=>single.game.scores[0].name==='Alex'?0:0.99
+await step('draw',{mode:2,name:'Alex',hostKey:'',seat:'second-test-browser-1234567'})
+Math.random=actualRandom
+await step('answer',{completed:false})
 assert.equal(single.game.scores[0].points,2)
 assert.deepEqual(single.game.queue,[])
 console.log('Custom keys, feeds, empty wheel and multi-point loss passed')
@@ -130,14 +149,15 @@ assert.deepEqual((await call('sync',{code:'oldkey'})).game.rules.tasks,['Our own
 console.log('Existing custom entries preserved')
 const archiveGroup={code:'savegame',title:'Saved games',hostKey:'a private phrase'}
 let live=await call('create',archiveGroup)
-const move=async(action,args={})=>{
+const move=async(action,args={})=>{tick();
  live=await call(action,{...archiveGroup,version:live.revision,...args})
  assert.ok(!live.error,live.error)
 }
 await move('add',{mission:'Challenge one'})
+await setupGame(move)
 await move('draw',{mode:2})
 await move('answer',{completed:true})
-await move('draw',{mode:2})
+await move('draw',{mode:2,name:'Alex',hostKey:'',seat:'second-test-browser-1234567'})
 const prev=live.revision
 await move('restart')
 assert.ok((await call('restart',{...archiveGroup,version:prev})).error)
@@ -153,6 +173,7 @@ assert.equal(live.game.ended,false)
 assert.equal(live.game.finishedAt,null)
 assert.equal(live.game.finishReason,null)
 assert.equal(live.rows.length,1)
+await setupGame(move)
 await move('end')
 await move('restart')
 assert.equal(live.archives.length,2)
@@ -183,11 +204,12 @@ assert.deepEqual(totals.members[0],{name:'Sam',games:5,wins:4,points:17,week:9,y
 assert.deepEqual(totals.members[1],{name:'Jo',games:5,wins:2,points:14,week:3,year:9})
 assert.equal(totals.members[2].games,0)
 assert.equal(live.totals.counts.games,1)
+await setupGame(move)
 await move('draw',{mode:2});await move('answer',{completed:true})
 assert.equal(live.totals.members[0].points,0)
 await move('end')
 const finishedStats=live.totals
-assert.equal(finishedStats.members[0].points,1)
+assert.equal(finishedStats.members.reduce((a,b)=>a+b.points,0),1)
 assert.ok(live.game.finishedAt)
 await move('restart')
 assert.deepEqual(live.totals,finishedStats)
@@ -212,3 +234,64 @@ for(const path of ['about','contact','privacy']){
  assert.ok(home.includes('id="'+path+'"'))
 }
 console.log('Public pages, contact validation, storage, cleanup and isolation passed')
+const roomCode='test-live'
+const owner={code:roomCode,hostKey:'a private phrase',seat:'seat-owner-1234567'}
+const friend={code:roomCode,name:'Bea',seat:'seat-friend-1234567'}
+const viewer={code:roomCode,name:'Tom',seat:'seat-viewer-1234567'}
+let liveState=await call('create',{...owner,title:'Live Club'})
+const act=(person,action,opts={})=>call(action,{...person,version:liveState.revision,...opts})
+async function ok(person,action,opts={}){
+ const response=await act(person,action,opts)
+ assert.ok(!response.error,response.error)
+ liveState=response
+}
+await ok(owner,'add',{mission:'Demo'})
+await ok(owner,'sit')
+assert.ok((await act(owner,'start')).error)
+await ok(friend,'join');await ok(friend,'sit');await ok(viewer,'join')
+assert.ok((await act(friend,'start')).error)
+assert.ok((await act(owner,'draw',{mode:2})).error)
+await ok(owner,'start')
+assert.deepEqual(liveState.lobby.players,['Sam','Bea'])
+assert.equal(liveState.lobby.myTurn,true)
+assert.ok((await act(friend,'draw',{mode:2})).error)
+assert.ok((await act({...owner,seat:'another-browser-test'},'draw',{mode:2})).error)
+const rev=liveState.revision
+await ok(owner,'draw',{mode:2})
+const watch=await act(friend,'pulse',{version:rev})
+assert.deepEqual(watch.game.spin,liveState.game.spin)
+assert.ok(watch.game.spin.start>watch.serverTime)
+assert.equal(watch.game.seats,undefined)
+assert.equal(watch.lobby.myTurn,false)
+assert.ok((await act(owner,'answer',{completed:true})).error)
+tick()
+assert.ok((await act(friend,'answer',{completed:true})).error)
+await ok(owner,'answer',{completed:true})
+assert.deepEqual(liveState.lobby.players,['Bea','Sam'])
+assert.ok((await act(owner,'draw',{mode:2})).error)
+await ok(friend,'draw',{mode:2})
+tick()
+await ok(friend,'answer',{completed:true})
+assert.ok(!liveState.game.round.item)
+assert.deepEqual(liveState.lobby.players,['Sam','Bea'])
+await ok(viewer,'sit')
+await ok(owner,'pass')
+assert.deepEqual(liveState.lobby.players,['Bea','Tom','Sam'])
+await ok(friend,'leave')
+await ok(owner,'remove',{player:'Tom'})
+assert.equal(liveState.lobby.started,false)
+await ok(friend,'sit')
+await ok(owner,'start')
+await ok(owner,'end')
+await ok(owner,'restart')
+assert.deepEqual(liveState.lobby.players,[])
+assert.equal(liveState.lobby.started,false)
+console.log('Shared timestamps, host participation, turn rotation, pause and new lobby passed')
+const savedHost=await deviceRequest('create',{name:'Host',title:'Cookie test',code:'cookieQA',hostKey:'test host pass',remember:true})
+const savedLogin={code:'cookieQA',name:'Host',useDevice:true}
+const seated=await deviceRequest('sit',{...savedLogin,version:0},savedHost.cookie)
+assert.equal(seated.data.lobby.joined,true)
+const restored=await deviceRequest('restore',{},savedHost.cookie)
+assert.equal(restored.data.lobby.joined,true)
+assert.equal(restored.data.isHost,true)
+console.log('Remembered host seat restored')

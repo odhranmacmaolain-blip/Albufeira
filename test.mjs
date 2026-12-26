@@ -36,3 +36,36 @@ assert.equal((await call('join',{code:'travel1',hostKey})).isHost,true)
 assert.equal((await call('editTrip',{code:'travel1',hostKey,title:'Trip',trip:{scene:'city'}})).trip.scene,'city')
 assert.equal((await call('sync',{code:'travel1'})).trip.destination,'')
 console.log('Host checks passed')
+const start=await call('create',{title:'Game',code:'points'})
+let state=start
+const run=async(action,opts={})=>{
+ const result=await call(action,{code:'points',hostKey:start.issued,version:state.revision,...opts})
+ assert.ok(!result.error,result.error)
+ state=result
+ return result.game
+}
+await run('invite',{title:'Alex'})
+await run('invite',{title:'Jamie'})
+await run('add',{mission:'Sing'})
+const options={...state.game.rules,when:'both',count:2,target:3,weights:{[state.rows[0].id]:3}}
+for(const action of ['end','settings','cancel','restart'])assert.ok((await call(action,{code:'points',version:state.revision,options})).error)
+await run('settings',{options})
+await run('draw',{mode:0})
+await run('draw',{mode:1})
+const loser=state.game.round.player
+assert.deepEqual((await run('answer',{completed:false})).queue,[loser])
+assert.equal((await run('punish')).last.who,loser)
+const winner=(await run('draw',{mode:2})).round.player
+const version=state.revision
+const done=await run('answer',{completed:true})
+assert.equal(done.final[0].name,winner)
+assert.equal(done.final[0].points,3)
+assert.equal(done.queue.length,2)
+assert.ok(!done.queue.includes(winner))
+assert.ok((await call('answer',{code:'points',version,completed:true})).error)
+await run('skip');await run('punish');await run('restart')
+await run('settings',{options:{...options,auto:false}})
+await run('draw',{mode:2})
+assert.equal((await run('answer',{completed:true})).ended,false)
+assert.equal((await run('end')).ended,true)
+console.log('Scoring, permissions, duplicate results, punishments and endings passed')

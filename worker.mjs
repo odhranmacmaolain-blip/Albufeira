@@ -58,7 +58,7 @@ export default {async fetch(req,{DB}){
  return reply({ok:true},201)
  }
  if(path!='/api/club'||req.method!=='POST'||!req.headers.get('Content-Type')?.startsWith('application/json'))return reply({},404)
- let {seat,player,archiveId,kind,newKey,useDevice,remember,version,mode,completed,options,trip={},hostKey,action,code,name,title,mission,shared}=await req.json().catch(()=>null)||{}
+ let {entryId,seat,player,archiveId,kind,newKey,useDevice,remember,version,mode,completed,options,trip={},hostKey,action,code,name,title,mission,shared}=await req.json().catch(()=>null)||{}
  const q=(sql,...args)=>DB.prepare(sql).bind(...args)
  const publicTasks="SELECT json_extract(t.value,'$.text') AS mission FROM games g,json_each(g.state,'$.posts') t WHERE json_extract(t.value,'$.shared')=1"
  if(action==='feed'&&kind==='punishment')return reply((await DB.prepare(publicTasks+" GROUP BY mission ORDER BY MAX(json_extract(t.value,'$.time')) DESC").all()).results)
@@ -144,7 +144,6 @@ export default {async fetch(req,{DB}){
  if(action==='import'&&!await q('SELECT id FROM missions WHERE shared=1 AND mission=?',text).first())return fail('That challenge is unavailable.')
  if(!(await q('INSERT OR IGNORE INTO missions(club,author,mission,shared) VALUES(?,?,?,?)',key,user,text,Number(action==='add'&&shared===true)).run()).meta.changes)return fail('Already on your wheel.')
  }
- const rows=(await q('SELECT id,mission,author,shared FROM missions WHERE club=? ORDER BY id',key).all()).results
  const names=people.map(p=>p.label)
  if(action==='deleteArchive'){
  if(!isHost)return fail('Only the host can delete previous games.')
@@ -152,6 +151,7 @@ export default {async fetch(req,{DB}){
  }
  let snapshot
  const saved=await q('SELECT revision,state FROM games WHERE club=?',key).first()
+ const rows=(await q('SELECT id,mission,author,shared FROM missions WHERE club=? ORDER BY id',key).all()).results
  let revision=saved?.revision||0
  const defaults={target:10,auto:true,when:'fail',count:1,loss:0,weights:{},tasks:[]}
  const legacy=['Do a robot dance','Speak in rhyme for one turn','Give a 20-second weather report','Do your best celebrity impression','Narrate the next spin like a commentator','Pose like a statue for 15 seconds']
@@ -195,13 +195,31 @@ export default {async fetch(req,{DB}){
  }
  game.round={}
  }
- if(adding||['sit','leave','remove','start','pass','settings','draw','answer','end','punish','skip','restart','cancel'].includes(action)){
- if(['start','pass','remove','settings','end','restart','cancel'].includes(action)&&!isHost)return fail('Only the host can do this.')
+ const deleting=action==='deleteEntry'
+ let deleteMission
+ if(deleting||adding||['sit','leave','remove','start','pass','settings','draw','answer','end','punish','skip','restart','cancel'].includes(action)){
+ if((deleting||['start','pass','remove','settings','end','restart','cancel'].includes(action))&&!isHost)return fail('Only the host can do this.')
  if(!adding&&version!==revision)return fail('The game changed. Refresh and try again.')
  const r=game.round
- if(!adding&&game.queue.length&&!['restart','punish','skip'].includes(action))return fail('Finish or skip the punishment first.')
- if(!adding&&game.ended&&!['restart','punish','skip'].includes(action))return fail('Game over.')
+ if(!deleting&&!adding&&game.queue.length&&!['restart','punish','skip'].includes(action))return fail('Finish or skip the punishment first.')
+ if(!deleting&&!adding&&game.ended&&!['restart','punish','skip'].includes(action))return fail('Game over.')
  if(spinning)return fail('Wait for the wheels to stop.')
+ if(deleting){
+ if(kind==='challenge'){
+ const index=rows.findIndex(row=>row.id===entryId&&row.mission===mission)
+ if(index<0)return fail('That challenge is no longer on this wheel.')
+ rows.splice(index,1)
+ delete game.rules.weights[entryId]
+ if(r.item===entryId)game.round={}
+ deleteMission=q('DELETE FROM missions WHERE changes()=1 AND club=? AND id=? AND mission=?',key,entryId,mission)
+ }else if(kind==='punishment'){
+ const index=game.rules.tasks.indexOf(mission)
+ if(index<0)return fail('That punishment is no longer on this wheel.')
+ game.rules.tasks.splice(index,1)
+ game.posts.splice(index,1)
+ if(!game.rules.tasks.length)game.queue=[]
+ }else return fail('Choose a wheel entry.')
+ }
  if(action==='sit'){
  if(!seatKey)return fail('Reload the page and join again.')
  if(seats.some(s=>s.name===user))return fail('This name is already in the lobby. The host can remove a disconnected player.')
@@ -292,7 +310,7 @@ export default {async fetch(req,{DB}){
  const state=JSON.stringify(game)
  const write=saved?q('UPDATE games SET state=?,revision=revision+1 WHERE club=? AND revision=?',state,key,revision):q('INSERT OR IGNORE INTO games(club,revision,state) VALUES(?,1,?)',key,state)
  // Only archive if the preceding revision-checked write succeeded in this transaction.
- const result=snapshot?(await DB.batch([write,q('INSERT INTO archives(id,club,saved_at,snapshot) SELECT ?,?,?,? WHERE changes()=1',crypto.randomUUID(),key,Date.now(),snapshot)]))[0]:await write.run()
+ const result=deleteMission?(await DB.batch([write,deleteMission]))[0]:snapshot?(await DB.batch([write,q('INSERT INTO archives(id,club,saved_at,snapshot) SELECT ?,?,?,? WHERE changes()=1',crypto.randomUUID(),key,Date.now(),snapshot)]))[0]:await write.run()
  if(!result.meta.changes)return fail('The game changed. Refresh and try again.')
  revision++
  }

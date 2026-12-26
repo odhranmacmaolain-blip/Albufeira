@@ -143,7 +143,7 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 <p id="gameError" role="alert"></p>
 <div id="spinStatus" hidden role="status"></div>
 <section id=tieBreak hidden><h2>Punishment tie-break</h2><p id=tieNames></p><div id=tieCoin aria-hidden=true><span></span><span></span></div><strong id=tieResult aria-live=polite></strong></section>
-<div id=penalties hidden><h2>Punishment wheel</h2><p id=due></p><canvas width=900 height=900 aria-label="Punishment wheel"></canvas><button class=accent onclick="play('punish')">Spin punishment</button> <button onclick="play('skip')">Skip</button></div>
+<div id=penalties hidden><h2>Punishment wheel</h2><p id=due></p><canvas width=900 height=900 aria-label="Punishment wheel"></canvas><button id=punishSpin class=accent onclick="play('punish')">Spin punishment</button> <button id=punishSkip onclick="play('skip')">Skip</button></div>
 <div id=activeRound hidden><p id=assignment></p><button class=accent id=review onclick="ask()">Record result</button></div>
 <section id=playArea><article><h2>Who?</h2><canvas width=900 height=900 aria-label="Friends wheel"></canvas><button onclick="spin(0)">Spin names</button></article>
 <article><h2>What?</h2><canvas width=900 height=900 aria-label="Challenge wheel"></canvas><button onclick="spin(1)">Spin challenges</button></article><button id=both onclick="spin(2)">Spin both</button></section><div id=scoreBox>
@@ -345,7 +345,10 @@ function showGame(data){
  cancelBtn.hidden=ended||!(round.item||round.player)
  showFlip(game.flip)
  penalties.hidden=!queue.length
- due.textContent=queue.length?queue[0]+' spins next.'+(queue.length>1?' Then '+queue.slice(1).join(', '):''):''
+ const ownSpin=data.lobby.joined&&data.user===queue[0]
+ punishSpin.disabled=!ownSpin
+ punishSkip.disabled=!host&&!ownSpin
+ if(queue.length)due.replaceChildren(punishmentText(queue[0],(ownSpin?'Your turn to spin.':'Waiting for their spin.')+(queue.length>1?' Up next · '+queue.slice(1).join(', '):'')))
  if(queue.length)draw(2)
  playArea.hidden=ended||!!queue.length
  activeRound.hidden=!(round.player||round.item)
@@ -357,6 +360,14 @@ function showGame(data){
  for(const text of game.history){const p=document.createElement('p');p.textContent=text;recent.append(p)}
  logBox.hidden=!game.history.length
  showLobby(data)
+}
+function punishmentText(who,task){
+ const content=document.createDocumentFragment()
+ for(const [style,text] of [['drawPlayer',who],['drawTask',task]]){
+ const span=document.createElement('span')
+ span.className=style;span.textContent=text;content.append(span)
+ }
+ return content
 }
 function description(){
  const r=game.round,item=rows.find(x=>x.id===r.item)
@@ -477,7 +488,7 @@ function showLobby(data){
  seatsList.replaceChildren()
  players.forEach((name,i)=>{
  const chip=document.createElement('span')
- chip.className='seat'+(!i&&started?' next':'')
+ chip.className='seat'+(started&&(queue.length?name===queue[0]:!i)?' next':'')
  chip.textContent=(i+1)+'. '+name+(joined&&name===data.user?' (you)':'')
  if(host&&(!joined||name!==data.user)){
  const remove=document.createElement('button')
@@ -511,7 +522,7 @@ function showLobby(data){
  buttons[0].disabled=!mine||!!round.player
  buttons[1].disabled=!mine||!!round.item
  buttons[2].disabled=!mine||active
- penalties.querySelectorAll('button').forEach(b=>b.disabled=!(host||joined&&data.user===queue[0]))
+ if(queue.length)tableHelp.textContent=queue[0]+' spins their own punishment.'
  if(!started&&!ended){goal.textContent='Waiting for the host · Target '+game.rules.target;endBtn.hidden=true}
 }
 function showFlip(flip,rolling=false){
@@ -524,7 +535,7 @@ function showFlip(flip,rolling=false){
  face.style.fontSize=(name.length>16?14:name.length>8?18:24)+'px'
  })
  tieCoin.style.transform='rotateX('+(rolling?0:flip.side*180)+'deg)'
- tieResult.textContent=rolling?'Flipping…':flip.faces[flip.side]+' gets the punishment.'
+ tieResult.replaceChildren(rolling?'Flipping…':punishmentText(flip.faces[flip.side],'Gets the punishment.'))
 }
 function displaySpin(data){
  const event=data.game.spin
@@ -553,7 +564,8 @@ function displaySpin(data){
  const penalty=event.kind==='punish'
  const area=penalty?penalties:playArea
  playArea.hidden=penalty;penalties.hidden=!penalty
- if(penalty)due.textContent=data.game.last.who+' · Punishment wheel'
+ const outcome=penalty?data.game.last:null
+ if(penalty)due.replaceChildren(punishmentText(outcome.who,'Spinning…'))
  activeRound.hidden=true
  if(!penalty)wheelRows=wheelRows.slice(0,event.sizes[1])
  spinStatus.hidden=false
@@ -575,7 +587,7 @@ function displaySpin(data){
  spinStatus.hidden=true;busy=false;room.inert=false
  render(data)
  if(!room.hidden&&!document.querySelector('dialog[open]')){
- if(penalty)message('PUNISHMENT',game.last.who+'\n'+game.rules.tasks[game.last.index])
+ if(penalty)message('PUNISHMENT',punishmentText(outcome.who,outcome.task??data.game.rules.tasks[outcome.index]))
  else if(tableState.myTurn)ask()
  else if(game.round.item&&game.round.player)message('GROUP DRAW',description())
  }
@@ -607,7 +619,7 @@ async function play(action,opts={},version=revision){
  if(action==='answer'||action==='end'||action==='skip'||action==='restart'){
  const target=game.queue.length?penalties:game.ended?scoreBox:gameLobby
  target.scrollIntoView({block:'start'})
- if(action==='answer')message(game.ended?'GAME OVER':'RESULT',game.history[0]+(game.ended?'\n'+finalText.textContent:'')+(game.queue.length?'\nPunishment wheel next':''))
+ if(action==='answer')message(game.ended?'GAME OVER':'RESULT',game.history[0]+(game.ended?'\n'+finalText.textContent:'')+(game.queue.length?'\n'+game.queue[0]+' spins next.':''))
  }
  }catch(err){
  gameError.textContent=err.message;ruleError.textContent=err.message+' Reopen settings if the game changed.'

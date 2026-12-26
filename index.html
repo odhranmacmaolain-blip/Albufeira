@@ -25,7 +25,7 @@ label em{display:inline;font-size:13px;font-weight:400}
 #editHoliday{margin-bottom:18px}#hostLogin{font-size:14px}
 #scoreBox,#activeRound,#penalties{background:#ffefc8;padding:18px;border:2px solid;border-radius:20px;margin:18px 0;scroll-margin-top:12px}
 .rank{display:flex;justify-content:space-between;gap:12px;padding:10px;border-top:1px solid #132e5833;overflow-wrap:anywhere}
-.rank b{white-space:nowrap}.rank:first-child{background:#ffce46;border-radius:9px}
+.rank b{white-space:nowrap}.rank.leading{background:#ffce46;border-radius:9px}
 #goal{font-size:14px}#hostActions{margin-top:14px}#hostActions button{font-size:14px;padding:10px}
 #finalText,#assignment{font:bold 21px Georgia;white-space:pre-line}
 #activeRound,#penalties{text-align:center;background:#bfe7fa}
@@ -43,7 +43,7 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 .dark header{color:#132e58}
 .dark header h1{text-shadow:2px 3px #fff8e6}
 .dark input,.dark textarea,.dark select,.dark dialog,.dark .tabs{background:#1b2b43;color:#f2f6ff}
-.dark .tabs .selected,.dark .accent,.dark article button,.dark #both,.dark nav button,.dark #save,.dark .rank:first-child{color:#132e58}
+.dark .tabs .selected,.dark .accent,.dark article button,.dark #both,.dark nav button,.dark #save,.dark .rank.leading{color:#132e58}
 .dark .tabs .selected,.dark #both,.dark #save,.dark nav button{background:#a7e4f6}
 .dark #scoreBox,.dark #penalties,.dark #activeRound{background:#1b2b43}
 .dark #loginError,.dark #gameError,.dark #ruleError,.dark #error{color:#ffac91}
@@ -58,6 +58,8 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 .oldGame p{margin:12px 0}.oldGame details p{font-size:14px}
 .oldGame button.removeGame{min-width:0;margin:0;background:#be2839;border:1px solid #94182a;color:white;box-shadow:none;padding:10px 17px}
 #archiveFeedback{font-weight:bold}
+#boardView,#gamePick{margin:8px 0 12px;font-weight:bold;padding:11px 12px}
+#boardNote{font-size:14px;margin:4px 0 12px}
 </style>
 <nav><strong>✺ Mission Club</strong><button id=themeBtn aria-label="Toggle dark mode">☾</button><button id=navBtn onclick="location.hash=community.hidden?'community':''">Community</button></nav>
 <header><svg viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
@@ -84,7 +86,12 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 <p id=notice role=status></p>
 <div id=scoreBox>
 <div class=line><h2 id=boardTitle>Leaderboard</h2><button id=rulesBtn onclick="openRules()">Game settings</button></div>
-<p id=goal></p><div id=ranks></div>
+<select id=boardView aria-label="Leaderboard view" autocomplete=off>
+<option value=live selected>This Game</option><option value=games>Finished Games</option>
+<option value=wins>Total Wins</option><option value=points>Total Points</option>
+<option value=week>Total This Week</option><option value=year>Total This Year</option></select>
+<select id=gamePick aria-label="Finished game" hidden></select>
+<p id=boardNote hidden></p><p id=goal></p><div id=ranks></div>
 <p id=finalText></p>
 <div id=hostActions><button class=accent onclick="newGame()">＋ New game</button><button id=endBtn onclick="endGame()">End game</button><button id=cancelBtn onclick="play('cancel')">Cancel draw</button></div>
 </div>
@@ -139,17 +146,55 @@ function draw(k){
 }
 let game,revision,host,ruleVersion,answerVersion
 function points(id){return game.rules.weights[id]||1}
+let currentBoard=[],finishedBoards=[],totalsData
+function updateViews(data,board){
+ currentBoard=board;totalsData=data.totals
+ finishedBoards=data.archives.filter(a=>a.ended)
+ if(game.ended)finishedBoards.unshift({number:game.number||1,board})
+ const ids=finishedBoards.map(a=>a.number).join(',')
+ if(gamePick.dataset.ids!==ids){
+ const previous=gamePick.value
+ gamePick.replaceChildren(new Option('Games completed per player',''))
+ for(const item of finishedBoards)gamePick.add(new Option('Game '+item.number+' · Final scores',String(item.number)))
+ if(finishedBoards.some(item=>String(item.number)===previous))gamePick.value=previous
+ gamePick.dataset.ids=ids
+ }
+ renderBoard()
+}
+function renderBoard(){
+ if(!totalsData)return
+ const mode=boardView.value,live=mode==='live'
+ const match=mode==='games'&&finishedBoards.find(a=>String(a.number)===gamePick.value)
+ gamePick.hidden=mode!=='games'||!finishedBoards.length
+ goal.hidden=!live
+ finalText.hidden=!live||!game.ended
+ boardTitle.textContent=live?'Leaderboard · Game '+(game.number||1):'Leaderboard'
+ boardNote.hidden=live
+ const {members,counts}=totalsData
+ const n=counts[mode]??counts.games
+ const period=mode==='week'?' since Monday (Irish time)':mode==='year'?' since 1 January (Irish time)':''
+ boardNote.textContent=match?'Game '+match.number+' · Final scores':n+' finished game'+(n===1?'':'s')+period+(mode==='wins'?' · Tied leaders each earn a win.':'')
+ const board=live?currentBoard:match?match.board:members.map(m=>({name:m.name,points:m[mode]})).sort((a,b)=>b.points-a.points)
+ const unit=match?'pt':mode==='games'?'game':mode==='wins'?'win':'pt'
+ ranks.replaceChildren()
+ let rank=0
+ board.forEach((s,i)=>{
+ if(i===0||s.points!==board[i-1].points)rank=i+1
+ const row=document.createElement('div'),label=document.createElement('span'),value=document.createElement('b')
+ row.className='rank'+(rank===1&&s.points>0?' leading':'')
+ label.textContent=rank+'.  '+s.name
+ value.textContent=s.points+' '+unit+(s.points===1?'':'s')
+ row.append(label,value);ranks.append(row)
+ })
+}
+boardView.value='live'
+boardView.onchange=()=>{gamePick.value='';renderBoard()}
+gamePick.onchange=renderBoard
 function showGame(data){
  if(win.open&&!answerBtns.hidden&&data.revision!==answerVersion)win.close()
  game=data.game;revision=data.revision;host=data.isHost
  const {rules,round,ended,queue}=game
  const board=game.final||names.map(name=>({name,points:game.scores.find(s=>s.name===name)?.points||0})).sort((a,b)=>b.points-a.points)
- ranks.replaceChildren()
- board.forEach((s,i)=>{
- const row=document.createElement('div'),label=document.createElement('span'),value=document.createElement('b')
- row.className='rank';label.textContent=(board.findIndex(v=>v.points===s.points)+1)+'.  '+s.name
- value.textContent=s.points+' pt'+(s.points===1?'':'s');row.append(label,value);ranks.append(row)
- })
  goal.textContent=(ended?'Final scores':rules.auto?'First to '+rules.target+' points':'Target '+rules.target+' · Host ends the game')+' · '+({fail:'Spin on failure',both:'Spin on failure & at the end',end:'End-game spins',off:'No punishment spins'})[rules.when]+(rules.loss?' · −'+rules.loss+' on failure':'')
  punCount.textContent='All punishments ('+rules.tasks.length+')'
  taskList.replaceChildren()
@@ -165,7 +210,7 @@ function showGame(data){
  finalText.hidden=!ended
  rulesBtn.hidden=!host||ended||!!queue.length
  hostActions.hidden=!host;endBtn.hidden=ended||!!queue.length
- boardTitle.textContent='Leaderboard · Game '+(game.number||1)
+ updateViews(data,board)
  showArchives(data.archives||[])
  cancelBtn.hidden=ended||!(round.item||round.player)
  penalties.hidden=!queue.length
@@ -288,6 +333,7 @@ async function play(action,opts={},version=revision){
  if(action==='draw')await animate(opts.mode===2?[0,1]:[opts.mode],[names.indexOf(game.round.player),rows.findIndex(x=>x.id===game.round.item)])
  if(action==='punish')await animate([2],[0,0,game.last.index])
  busy=false;render(data)
+ if(action==='restart'){boardView.value='live';renderBoard()}
  if(action==='settings')rulesBox.close()
  if(action==='draw')ask()
  if(action==='punish')message('PUNISHMENT',game.last.who+'\n'+game.rules.tasks[game.last.index])

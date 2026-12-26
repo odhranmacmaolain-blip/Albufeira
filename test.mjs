@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 const db=new DatabaseSync(':memory:')
 for(const file of fs.readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort())db.exec(fs.readFileSync('drizzle/'+file,'utf8'))
-const DB={prepare(sql){const stmt=db.prepare(sql);return {bind(...args){return {all:()=>({results:stmt.all(...args)}),first:()=>stmt.get(...args),run:()=>({meta:stmt.run(...args)})}},all:()=>({results:stmt.all()})}},batch(items){db.exec('BEGIN');try{items.forEach(i=>i.run());db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}}
+const DB={prepare(sql){const stmt=db.prepare(sql);return {bind(...args){return {all:()=>({results:stmt.all(...args)}),first:()=>stmt.get(...args),run:()=>({meta:stmt.run(...args)})}},all:()=>({results:stmt.all()})}},batch(items){db.exec('BEGIN');try{const results=items.map(i=>i.run());db.exec('COMMIT');return results}catch(e){db.exec('ROLLBACK');throw e}}}
 const call=async(action,opts={})=>(await worker.fetch(new Request('https://test/api/club',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Sam',code:'000001',action,...(action==='create'?{hostKey:'private test phrase'}:{}),...opts})}),{DB})).json()
 assert.ok((await call('join')).error)
 await call('create',{title:'Beach'})
@@ -123,3 +123,36 @@ const oldId=db.prepare("SELECT key FROM clubs WHERE title='Original'").get().key
 db.prepare('INSERT INTO games(club,revision,state) VALUES(?,?,?)').run(oldId,1,JSON.stringify({...old.game,posts:undefined,rules:{...old.game.rules,tasks:['Do a robot dance','Our own idea']}}))
 assert.deepEqual((await call('sync',{code:'oldkey'})).game.rules.tasks,['Our own idea'])
 console.log('Existing custom entries preserved')
+const archiveGroup={code:'savegame',title:'Saved games',hostKey:'a private phrase'}
+let live=await call('create',archiveGroup)
+const move=async(action,args={})=>{
+ live=await call(action,{...archiveGroup,version:live.revision,...args})
+ assert.ok(!live.error,live.error)
+}
+await move('add',{mission:'Challenge one'})
+await move('draw',{mode:2})
+await move('answer',{completed:true})
+await move('draw',{mode:2})
+const prev=live.revision
+await move('restart')
+assert.ok((await call('restart',{...archiveGroup,version:prev})).error)
+assert.deepEqual(live.game.scores,[])
+assert.equal(live.archives.length,1)
+const first=live.archives[0]
+assert.equal(first.board[0].points,1)
+assert.equal(first.mission,'Challenge one')
+assert.equal(first.ended,false)
+assert.equal(live.rows.length,1)
+await move('end')
+await move('restart')
+assert.equal(live.archives.length,2)
+assert.equal(live.archives[0].ended,true)
+const archiveId=first.id
+assert.ok((await call('deleteArchive',{code:'savegame',archiveId})).error)
+assert.ok((await call('deleteArchive',{code:'single',hostKey:'private test phrase',archiveId})).error)
+const before=live.game
+await move('deleteArchive',{archiveId})
+assert.deepEqual(live.game,before)
+assert.equal(live.archives.length,1)
+assert.equal(live.archives[0].number,2)
+console.log('Archive, stale request, host-only deletion and group isolation passed')

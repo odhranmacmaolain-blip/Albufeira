@@ -31,7 +31,7 @@ label em{display:inline;font-size:13px;font-weight:400}
 #activeRound,#penalties{text-align:center;background:#bfe7fa}
 #penalties canvas{width:min(100%,330px);margin:12px auto}
 #rulesBox{max-height:88dvh}#weightsBox label{display:flex;gap:10px;justify-content:space-between;align-items:center;overflow-wrap:anywhere}
-#weightsBox input{width:88px;flex-shrink:0;padding:10px}#tasksField{height:170px}
+#weightsBox input{width:88px;flex-shrink:0;padding:10px}
 #gameError,#ruleError{color:#972613}button:disabled{cursor:default}
 #themeBtn{padding:7px 12px;font-size:21px;margin-left:auto;margin-right:8px;line-height:1.2}
 #taskList p{border-bottom:1px solid #8798ae66;padding-bottom:12px}
@@ -217,8 +217,9 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 <label>Points lost on failure<input type=number min=0 max=100 required id=lossSetting><em>Choose 0–100. Scores stop at zero.</em></label>
 <label>Punishment wheel<select id=triggerSetting><option value=fail>After a failed challenge</option><option value=end>At the end of the game</option><option value=both>After failures and at the end</option><option value=off>Off</option></select></label>
 <label>Lowest scorers to punish at the end<input id=loserCount type=number min=1 max=100 required></label>
+<div id=multiPunishment hidden><label>End-game punishments<select id=punishmentMode><option value=different>Different punishment for each player</option><option value=same>Same punishment for everyone selected</option></select></label>
+<p id=modeHint></p></div>
 <p>Winners are exempt. Two players tied for the last punishment spot flip a coin. Larger ties are drawn at random. A failed challenge applies only to the player drawn.</p>
-<label>Punishments · one per line<em>Edits here stay in your group. Removing a shared entry also removes your suggestion from Community.</em><textarea id=tasksField rows=6></textarea></label>
 <h2>Challenge points</h2><p>New challenges start at 1 point. Changes apply to unscored draws.</p><div id=weightsBox></div><p id=ruleError role=alert></p><button class=accent>Save settings</button>
 </form></dialog>
 <dialog id=win><button class=close aria-label=Close onclick="win.close()">×</button><small id=drawLabel>YOUR DRAW</small><p id=result></p><div id=answerBtns><p>Was the challenge completed?</p><button class=accent id=yesBtn onclick="answer(true)">Yes</button> <button id=noBtn onclick="answer(false)">Failed</button></div><button id=doneBtn onclick="win.close()">Done</button></dialog>
@@ -233,8 +234,11 @@ themeBtn.onclick=()=>{theme(!document.body.classList.contains('dark'));try{local
 
 let names=[];const wheels=[...playArea.querySelectorAll('canvas'),penalties.querySelector('canvas')],angles=[0,0,0],$=id=>document.getElementById(id)
 let wheelRows=[],rows=[],busy=false,ready=false
+function penaltyPool(){
+ return game.rules.tasks.filter(t=>!game.usedTasks?.includes(t))
+}
 function draw(k){
- const c=wheels[k].getContext('2d'),data=k===2?game.rules.tasks:k?(wheelRows.length?wheelRows.map(r=>wheelRows.length>14?String(rows.indexOf(r)+1):r.mission):Array(8).fill('?')):playerNames()
+ const c=wheels[k].getContext('2d'),data=k===2?(busy&&game.spin?.kind==='punish'&&game.spin.tasks||penaltyPool()):k?(wheelRows.length?wheelRows.map(r=>wheelRows.length>14?String(rows.indexOf(r)+1):r.mission):Array(8).fill('?')):playerNames()
  const step=2*Math.PI/data.length,ink='#132e58',cream='#fff8e6'
  c.setTransform(2,0,0,2,450,460);c.clearRect(-225,-230,450,450)
  function disc(r,color,y=0){c.beginPath();c.arc(0,y,r,0,7);c.fillStyle=color;c.fill()}
@@ -346,10 +350,18 @@ function showGame(data){
  showFlip(game.flip)
  penalties.hidden=!queue.length
  const ownSpin=data.lobby.joined&&data.user===queue[0]
- punishSpin.disabled=!ownSpin
+ const together=ended&&rules.samePunishment&&queue.length>1
+ const emptyPool=!penaltyPool().length
+ punishSpin.disabled=!ownSpin||emptyPool
+ punishSpin.textContent=together?'Spin for everyone':'Spin punishment'
  punishSkip.disabled=!host&&!ownSpin
- if(queue.length)due.replaceChildren(punishmentText(queue[0],(ownSpin?'Your turn to spin.':'Waiting for their spin.')+(queue.length>1?' Up next · '+queue.slice(1).join(', '):'')))
- if(queue.length)draw(2)
+ punishSkip.textContent=together?'Skip '+queue[0]:'Skip'
+ wheels[2].hidden=emptyPool
+ if(queue.length){
+ const note=emptyPool?'No unused punishments left. Add another below or skip.':together?queue[0]+' spins once for everyone listed.':(ownSpin?'Your turn to spin.':'Waiting for their spin.')+(queue.length>1?' Up next · '+queue.slice(1).join(', '):'')
+ due.replaceChildren(punishmentText(together?queue.join(', '):queue[0],note))
+ if(!emptyPool)draw(2)
+ }
  playArea.hidden=ended||!!queue.length
  activeRound.hidden=!(round.player||round.item)
  assignment.replaceChildren(description())
@@ -447,10 +459,15 @@ function newGame(){
 function endGame(){
  if(confirm('End the game now? Any unscored draw will be cancelled.'))play('end')
 }
+function updateMode(){
+ multiPunishment.hidden=!(loserCount.valueAsNumber>=2)
+ modeHint.textContent=punishmentMode.value==='same'?'The first selected player spins once for everyone being punished.':'Each player spins once. If the wheel runs out, add another punishment or skip.'
+}
+loserCount.oninput=punishmentMode.onchange=updateMode
 function openRules(){
  const r=game.rules
  ruleVersion=revision;targetScore.value=r.target;ending.value=r.auto?'auto':'manual';lossSetting.value=r.loss;noRepeats.checked=!!r.noRepeats
- triggerSetting.value=r.when;loserCount.value=r.count;tasksField.value=r.tasks.join('\n')
+ triggerSetting.value=r.when;loserCount.value=r.count;punishmentMode.value=r.samePunishment?'same':'different';updateMode()
  weightsBox.replaceChildren()
  for(const row of rows){
  const label=document.createElement('label'),input=document.createElement('input')
@@ -461,7 +478,7 @@ function openRules(){
 ruleForm.onsubmit=e=>{
  e.preventDefault()
  const weights=Object.fromEntries([...weightsBox.querySelectorAll('input')].map(i=>[i.dataset.id,+i.value]))
- play('settings',{options:{noRepeats:noRepeats.checked,target:+targetScore.value,auto:ending.value==='auto',loss:+lossSetting.value,when:triggerSetting.value,count:+loserCount.value,tasks:tasksField.value.split('\n').map(s=>s.trim()).filter(Boolean),weights}},ruleVersion)
+ play('settings',{options:{noRepeats:noRepeats.checked,target:+targetScore.value,auto:ending.value==='auto',loss:+lossSetting.value,when:triggerSetting.value,count:+loserCount.value,samePunishment:+loserCount.value>=2&&punishmentMode.value==='same',weights}},ruleVersion)
 }
 function spin(mode){
  if(mode&&!rows.length)return add()
@@ -565,6 +582,7 @@ function displaySpin(data){
  const area=penalty?penalties:playArea
  playArea.hidden=penalty;penalties.hidden=!penalty
  const outcome=penalty?data.game.last:null
+ if(penalty)wheels[2].hidden=false
  if(penalty)due.replaceChildren(punishmentText(outcome.who,'Spinning…'))
  activeRound.hidden=true
  if(!penalty)wheelRows=wheelRows.slice(0,event.sizes[1])

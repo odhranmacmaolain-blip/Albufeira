@@ -56,7 +56,7 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 .oldGame{width:100%;margin:12px 0;padding:16px;border:1px solid #8798ae88;border-radius:16px;text-align:left;background:#8798ae0c}
 .oldGame .line{margin:0}.oldGame summary{font-size:15px;padding:10px 0;border-bottom:0;border-top:1px solid #8798ae66}
 .oldGame p{margin:12px 0}.oldGame details p{font-size:14px}
-.oldGame button.removeGame{min-width:0;margin:0;background:#be2839;border:1px solid #94182a;color:white;box-shadow:none;padding:10px 17px}
+.entryRow button.deleteEntry,.oldGame button.removeGame{min-width:0;margin:0;background:#be2839;border:1px solid #94182a;color:white;box-shadow:none;padding:10px 17px}
 #archiveFeedback{font-weight:bold}
 #boardView,#gamePick{margin:8px 0 12px;font-weight:bold;padding:11px 12px}
 #boardNote{font-size:14px;margin:4px 0 12px}
@@ -91,6 +91,11 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 #spinStatus{text-align:center;font-weight:bold;padding:10px;overflow-wrap:anywhere}
 #playArea button:disabled,#penalties button:disabled,.lobbyControls button:disabled{opacity:.55;cursor:default;transform:none}
 #playArea,#penalties{scroll-margin:20px}
+.entryRow{display:flex;align-items:center;gap:14px;justify-content:space-between}
+.entryRow span{min-width:0;overflow-wrap:anywhere}
+.entryRow button.deleteEntry{flex-shrink:0;font-size:14px}
+.entryRow button.deleteEntry:disabled{opacity:.55}
+.deleteFeedback:empty{display:none}
 </style>
 <nav><strong>✺ Mission Club</strong><button id=themeBtn aria-label="Toggle dark mode">☾</button><button id=navBtn onclick="location.hash=community.hidden?'community':''">Community</button></nav>
 <header><svg viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
@@ -143,8 +148,8 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 <div id=hostActions><button class=accent onclick="newGame()">＋ New game</button><button id=endBtn onclick="endGame()">End game</button><button id=cancelBtn onclick="play('cancel')">Cancel draw</button></div>
 </div>
 
-<details open><summary><span>All challenges <span id=count></span></span></summary><div id=list></div></details>
-<details><summary id=punCount>Punishments</summary><div id=taskList></div></details><details id=logBox><summary>Recent results</summary><div id=recent></div></details><div id=previousGames><h2>Previous games</h2><p id=archiveFeedback role=status></p><div id=archiveList></div></div><footer><span id=status></span><button onclick="sync()">Refresh</button></footer></div><div id="siteInfo" hidden>
+<details open><summary><span>All challenges <span id=count></span></span></summary><p id=challengeFeedback class=deleteFeedback role=status></p><div id=list></div></details>
+<details><summary id=punCount>Punishments</summary><p id=punishmentFeedback class=deleteFeedback role=status></p><div id=taskList></div></details><details id=logBox><summary>Recent results</summary><div id=recent></div></details><div id=previousGames><h2>Previous games</h2><p id=archiveFeedback role=status></p><div id=archiveList></div></div><footer><span id=status></span><button onclick="sync()">Refresh</button></footer></div><div id="siteInfo" hidden>
 <a class="backHome" href="#">← Back to Mission Club</a>
 <div id="about" hidden>
 <h1 tabindex="-1">About Us</h1>
@@ -283,6 +288,27 @@ function renderBoard(){
 boardView.value='live'
 boardView.onchange=()=>{gamePick.value='';renderBoard()}
 gamePick.onchange=renderBoard
+function addDeleteControl(p,data,kind,mission,entryId){
+ if(!data.isHost)return
+ const content=document.createElement('span'),del=document.createElement('button')
+ content.append(...p.childNodes)
+ p.className='entryRow'
+ del.className='deleteEntry';del.textContent='Delete'
+ del.setAttribute('aria-label','Delete '+kind+' '+mission)
+ del.title='Remove from this wheel'+(kind==='challenge'&&data.game.round.item===entryId?' and cancel the current draw':'')
+ del.onclick=async e=>{
+ if(busy||e.detail>1)return
+ const feedback=kind==='challenge'?challengeFeedback:punishmentFeedback
+ const cancelled=kind==='challenge'&&data.game.round.item===entryId
+ const cleared=kind==='punishment'&&data.game.rules.tasks.length===1&&data.game.queue.length>0
+ del.disabled=true;feedback.textContent=''
+ try{
+ await change('deleteEntry',{version:data.revision,kind,mission,entryId})
+ feedback.textContent=cancelled?'Challenge deleted. The unscored draw was cancelled.':cleared?'Last punishment deleted. Pending spins cleared.':kind==='challenge'?'Challenge deleted.':'Punishment deleted.'
+ }catch(err){feedback.textContent=err.message;del.disabled=false;await sync()}
+ }
+ p.append(content,del)
+}
 function showGame(data){
  if(win.open&&!answerBtns.hidden&&data.revision!==answerVersion)win.close()
  game=data.game;revision=data.revision;host=data.isHost
@@ -297,7 +323,7 @@ function showGame(data){
  }
  for(const item of game.posts){
  const p=document.createElement('p'),a=document.createElement('em')
- p.textContent=item.text;a.textContent='Added by '+item.author+(item.shared?' · Shared publicly':'');p.append(a);taskList.append(p)
+ p.textContent=item.text;a.textContent='Added by '+item.author+(item.shared?' · Shared publicly':'');p.append(a);addDeleteControl(p,data,'punishment',item.text);taskList.append(p)
  }
  finalText.textContent=ended?'Winner'+(board.filter(s=>s.points===board[0].points).length>1?'s':'')+' • '+board.filter(s=>s.points===board[0].points).map(s=>s.name).join(', '):''
  finalText.hidden=!ended
@@ -641,7 +667,7 @@ function render(data){
  memberTitle.textContent='Members ('+names.length+') & invites'
  count.textContent='('+rows.length+')';list.replaceChildren()
  if(!rows.length)list.textContent='Add your first challenge or pick one from the community.'
- rows.forEach((r,i)=>{const p=document.createElement('p'),a=document.createElement('em');p.textContent=(i+1)+'. '+r.mission+' · '+(data.game.rules.weights[r.id]||1)+' pts';a.textContent='Added by '+r.author+(r.shared?' · Shared publicly':'');p.append(a);list.prepend(p)})
+ rows.forEach((r,i)=>{const p=document.createElement('p'),a=document.createElement('em');p.textContent=(i+1)+'. '+r.mission+' · '+(data.game.rules.weights[r.id]||1)+' pts';a.textContent='Added by '+r.author+(r.shared?' · Shared publicly':'');p.append(a);addDeleteControl(p,data,'challenge',r.mission,r.id);list.prepend(p)})
  lastRefresh=Date.now()
  game=data.game;tableState=data.lobby
  if(displaySpin(data))return

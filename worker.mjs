@@ -6,7 +6,7 @@ export default {async fetch(req,{DB}){
  const reply=(v,status=200)=>Response.json(v,{status,headers})
  const fail=error=>reply({error},400)
  if(path!='/api/club'||req.method!=='POST'||!req.headers.get('Content-Type')?.startsWith('application/json'))return reply({},404)
- let {kind,newKey,useDevice,remember,version,mode,completed,options,trip={},hostKey,action,code,name,title,mission,shared}=await req.json().catch(()=>null)||{}
+ let {archiveId,kind,newKey,useDevice,remember,version,mode,completed,options,trip={},hostKey,action,code,name,title,mission,shared}=await req.json().catch(()=>null)||{}
  const q=(sql,...args)=>DB.prepare(sql).bind(...args)
  const publicTasks="SELECT json_extract(t.value,'$.text') AS mission FROM games g,json_each(g.state,'$.posts') t WHERE json_extract(t.value,'$.shared')=1"
  if(action==='feed'&&kind==='punishment')return reply((await DB.prepare(publicTasks+" GROUP BY mission ORDER BY MAX(json_extract(t.value,'$.time')) DESC").all()).results)
@@ -90,6 +90,11 @@ export default {async fetch(req,{DB}){
  }
  const rows=(await q('SELECT id,mission,author,shared FROM missions WHERE club=? ORDER BY id',key).all()).results
  const names=people.map(p=>p.label)
+ if(action==='deleteArchive'){
+ if(!isHost)return fail('Only the host can delete previous games.')
+ if(typeof archiveId!=='string'||!(await q('DELETE FROM archives WHERE club=? AND id=?',key,archiveId).run()).meta.changes)return fail('That game is no longer available.')
+ }
+ let snapshot
  const saved=await q('SELECT revision,state FROM games WHERE club=?',key).first()
  let revision=saved?.revision||0
  const defaults={target:10,auto:true,when:'fail',count:1,loss:0,weights:{},tasks:[]}
@@ -121,7 +126,7 @@ export default {async fetch(req,{DB}){
  if(['settings','end','restart','cancel'].includes(action)&&!isHost)return fail('Only the host can do this.')
  if(!adding&&version!==revision)return fail('The game changed. Refresh and try again.')
  const r=game.round
- if(!adding&&game.queue.length&&!['punish','skip'].includes(action))return fail('Finish or skip the punishment first.')
+ if(!adding&&game.queue.length&&!['restart','punish','skip'].includes(action))return fail('Finish or skip the punishment first.')
  if(!adding&&game.ended&&!['restart','punish','skip'].includes(action))return fail('Game over.')
  if(adding){
  const text=clean(mission,120).replace(/[\r\n]+/g,' ')
@@ -167,8 +172,9 @@ export default {async fetch(req,{DB}){
  }
  if(action==='end')finish()
  if(action==='restart'){
- if(!game.ended)return fail('End this game first.')
- Object.assign(game,{scores:[],history:[],ended:false,final:null,round:{},queue:[]})
+ const board=game.final||names.map(name=>({name,points:score(name)})).sort((a,b)=>b.points-a.points)
+ snapshot=JSON.stringify({number:game.number||1,ended:game.ended,board,target:game.rules.target,history:game.history,player:r.player,mission:rows.find(m=>m.id===r.item)?.mission,queue:game.queue})
+ Object.assign(game,{number:(game.number||1)+1,scores:[],history:[],ended:false,final:null,round:{},queue:[],last:null})
  }
  if(['punish','skip'].includes(action)){
  if(!game.queue.length)return fail('No punishment due.')
@@ -178,7 +184,9 @@ export default {async fetch(req,{DB}){
  }
  const state=JSON.stringify(game)
  const write=saved?q('UPDATE games SET state=?,revision=revision+1 WHERE club=? AND revision=?',state,key,revision):q('INSERT OR IGNORE INTO games(club,revision,state) VALUES(?,1,?)',key,state)
- if(!(await write.run()).meta.changes)return fail('The game changed. Refresh and try again.')
+ // Only archive if the preceding revision-checked write succeeded in this transaction.
+ const result=snapshot?(await DB.batch([write,q('INSERT INTO archives(id,club,saved_at,snapshot) SELECT ?,?,?,? WHERE changes()=1',crypto.randomUUID(),key,Date.now(),snapshot)]))[0]:await write.run()
+ if(!result.meta.changes)return fail('The game changed. Refresh and try again.')
  revision++
  }
  if(action==='create'||action==='join'){
@@ -194,5 +202,6 @@ export default {async fetch(req,{DB}){
  }else if(id)cookie('',0)
  if(remember===true||id)await DB.batch(writes)
  }
- return reply({signedIn:true,inviteCode:restoring?code:undefined,game,revision,rows,names,isHost,trip:info?{destination:info.destination,timing:info.timing,scene:info.scene}:{},title:club.title,user})
+ const archives=(await q('SELECT id,saved_at,snapshot FROM archives WHERE club=? ORDER BY saved_at DESC,rowid DESC',key).all()).results.map(a=>({id:a.id,date:a.saved_at,...JSON.parse(a.snapshot)}))
+ return reply({archives,signedIn:true,inviteCode:restoring?code:undefined,game,revision,rows,names,isHost,trip:info?{destination:info.destination,timing:info.timing,scene:info.scene}:{},title:club.title,user})
 }}

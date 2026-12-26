@@ -146,8 +146,8 @@ export default {async fetch(req,{DB}){
  const pick=arr=>arr[Math.floor(Math.random()*arr.length)]
  const score=n=>game.scores.find(s=>s.name===n)?.points||0
  const event=text=>{game.history.unshift(text);game.history.length=Math.min(12,game.history.length)}
- function finish(){
- game.ended=true;game.finishedAt=Date.now()
+ function finish(reason){
+ game.ended=true;game.finishReason=reason;game.finishedAt=Date.now()
  game.final=names.map(name=>({name,points:score(name)})).sort((a,b)=>b.points-a.points)
  const top=game.final[0].points
  if(game.rules.tasks.length&&['end','both'].includes(game.rules.when)){
@@ -205,13 +205,13 @@ export default {async fetch(req,{DB}){
  event(r.player+' · '+(completed?'Completed +':'Failed ')+delta+' · '+rows.find(x=>x.id===r.item).mission)
  if(!completed&&game.rules.tasks.length&&['fail','both'].includes(game.rules.when))game.queue.push(r.player)
  game.round={}
- if(game.rules.auto&&s.points>=game.rules.target)finish()
+ if(completed&&game.rules.auto&&s.points>=game.rules.target)finish('target')
  }
- if(action==='end')finish()
+ if(action==='end')finish('host')
  if(action==='restart'){
  const board=game.final||names.map(name=>({name,points:score(name)})).sort((a,b)=>b.points-a.points)
- snapshot=JSON.stringify({number:game.number||1,ended:game.ended,finishedAt:game.finishedAt,board,target:game.rules.target,history:game.history,player:r.player,mission:rows.find(m=>m.id===r.item)?.mission,queue:game.queue})
- Object.assign(game,{number:(game.number||1)+1,scores:[],history:[],ended:false,finishedAt:null,final:null,round:{},queue:[],last:null})
+ snapshot=JSON.stringify({number:game.number||1,ended:game.ended===true,finishReason:game.finishReason,finishedAt:game.finishedAt,board,target:game.rules.target,history:game.history,player:r.player,mission:rows.find(m=>m.id===r.item)?.mission,queue:game.queue})
+ Object.assign(game,{number:(game.number||1)+1,scores:[],history:[],ended:false,finishReason:null,finishedAt:null,final:null,round:{},queue:[],last:null})
  }
  if(['punish','skip'].includes(action)){
  if(!game.queue.length)return fail('No punishment due.')

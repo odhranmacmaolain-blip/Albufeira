@@ -156,3 +156,31 @@ assert.deepEqual(live.game,before)
 assert.equal(live.archives.length,1)
 assert.equal(live.archives[0].number,2)
 console.log('Archive, stale request, host-only deletion and group isolation passed')
+const stats=new Function(fs.readFileSync('worker.mjs','utf8').split('const clean=')[0]+';return leaderboards')()
+const record=(number,when,x,y)=>({number,ended:true,finishedAt:Date.parse(when),board:[{name:'Sam',points:x},{name:'Jo',points:y}]})
+const historical=[
+ record(1,'2025-12-31T23:59:59Z',1,5),
+ record(2,'2026-01-01T00:00:00Z',3,2),
+ record(3,'2026-07-05T22:59:59Z',4,4),
+ record(4,'2026-07-05T23:00:00Z',7,2),
+ {...record(5,'2026-07-06T15:00:00Z',90,0),ended:false},
+ {...record(6,'2026-07-06T15:00:00Z',2,1),finishedAt:null,date:Date.parse('2026-07-06T15:00:00Z')}
+]
+const monday=Date.parse('2026-07-06T17:00:00Z')
+const totals=stats(['Sam','Jo','New'],{ended:false},historical,monday)
+assert.deepEqual(totals.counts,{games:5,week:2,year:4})
+assert.deepEqual(totals.members[0],{name:'Sam',games:5,wins:4,points:17,week:9,year:16})
+assert.deepEqual(totals.members[1],{name:'Jo',games:5,wins:2,points:14,week:3,year:9})
+assert.equal(totals.members[2].games,0)
+assert.equal(live.totals.counts.games,1)
+await move('draw',{mode:2});await move('answer',{completed:true})
+assert.equal(live.totals.members[0].points,0)
+await move('end')
+const finishedStats=live.totals
+assert.equal(finishedStats.members[0].points,1)
+assert.ok(live.game.finishedAt)
+await move('restart')
+assert.deepEqual(live.totals,finishedStats)
+await move('deleteArchive',{archiveId:live.archives[0].id})
+assert.equal(live.totals.members[0].points,0)
+console.log('Leaderboard totals, ties, Dublin boundaries, archiving and deletion passed')

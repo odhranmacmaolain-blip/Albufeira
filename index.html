@@ -90,6 +90,7 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 .seat{border:1px solid currentColor;padding:7px 12px;border-radius:22px;display:inline-flex;align-items:center;gap:6px;max-width:100%;overflow-wrap:anywhere;font-weight:bold}
 .seat.next{background:#132e58;color:white}
 .seat button{font-size:20px;padding:0 4px;box-shadow:none;background:none;border:none;color:inherit}
+#newGameBtn{margin-top:16px;padding:10px 15px}
 #tableHelp{margin:16px 0 0;font-size:14px}
 .lobbyControls button{padding:10px 15px}
 #spinStatus{text-align:center;font-weight:bold;padding:10px;overflow-wrap:anywhere}
@@ -154,6 +155,7 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 <p id=notice role=status></p>
 <div id="gameLobby" hidden>
 <div class="line"><h2>Game lobby</h2><b id="phase"></b></div>
+<div id=lobbySetup>
 <div id=modePanel>
 <h3 id=modePrompt>Choose a game mode</h3>
 <div id=modeCards role=group aria-labelledby=modePrompt>
@@ -167,6 +169,8 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 <button id="passBtn" onclick="play('pass')">Pass turn</button>
 </div>
 <p id="tableHelp"></p>
+</div>
+<button id=newGameBtn hidden onclick="newGame()">＋ New game</button>
 </div>
 <p id="gameError" role="alert"></p>
 <div id="spinStatus" hidden role="status"></div>
@@ -183,7 +187,7 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 <select id=gamePick aria-label="Finished game" hidden></select>
 <p id=boardNote hidden></p><p id=goal></p><div id=ranks></div>
 <p id=finalText></p>
-<div id=hostActions><button class=accent onclick="newGame()">＋ New game</button><button id=endBtn onclick="endGame()">End game</button><button id=cancelBtn onclick="play('cancel')">Cancel draw</button></div>
+<div id=hostActions><button id=endBtn onclick="endGame()">End game</button><button id=cancelBtn onclick="play('cancel')">Cancel draw</button></div>
 </div>
 
 <details open><summary><span>All challenges <span id=count></span></span></summary><p id=challengeFeedback class=deleteFeedback role=status></p><div id=list></div></details>
@@ -606,8 +610,11 @@ function showLobby(data){
  }
  modeSummary.textContent=together?'Everyone · One challenge for all players':'Individual · One player per challenge'
  const available=rows.some(row=>row.challengeType==='both'||row.challengeType===chosenMode)
- gameLobby.hidden=ended
- phase.textContent=started?'Round '+turn:game.participants?.length?'Paused':'Waiting'
+ gameLobby.hidden=ended&&!host
+ lobbySetup.hidden=ended
+ newGameBtn.hidden=!host
+ newGameBtn.classList.toggle("accent",ended)
+ phase.textContent=ended?'Finished':started?'Round '+turn:game.participants?.length?'Paused':'Waiting'
  const mine=myTurn&&started
  const next=players[0]
  turnText.textContent=started?(queue.length?'Punishment round':active&&round.players?'Challenge in progress':mine?'Your turn to spin':next+'’s turn to spin'):players.length+' player'+(players.length===1?'':'s')+' in the lobby'
@@ -643,6 +650,7 @@ function showLobby(data){
  }
  playArea.hidden=!started||ended||!!queue.length||empty
  endBtn.hidden=!started||ended||!!queue.length
+ hostActions.hidden=!host||(endBtn.hidden&&cancelBtn.hidden)
  activeRound.hidden=!active||!started
  review.hidden=!((round.player||round.players)&&round.item&&(mine||host))
  const buttons=playArea.querySelectorAll('button')

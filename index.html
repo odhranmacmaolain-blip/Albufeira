@@ -60,6 +60,11 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 #archiveFeedback{font-weight:bold}
 #boardView,#gamePick{margin:8px 0 12px;font-weight:bold;padding:11px 12px}
 #boardNote{font-size:14px;margin:4px 0 12px}
+#viewWrap{position:relative}
+#viewWrap.live #boardView{padding-left:37px}
+#viewWrap.live:before{content:"";position:absolute;left:16px;top:calc(50% - 7px);width:10px;height:10px;background:#ed283f;border-radius:50%;box-shadow:0 0 0 4px #ed283f30;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){#viewWrap.live:before{animation:pulse 1.8s ease-out infinite}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #ed283f77}85%,100%{box-shadow:0 0 0 8px #ed283f00}}
 </style>
 <nav><strong>✺ Mission Club</strong><button id=themeBtn aria-label="Toggle dark mode">☾</button><button id=navBtn onclick="location.hash=community.hidden?'community':''">Community</button></nav>
 <header><svg viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
@@ -86,10 +91,10 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 <p id=notice role=status></p>
 <div id=scoreBox>
 <div class=line><h2 id=boardTitle>Leaderboard</h2><button id=rulesBtn onclick="openRules()">Game settings</button></div>
-<select id=boardView aria-label="Leaderboard view" autocomplete=off>
-<option value=live selected>This Game</option><option value=games>Finished Games</option>
+<div id=viewWrap><select id=boardView aria-label="Leaderboard view" autocomplete=off>
+<option value=live selected>Live</option><option value=games>Finished Games</option>
 <option value=wins>Total Wins</option><option value=points>Total Points</option>
-<option value=week>Total This Week</option><option value=year>Total This Year</option></select>
+<option value=week>Total This Week</option><option value=year>Total This Year</option></select></div>
 <select id=gamePick aria-label="Finished game" hidden></select>
 <p id=boardNote hidden></p><p id=goal></p><div id=ranks></div>
 <p id=finalText></p>
@@ -164,6 +169,8 @@ function updateViews(data,board){
 function renderBoard(){
  if(!totalsData)return
  const mode=boardView.value,live=mode==='live'
+ boardView.options[0].textContent=game.ended?'Finished':'Live'
+ viewWrap.classList.toggle('live',live&&!game.ended)
  const match=mode==='games'&&finishedBoards.find(a=>String(a.number)===gamePick.value)
  gamePick.hidden=mode!=='games'||!finishedBoards.length
  goal.hidden=!live
@@ -287,7 +294,8 @@ function showArchives(items){
  }
 }
 function newGame(){
- if(confirm('Save game '+(game.number||1)+' below and start a fresh scoreboard? Your group, wheels and settings will stay.')){archiveFeedback.textContent='';play('restart')}
+ const note=game.ended?'The final scores will count towards your totals.':'This game will be saved as unfinished and won’t count towards your totals.'
+ if(confirm('Start a new game? '+note+' Your group, wheels and settings will stay.')){archiveFeedback.textContent='';play('restart')}
 }
 function endGame(){
  if(confirm('End the game now? Any unscored draw will be cancelled.'))play('end')

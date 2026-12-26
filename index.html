@@ -1,4 +1,6 @@
-<!doctype html><html lang=en><meta charset=utf-8>
+<!doctype html><html lang=en>
+<head>
+<meta charset=utf-8>
 <meta name="google-site-verification" content="jGGRG9iQ5XPMnh4Fiq0M2yG-aooPwf0A041LnaTflXI" />
 <meta name=viewport content="width=device-width,initial-scale=1"><title>Mission Club · Lads’ Holidays</title>
 <style>
@@ -108,6 +110,8 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 #tieCoin span{position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;border-radius:50%;border:6px double #492d16;background:linear-gradient(140deg,#fff3a7,#ffb51d);color:#281c13;font-weight:900;padding:17px;overflow-wrap:anywhere;line-height:1.12;box-shadow:inset 0 0 0 5px #fff5}
 #tieCoin span+span{transform:rotateX(180deg);background:linear-gradient(140deg,#c3fff4,#35d2c5)}
 </style>
+</head>
+<body>
 <nav><strong>✺ Mission Club</strong><button id=themeBtn aria-label="Toggle dark mode">☾</button><button id=navBtn onclick="location.hash=community.hidden?'community':''">Community</button></nav>
 <header><svg viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
 <circle cx="938" cy="121" r="63" fill="#ffcc47"/><path fill="#2393ce" d="M0 148H1200V200H0Z"/><path fill="#ffda91" d="M0 163Q220 152 485 193L820 200H0Z"/>
@@ -869,4 +873,6 @@ async function resume(){
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 if(['#about','#contact','#privacy'].includes(location.hash))page()
 resume()
-</script></html>
+</script>
+</body>
+</html>

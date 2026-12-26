@@ -111,7 +111,17 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 #tieCoin span+span{transform:rotateX(180deg);background:linear-gradient(140deg,#c3fff4,#35d2c5)}
 #playArea.soloWheel{padding-bottom:24px}
 #playArea.soloWheel article{width:min(94%,365px)}
-#modeSummary{font-weight:bold;line-height:1.45}
+#modePanel{margin:18px 0 22px}
+#modePanel h3{margin:0 0 10px;font-size:17px}
+#modeCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#modeCards button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px;border-radius:16px;padding:15px;font-size:16px;line-height:1.35;font-weight:400}
+#modeCards button:disabled{opacity:1;cursor:default;transform:none;box-shadow:none}
+#modeCards button[aria-pressed=true]{background:#ffda65;color:#132e58;border-color:#132e58}
+#modeCards b{font:bold 23px Georgia}
+#modeCards small{font:bold 13px Arial;padding:4px 9px;border-radius:12px;border:1px solid}
+#modeCards [aria-pressed=true] small{background:#132e58;color:white;border-color:#132e58}
+#modeSummary{font-weight:bold;margin:10px 0}
+@media(max-width:600px){#modeCards{grid-template-columns:1fr}#modeCards button{display:grid;grid-template-columns:1fr auto;align-items:center;padding:12px}#modeCards span{grid-column:1/-1}}
 .editMission{font-size:14px;padding:8px 14px;margin:6px 0}
 #groupResults label{display:grid;grid-template-columns:minmax(0,1fr) minmax(135px,48%);gap:10px;align-items:center;text-align:left;overflow-wrap:anywhere;margin:10px 0}
 #groupResults select{margin:0;padding:10px;font-size:16px}
@@ -144,7 +154,12 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 <p id=notice role=status></p>
 <div id="gameLobby" hidden>
 <div class="line"><h2>Game lobby</h2><b id="phase"></b></div>
-<div class=line><p id=modeSummary></p><button id=changeMode onclick="openRules()">Change mode</button></div><p id="turnText" aria-live="polite"></p>
+<div id=modePanel>
+<h3 id=modePrompt>Choose a game mode</h3>
+<div id=modeCards role=group aria-labelledby=modePrompt>
+<button data-mode=everyone aria-pressed=true><b>Everyone</b><small>✓ Selected</small><span>One wheel picks a challenge. Everyone tries it and earns points individually.</span></button>
+<button data-mode=individual aria-pressed=false><b>Individual</b><small>2 wheels</small><span>One wheel picks a player and the other picks a challenge. Only that player attempts it.</span></button>
+</div></div><p id=modeSummary hidden></p><p id="turnText" aria-live="polite"></p>
 <div id="seatsList" aria-label="Spin order"></div>
 <div class="lobbyControls">
 <button id="seatBtn" onclick="play(tableState.joined?'leave':'sit')">Start Lobby</button>
@@ -485,7 +500,7 @@ function showArchives(items){
 }
 function newGame(){
  const note=game.ended?'The final scores will count towards your totals.':'This game will be saved as unfinished and won’t count towards your totals.'
- if(confirm('Start a new game? '+note+' Your group, wheels and settings will stay.')){archiveFeedback.textContent='';play('restart')}
+ if(confirm('Start a new game? '+note+' Everyone mode will be selected. Your group, wheels and other settings will stay.')){archiveFeedback.textContent='';play('restart')}
 }
 function endGame(){
  if(confirm('End the game now? Any unscored draw will be cancelled.'))play('end')
@@ -528,13 +543,25 @@ try{
  else sessionStorage.setItem('mission-seat',seatToken)
 }catch{}
 const playerNames=()=>tableState?.players.length?tableState.players:names
+for(const card of modeCards.querySelectorAll('button')){
+ card.onclick=()=>{if(card.dataset.mode!==game.rules.gameMode)play('setMode',{mode:card.dataset.mode})}
+}
 function showLobby(data){
  tableState=data.lobby
  const {players,joined,myTurn,started,turn}=tableState
  const {round,ended,queue}=game
  const active=!!(round.item||round.player)
  const together=game.rules.gameMode==='everyone'
- changeMode.hidden=!host||started||!!game.participants?.length
+ const locked=started||!!game.participants?.length
+ modePanel.hidden=locked
+ modeSummary.hidden=!locked
+ modePrompt.textContent=host?'Choose a game mode':'Game modes · Host chooses'
+ for(const card of modeCards.querySelectorAll('button')){
+ const selected=card.dataset.mode===game.rules.gameMode
+ card.disabled=!host||locked
+ card.setAttribute('aria-pressed',String(selected))
+ card.querySelector('small').textContent=selected?'✓ Selected':card.dataset.mode==='everyone'?'1 wheel':'2 wheels'
+ }
  modeSummary.textContent=together?'Everyone · One challenge for all players':'Individual · One player per challenge'
  const available=rows.some(row=>row.challengeType==='both'||row.challengeType===game.rules.gameMode)
  gameLobby.hidden=ended
@@ -560,7 +587,7 @@ function showLobby(data){
  seatBtn.classList.toggle('accent',!joined)
  startBtn.hidden=!host||started
  startBtn.disabled=players.length<2||!available
- startBtn.textContent=game.participants?.length?'Resume game':'Start game'
+ startBtn.textContent=game.participants?.length?'Resume game':together?'Start Everyone mode':'Start Individual mode'
  passBtn.hidden=!host||!started||active||!!queue.length
  tableHelp.textContent=!joined&&players.includes(data.user)?'This name has a seat on another device. Ask the host to remove that seat to rejoin.':
  !started?[(players.length<2?'At least two players are needed.':''),(!available?'Add a challenge for this mode to start.':''),host?'Join to play or start as a spectator.':'The host starts the game.'].filter(Boolean).join(' '):

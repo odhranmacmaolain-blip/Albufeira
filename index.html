@@ -49,11 +49,11 @@ label em{display:inline;font-size:13px;font-weight:400}
 <label>Your name<input id=person required maxlength=26 placeholder="Name on the wheel"></label>
 <label><span id=codeLabel>Group code</span><input id=code required minlength=6 maxlength=40 autocapitalize=none spellcheck=false placeholder="Enter your group's code"></label>
 <div id=newTrip hidden></div><label id=hostLogin>Host key <em>Only for returning hosts</em><input id=returnKey type=password autocomplete=off placeholder="Members leave this blank"></label><p id=hint>Returning? Use the same name and code.</p>
-<button id=enter class=accent>Join group →</button><p role=alert id=loginError></p></form></div>
+<label style="display:flex;align-items:center;gap:10px;font-size:15px"><input id=remember type=checkbox checked style="width:19px;height:19px;margin:0;accent-color:var(--ink)">Keep me signed in on this device</label><button id=enter class=accent>Join group →</button><p role=alert id=loginError></p></form></div>
 <div id=community hidden><div class=line><h2>Community challenges</h2><button onclick="location.hash=''">← Back</button></div>
 <p id=feedHint></p><input type=search placeholder="Search challenges" aria-label="Search challenges" id=searchBox><div id=ideas></div></div>
 <div id=room hidden><div class=line><h2 id=groupName></h2><button class=accent onclick="add()">＋ Add challenge</button></div>
-<div class=line><span id=identity></span><button onclick="location.reload()">Switch group</button></div>
+<div class=line><span id=identity></span><button id=logOut>Sign out / switch group</button></div>
 <button hidden id=editHoliday>Edit holiday</button><details><summary id=memberTitle>Members</summary><p id=members></p><form id=invite class=line autocomplete=off><input required maxlength=26 placeholder="Friend’s name" aria-label="Friend’s name" id=friend><button>Add person</button></form>
 <p>Send your friends this site link and your group code. They can join with their own name.</p><button id=copyLink>Copy link & code</button><p id=linkState></p></details>
 <p id=notice role=status></p>
@@ -70,7 +70,7 @@ label em{display:inline;font-size:13px;font-weight:400}
 <article><h2>What?</h2><canvas width=900 height=900 aria-label="Challenge wheel"></canvas><button onclick="spin(1)">Spin challenges</button></article><button id=both onclick="spin(2)">Spin both</button></section>
 <details open><summary><span>All challenges <span id=count></span></span></summary><div id=list></div></details>
 <details id=logBox><summary>Recent results</summary><div id=recent></div></details><footer><span id=status></span><button onclick="sync()">Refresh</button></footer></div></main><dialog id=holiday><button class=close aria-label=Close onclick="holiday.close()">×</button><h2>Edit holiday</h2><form autocomplete=off id=tripForm><label>Group name<input required maxlength=50 id=editName></label><div id=editFields></div><button class=accent>Save changes</button><p id=tripError role=alert></p></form></dialog>
-<dialog id=keyDialog><h2>Save your host key</h2><p>Keep this key private. You’ll need it with your name and group code to edit the holiday when you return.</p><code id=privateKey></code><p>Share only the group code with friends.</p><button class=accent onclick="keyDialog.close()">I’ve saved it</button></dialog>
+<dialog id=keyDialog><h2>Save your host key</h2><p>Keep this key private. Save it for signing in as host on another device or after signing out.</p><code id=privateKey></code><p>Share only the group code with friends.</p><button class=accent onclick="keyDialog.close()">I’ve saved it</button></dialog>
 <dialog id=edit><button class=close aria-label=Close onclick="edit.close()">×</button><h2>Add a challenge</h2><form id=entry autocomplete=off><label>Challenge<textarea id=task required maxlength=200 placeholder="What’s the mission?"></textarea></label><label><input id=share type=checkbox checked> Add to community page</label><p>Anyone can see and reuse the challenge text. Your name and group stay private. Leave out personal details.</p><button id=save>Add to wheel</button><p id=error role=alert></p></form></dialog>
 <dialog id=rulesBox><button class=close aria-label=Close onclick="rulesBox.close()">×</button><h2>Game settings</h2>
 <form id=ruleForm>
@@ -259,6 +259,7 @@ mode(false)
 async function api(action,values={}){
  const res=await fetch('/api/club',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({...(session||{}),action,...values})})
  const data=await res.json().catch(()=>({}))
+ if(res.status===401){location.replace(location.pathname);throw Error('Please sign in again.')}
  if(!res.ok)throw Error(data.error||'Couldn’t connect. Please try again.')
  return data
 }
@@ -284,9 +285,17 @@ function render(data){
 login.onsubmit=async e=>{
  e.preventDefault();enter.disabled=true;loginError.textContent=''
  const credentials={code:code.value.trim(),name:person.value.trim(),hostKey:creatingGroup?'':returnKey.value.trim()}
- try{const data=await api(creatingGroup?'create':'join',{...credentials,title:clubTitle.value,trip:values('new')})
+ try{const data=await api(creatingGroup?'create':'join',{...credentials,remember:remember.checked,title:clubTitle.value,trip:values('new')})
  if(data.issued){credentials.hostKey=data.issued;privateKey.textContent=data.issued;keyDialog.showModal()}
- session=credentials;login.reset();render(data);page()}
+ session=credentials
+ let remembered=false
+ if(remember.checked){
+ const check=await api('restore').catch(()=>null)
+ remembered=check?.signedIn&&check.user===data.user&&check.inviteCode===credentials.code&&check.isHost===data.isHost
+ if(remembered)session={name:data.user,code:credentials.code,useDevice:true}
+ }
+ notice.textContent=remember.checked&&!remembered?'This browser could not save your login. You can play now, but you may need to sign in again next time.':''
+ login.reset();render(data);page()}
  catch(err){loginError.textContent=err.message}finally{enter.disabled=false}
 }
 async function sync(){
@@ -335,5 +344,24 @@ function showFeed(){
 searchBox.oninput=showFeed
 setInterval(()=>{if(!document.hidden&&!room.hidden)sync()},6000)
 window.addEventListener('focus',()=>{if(!room.hidden)sync()})
-page()
+logOut.onclick=async()=>{
+ if(busy)return
+ logOut.disabled=true
+ try{await api('logout');session=null;location.replace(location.pathname)}
+ catch{logOut.disabled=false;gameError.textContent='Could not sign out. Check your connection and try again.'}
+}
+async function resume(){
+ login.inert=true;loginError.textContent='Checking this device…'
+ try{
+ const data=await api('restore')
+ loginError.textContent=''
+ if(data.signedIn){
+ session={name:data.user,code:data.inviteCode,useDevice:true}
+ render(data)
+ }
+ }catch{loginError.textContent='Could not check this device. Refresh to retry or sign in below.'}
+ finally{login.inert=false;page()}
+}
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+resume()
 </script></html>

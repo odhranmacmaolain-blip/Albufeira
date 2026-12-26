@@ -543,27 +543,69 @@ try{
  else sessionStorage.setItem('mission-seat',seatToken)
 }catch{}
 const playerNames=()=>tableState?.players.length?tableState.players:names
+let pendingMode=null,modeSave=null,lobbyData
+async function saveMode(){
+ let latest=lobbyData
+ let retries=0
+ let error=''
+ try{
+ while(latest.game.rules.gameMode!==pendingMode){
+ try{
+ const selected=pendingMode
+ const result=await api('setMode',{mode:selected,version:latest.revision})
+ if(result.game?.rules?.gameMode!==selected)throw Error('Refresh and try again.')
+ latest=result
+ }catch(err){
+ if(!err.message.startsWith('The game changed.')||++retries>2)throw err
+ latest=await api('sync')
+ if(latest.game.started||latest.game.ended||latest.game.number!==game.number)throw err
+ }
+ }
+ }catch(err){
+ error=err.message
+ }finally{
+ pendingMode=null;modeSave=null;rulesBtn.disabled=false
+ render(latest)
+ }
+ if(error){
+ gameError.textContent='Couldn’t save the mode. '+error
+ await sync()
+ return false
+ }
+ return true
+}
 for(const card of modeCards.querySelectorAll('button')){
- card.onclick=()=>{if(card.dataset.mode!==game.rules.gameMode)play('setMode',{mode:card.dataset.mode})}
+ card.onclick=()=>{
+ if(busy||card.dataset.mode===(pendingMode||game.rules.gameMode))return
+ pendingMode=card.dataset.mode
+ gameError.textContent=''
+ rulesBtn.disabled=true
+ ++seq
+ showLobby(lobbyData)
+ modeSave??=saveMode()
+ }
 }
 function showLobby(data){
+ lobbyData=data
  tableState=data.lobby
  const {players,joined,myTurn,started,turn}=tableState
  const {round,ended,queue}=game
  const active=!!(round.item||round.player)
- const together=game.rules.gameMode==='everyone'
+ const chosenMode=pendingMode||game.rules.gameMode
+ const together=chosenMode==='everyone'
+ layoutWheels(together)
  const locked=started||!!game.participants?.length
  modePanel.hidden=locked
  modeSummary.hidden=!locked
  modePrompt.textContent=host?'Choose a game mode':'Game modes · Host chooses'
  for(const card of modeCards.querySelectorAll('button')){
- const selected=card.dataset.mode===game.rules.gameMode
+ const selected=card.dataset.mode===chosenMode
  card.disabled=!host||locked
  card.setAttribute('aria-pressed',String(selected))
- card.querySelector('small').textContent=selected?'✓ Selected':card.dataset.mode==='everyone'?'1 wheel':'2 wheels'
+ card.querySelector('small').textContent=selected?(pendingMode?'Saving…':'✓ Selected'):card.dataset.mode==='everyone'?'1 wheel':'2 wheels'
  }
  modeSummary.textContent=together?'Everyone · One challenge for all players':'Individual · One player per challenge'
- const available=rows.some(row=>row.challengeType==='both'||row.challengeType===game.rules.gameMode)
+ const available=rows.some(row=>row.challengeType==='both'||row.challengeType===chosenMode)
  gameLobby.hidden=ended
  phase.textContent=started?'Round '+turn:game.participants?.length?'Paused':'Waiting'
  const mine=myTurn&&started
@@ -682,6 +724,10 @@ function displaySpin(data){
  return true
 }
 async function play(action,opts={},version=revision){
+ if(modeSave){
+ if(!await modeSave)return
+ version=revision
+ }
  if(busy)return
  busy=true;++seq;gameError.textContent='';room.inert=true
  try{
@@ -812,6 +858,11 @@ function page(){
  window.scrollTo(0,0)
 }
 window.onhashchange=page
+function layoutWheels(together){
+ playArea.classList.toggle('soloWheel',together)
+ playArea.querySelector('article').hidden=both.hidden=together
+ playArea.querySelectorAll('h2')[1].textContent=together?'Everyone’s challenge':'What?'
+}
 function render(data){
  if(busy)return
  if(!data.lobby)throw Error('Refresh to reconnect to the game lobby.')
@@ -821,9 +872,7 @@ function render(data){
  memberTitle.textContent='Members ('+names.length+') & invites'
  const used=new Set(data.game.rules.noRepeats?data.game.drawn:[])
  const together=data.game.rules.gameMode==='everyone'
- playArea.classList.toggle('soloWheel',together)
- playArea.querySelector('article').hidden=both.hidden=together
- playArea.querySelectorAll('h2')[1].textContent=together?'Everyone’s challenge':'What?'
+ layoutWheels(together)
  wheelRows=rows.filter(row=>(row.challengeType==='both'||row.challengeType===data.game.rules.gameMode)&&(!used.has(row.id)||row.id===data.game.round.item))
  count.textContent='('+rows.length+')';list.replaceChildren()
  if(!rows.length)list.textContent='Add your first challenge or pick one from the community.'
@@ -857,12 +906,13 @@ login.onsubmit=async e=>{
  catch(err){loginError.textContent=err.message}finally{enter.disabled=false}
 }
 async function sync(fast=false){
- if(!session||busy)return
+ if(!session||busy||modeSave)return
  const id=++seq
  try{const data=await api(fast?'pulse':'sync',{version:revision});if(id===seq&&!data.unchanged)render(data)}
  catch{$('status').textContent='Couldn’t sync. Please refresh.'}
 }
 async function change(action,data){
+ if(modeSave)await modeSave
  ++seq
  const updated=await api(action,data);++seq;render(updated)
 }
@@ -881,7 +931,7 @@ function add(kind='challenge',row=null){if(!busy){
  editingRow=row?{id:row.id,version:revision}:null
  entryKind=kind;entryTitle.textContent='Add a '+kind;entryLabel.textContent=kind==='challenge'?'Challenge':'Punishment'
  task.value=row?.mission||''
- typeLabel.hidden=kind!=='challenge';challengeType.value=row?.challengeType||game.rules.gameMode
+ typeLabel.hidden=kind!=='challenge';challengeType.value=row?.challengeType||pendingMode||game.rules.gameMode
  share.parentElement.hidden=!!row
  sharingNote.textContent=row?(row.shared?'Changes will also appear in Community.':'This challenge stays in your group.'):'Tick to share the text publicly without your name or group. Leave out personal details.'
  save.textContent=row?'Save changes':'Add to wheel'
@@ -934,6 +984,7 @@ watchLobby()
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!room.hidden)sync()})
 window.addEventListener('focus',()=>{if(!room.hidden)sync()})
 logOut.onclick=async()=>{
+ if(modeSave)await modeSave
  if(busy)return
  logOut.disabled=true
  try{

@@ -153,9 +153,11 @@ export default {async fetch(req,{DB}){
  const saved=await q('SELECT revision,state FROM games WHERE club=?',key).first()
  const rows=(await q('SELECT id,mission,author,shared FROM missions WHERE club=? ORDER BY id',key).all()).results
  let revision=saved?.revision||0
- const defaults={target:10,auto:true,when:'fail',count:1,loss:0,weights:{},tasks:[]}
+ const defaults={noRepeats:false,target:10,auto:true,when:'fail',count:1,loss:0,weights:{},tasks:[]}
  const legacy=['Do a robot dance','Speak in rhyme for one turn','Give a 20-second weather report','Do your best celebrity impression','Narrate the next spin like a commentator','Pose like a statue for 15 seconds']
  const game=saved?JSON.parse(saved.state):{rules:defaults,scores:[],round:{},queue:[],history:[],ended:false}
+ game.drawn??=[]
+ game.rules.noRepeats??=false
  if(!game.posts){
  game.rules.tasks=game.rules.tasks.filter(t=>!legacy.includes(t))
  game.posts=game.rules.tasks.map(text=>({text,author:info?.host||'Host',shared:false,time:0}))
@@ -189,7 +191,13 @@ export default {async fetch(req,{DB}){
  if(game.rules.tasks.length&&['end','both'].includes(game.rules.when)){
  const losers=game.final.filter(s=>s.points<top)
  while(losers.length&&game.queue.length<game.rules.count){
- const next=pick(losers.filter(s=>s.points===losers.at(-1).points))
+ const tied=losers.filter(s=>s.points===losers.at(-1).points)
+ const next=pick(tied)
+ if(tied.length===2&&game.rules.count-game.queue.length===1&&game.final.filter(s=>s.points===next.points).length===2){
+ beginSpin('coin',[],[])
+ game.flip={faces:tied.map(s=>s.name),side:tied.indexOf(next)}
+ event('Coin flip · '+game.flip.faces.join(' vs ')+' · '+next.name+' gets the punishment')
+ }
  game.queue.push(next.name);losers.splice(losers.indexOf(next),1)
  }
  }
@@ -210,6 +218,7 @@ export default {async fetch(req,{DB}){
  if(index<0)return fail('That challenge is no longer on this wheel.')
  rows.splice(index,1)
  delete game.rules.weights[entryId]
+ game.drawn=game.drawn.filter(id=>id!==entryId)
  if(r.item===entryId)game.round={}
  deleteMission=q('DELETE FROM missions WHERE changes()=1 AND club=? AND id=? AND mission=?',key,entryId,mission)
  }else if(kind==='punishment'){
@@ -261,7 +270,8 @@ export default {async fetch(req,{DB}){
  game.rules.tasks.push(text)
  }
  if(action==='settings'){
- const {target,auto,when,count,loss,weights,tasks}=options||{}
+ const {target,auto,when,count,loss,weights,tasks,noRepeats=game.rules.noRepeats}=options||{}
+ if(typeof noRepeats!=='boolean')return fail('Choose whether to allow repeats.')
  const valid=(n,max)=>Number.isInteger(n)&&n>=1&&n<=max
  if(!valid(target,9999)||typeof auto!=='boolean'||!['fail','end','both','off'].includes(when)||!valid(count,100)||!Number.isInteger(loss)||loss<0||loss>100||!Array.isArray(tasks)||tasks.length>100||!tasks.every(t=>clean(t,120)))return fail('Check settings. Use up to 100 punishments of up to 120 characters each.')
  const values={}
@@ -273,14 +283,19 @@ export default {async fetch(req,{DB}){
  if(auto&&names.some(n=>score(n)>=target))return fail('Choose a target above the leading score or end the game manually.')
  const unique=[...new Set(tasks.map(t=>clean(t,120)))]
  game.posts=unique.map(text=>game.posts.find(p=>p.text===text)||{text,author:user,shared:false,time:Date.now()})
- game.rules={target,auto,when,count,loss,weights:values,tasks:unique}
+ game.rules={noRepeats,target,auto,when,count,loss,weights:values,tasks:unique}
  }
  if(action==='draw'){
  if(![0,1,2].includes(mode)||r.player&&r.item||mode===2&&(r.player||r.item)||mode===0&&r.player||mode===1&&r.item)return fail('Finish the current draw first.')
- if(mode!==0&&!rows.length)return fail('Add a challenge first.')
+ const used=new Set(game.drawn)
+ const pool=game.rules.noRepeats?rows.filter(row=>!used.has(row.id)):rows
+ if(!r.item&&!pool.length)return fail('No challenges left. Add a challenge or ask the host to allow repeats.')
  if(mode!==1)r.player=pick(roster())
- if(mode!==0)r.item=pick(rows).id
- beginSpin('draw',[mode===1?null:roster().indexOf(r.player),mode===0?null:rows.findIndex(x=>x.id===r.item)],[seats.length,rows.length])
+ if(mode!==0){
+ r.item=pick(pool).id
+ if(!used.has(r.item))game.drawn.push(r.item)
+ }
+ beginSpin('draw',[mode===1?null:roster().indexOf(r.player),mode===0?null:pool.findIndex(x=>x.id===r.item)],[seats.length,pool.length])
  }
  if(action==='cancel')game.round={}
  if(action==='answer'){
@@ -299,7 +314,7 @@ export default {async fetch(req,{DB}){
  seats.length=0
  const board=game.final||participants().map(name=>({name,points:score(name)})).sort((a,b)=>b.points-a.points)
  snapshot=JSON.stringify({number:game.number||1,ended:game.ended===true,finishReason:game.finishReason,finishedAt:game.finishedAt,board,target:game.rules.target,history:game.history,player:r.player,mission:rows.find(m=>m.id===r.item)?.mission,queue:game.queue})
- Object.assign(game,{started:false,seats,participants:[],spin:null,turn:1,number:(game.number||1)+1,scores:[],history:[],ended:false,finishReason:null,finishedAt:null,final:null,round:{},queue:[],last:null})
+ Object.assign(game,{flip:null,drawn:[],started:false,seats,participants:[],spin:null,turn:1,number:(game.number||1)+1,scores:[],history:[],ended:false,finishReason:null,finishedAt:null,final:null,round:{},queue:[],last:null})
  }
  if(['punish','skip'].includes(action)){
  if(!game.queue.length)return fail('No punishment due.')

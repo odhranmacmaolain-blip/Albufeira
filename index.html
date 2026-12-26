@@ -65,6 +65,18 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 #viewWrap.live:before{content:"";position:absolute;left:16px;top:calc(50% - 7px);width:10px;height:10px;background:#ed283f;border-radius:50%;box-shadow:0 0 0 4px #ed283f30;pointer-events:none}
 @media(prefers-reduced-motion:no-preference){#viewWrap.live:before{animation:pulse 1.8s ease-out infinite}}
 @keyframes pulse{0%{box-shadow:0 0 0 0 #ed283f77}85%,100%{box-shadow:0 0 0 8px #ed283f00}}
+#infoLinks{margin:28px auto 0;border-top:1px solid #8798ae88;justify-content:center;flex-wrap:wrap;gap:8px 22px;max-width:940px;padding:14px 8px 26px}
+#infoLinks a,#siteInfo a{color:inherit;text-underline-offset:4px;font-weight:bold}
+#infoLinks a{padding:10px 0;font-size:14px}
+#infoLinks a[aria-current]{text-decoration-thickness:3px;text-decoration-color:#fa734a}
+#siteInfo{max-width:665px;margin:26px auto 44px;padding:0 10px}
+#siteInfo h1{font:bold clamp(38px,7vw,60px)/1.08 Georgia;letter-spacing:-.045em;text-shadow:none;margin:24px 0 16px;outline:none}
+#siteInfo h2{margin:30px 0 8px;font-size:24px}
+#siteInfo p{line-height:1.62;margin:10px 0 17px}
+#siteInfo .intro{font:21px/1.5 Georgia}
+#siteInfo .updated,.backHome{font-size:14px}
+#siteInfo form{margin-top:24px;padding-top:8px;border-top:1px solid #8798ae88}
+#siteInfo textarea{height:150px}
 </style>
 <nav><strong>✺ Mission Club</strong><button id=themeBtn aria-label="Toggle dark mode">☾</button><button id=navBtn onclick="location.hash=community.hidden?'community':''">Community</button></nav>
 <header><svg viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
@@ -106,7 +118,55 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 <section id=playArea><article><h2>Who?</h2><canvas width=900 height=900 aria-label="Friends wheel"></canvas><button onclick="spin(0)">Spin names</button></article>
 <article><h2>What?</h2><canvas width=900 height=900 aria-label="Challenge wheel"></canvas><button onclick="spin(1)">Spin challenges</button></article><button id=both onclick="spin(2)">Spin both</button></section>
 <details open><summary><span>All challenges <span id=count></span></span></summary><div id=list></div></details>
-<details><summary id=punCount>Punishments</summary><div id=taskList></div></details><details id=logBox><summary>Recent results</summary><div id=recent></div></details><div id=previousGames><h2>Previous games</h2><p id=archiveFeedback role=status></p><div id=archiveList></div></div><footer><span id=status></span><button onclick="sync()">Refresh</button></footer></div></main><dialog id=holiday><button class=close aria-label=Close onclick="holiday.close()">×</button><h2>Edit holiday</h2><form autocomplete=off id=tripForm><label>Group name<input required maxlength=50 id=editName></label><label>Change host key <em>Optional</em><input id=replaceKey type=password autocomplete=new-password minlength=8 maxlength=100 placeholder="Leave blank to keep current key"><em>Changing the key signs out your other host devices.</em></label><div id=editFields></div><button class=accent>Save changes</button><p id=tripError role=alert></p></form></dialog>
+<details><summary id=punCount>Punishments</summary><div id=taskList></div></details><details id=logBox><summary>Recent results</summary><div id=recent></div></details><div id=previousGames><h2>Previous games</h2><p id=archiveFeedback role=status></p><div id=archiveList></div></div><footer><span id=status></span><button onclick="sync()">Refresh</button></footer></div><div id="siteInfo" hidden>
+<a class="backHome" href="#">← Back to Mission Club</a>
+<div id="about" hidden>
+<h1 tabindex="-1">About Us</h1>
+<p class="intro">Mission Club started with six friends planning a sixth-year holiday in Albufeira. We had a list of challenges and one question. Who’s going first?</p>
+<p>That’s where the two wheels came in. One picks a person, the other picks a mission. You can spin both at once, so nobody has to volunteer their mate.</p>
+<h2>Make it your trip</h2>
+<p>Give your group a name, pick a banner and send the code to your friends. Everyone can add ideas from their own phone. The host sets the points, chooses when the game ends and decides whether to use the punishment wheel.</p>
+<h2>Keep it fun for everyone</h2>
+<p>Agree on the rules together. Anyone can sit out, and a punishment spin can be skipped. Ask before filming or involving anyone else.</p>
+<p>Need ideas? Browse <a href="#community">Community</a> or <a href="#contact">send us a suggestion</a>.</p>
+</div>
+<div id="contact" hidden>
+<h1 tabindex="-1">Contact Us</h1>
+<p class="intro">Found a bug, spotted a post that needs removing or have an idea for the next game?</p>
+<p>For a bug, tell us what you tapped and what happened. To report a post, include enough of its wording to help us find it. Please leave out group codes, host keys and other people’s personal details.</p>
+<form id="contactForm" autocomplete="off">
+<label>Topic<select name="topic" required><option>General question</option><option>Report a bug</option><option>Report a post</option><option>Privacy request</option><option>Suggest a feature</option></select></label>
+<label>Your email <em>Optional, needed for a reply</em><input type="email" name="email" maxlength="254" autocomplete="email" placeholder="you@example.com"></label>
+<label>Message<textarea name="message" required maxlength="2000" placeholder="How can we help?"></textarea></label>
+<p>Messages go to the site operator’s private inbox. See our <a href="#privacy">Privacy Policy</a> for details.</p>
+<button class="accent" id="sendContact">Send message</button>
+<p role="status" id="contactState"></p>
+</form>
+
+</div>
+<div id="privacy" hidden>
+<h1 tabindex="-1">Privacy Policy</h1>
+<p class="updated">Last updated 26 December 2026</p>
+<p class="intro">Mission Club stores your group’s game online so friends can play together across devices. You can read these pages and browse Community without joining a group.</p>
+<h2>What your group can see</h2>
+<p>We store the group name, optional destination and dates, banner choice, display names, challenges, punishments, rules, scores and game history. A friend may add your display name before you join. Use a nickname if you prefer.</p>
+<p>Anyone with the group code can join, see group details and submit ideas. Display names are self-selected and don’t verify identity. The host key controls access to settings and game management. Keep both codes private.</p>
+<h2>What becomes public</h2>
+<p><b>“Add to community page” is ticked by default.</b> Untick it before submitting to keep a challenge or punishment in your group. Shared text is visible to anyone. The public feed omits author and group names, but anything you type into the text itself will be visible.</p>
+<p>Other groups can copy a public suggestion. Removing the original doesn’t remove copies already added to other groups.</p>
+<h2>Cookies and device storage</h2>
+<p>“Keep me signed in” is on by default. It sets a login cookie for up to 365 days. Our database holds a matching device record, including your group, display name, host status, expiry and an encrypted copy of the group code for invitations. The app stores verification hashes for group codes and host keys.</p>
+<p>Untick the box on a shared device. Use <b>Sign out / switch group</b> to remove this browser’s login. Clearing cookies also stops automatic sign-in on that browser. Your light or dark theme is stored locally until you change it or clear site data.</p>
+<h2>Hosting and retention</h2>
+<p>Mission Club runs on ChatGPT Sites with Cloudflare hosting and database services. These providers may process connection data such as your IP address and browser information to deliver and protect the site. The game has no advertising or analytics trackers added by us.</p>
+<p>Group records have no automatic expiry. Starting a new game archives the previous one. Hosts can delete archived games. Signing out leaves group records in place. Expired login records stop working at expiry and are cleared during subsequent sign-ins.</p>
+<h2>Contact messages</h2>
+<p>We use the topic, message, submission time and optional reply email to handle your enquiry. They are stored separately from games in the site database, accessible to the site operator and authorised database administrators. Messages older than 90 days are removed when the next message is submitted.</p>
+<h2>Your choices and rights</h2>
+<p>Use <a href="#contact">Contact Us</a> to ask the site operator about your information, withdraw a public submission or request access, correction or deletion. Depending on your circumstances, you may also request a portable copy, object to processing or ask for it to be restricted. We may need to verify your request.</p>
+<p>You can raise a privacy concern with Ireland’s <a href="https://www.dataprotection.ie/" rel="noreferrer">Data Protection Commission</a> or your local data protection authority.</p>
+</div></div>
+</main><footer id="infoLinks"><a href="#about">About Us</a><a href="#contact">Contact Us</a><a href="#privacy">Privacy Policy</a></footer><dialog id=holiday><button class=close aria-label=Close onclick="holiday.close()">×</button><h2>Edit holiday</h2><form autocomplete=off id=tripForm><label>Group name<input required maxlength=50 id=editName></label><label>Change host key <em>Optional</em><input id=replaceKey type=password autocomplete=new-password minlength=8 maxlength=100 placeholder="Leave blank to keep current key"><em>Changing the key signs out your other host devices.</em></label><div id=editFields></div><button class=accent>Save changes</button><p id=tripError role=alert></p></form></dialog>
 <dialog id=edit><button class=close aria-label=Close onclick="edit.close()">×</button><h2 id=entryTitle>Add a challenge</h2><form id=entry autocomplete=off><label><span id=entryLabel>Challenge</span><textarea id=task required maxlength=200 placeholder="What’s the mission?"></textarea></label><label><input id=share type=checkbox checked> Add to community page</label><p>Anyone can see and reuse the text if checked. Your name and group stay private. Leave out personal details.</p><button id=save>Add to wheel</button><p id=error role=alert></p></form></dialog>
 <dialog id=rulesBox><button class=close aria-label=Close onclick="rulesBox.close()">×</button><h2>Game settings</h2>
 <form id=ruleForm>
@@ -413,7 +473,39 @@ async function api(action,values={}){
  if(!res.ok)throw Error(data.error||'Couldn’t connect. Please try again.')
  return data
 }
+contactForm.onsubmit=async e=>{
+ e.preventDefault()
+ if(sendContact.disabled)return
+ sendContact.disabled=true
+ contactState.textContent='Sending…'
+ try{
+ const response=await fetch('/api/contact',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(contactForm)))})
+ const data=await response.json()
+ if(!response.ok||!data.ok)throw Error(data.error||'Please try again.')
+ contactForm.reset()
+ contactState.textContent='Thanks! Your message has been received.'
+ }catch(err){contactState.textContent='Couldn’t confirm delivery. '+(err.message||'Please try again.')}
+ finally{sendContact.disabled=false}
+}
+contactForm.oninput=()=>{if(!sendContact.disabled)contactState.textContent=''}
 function page(){
+ const infoPages=['about','contact','privacy'].map(id=>document.getElementById(id))
+ const current=infoPages.find(el=>'#'+el.id===location.hash)
+ siteInfo.hidden=!current
+ infoPages.forEach(el=>el.hidden=el!==current)
+ for(const a of infoLinks.querySelectorAll('a')){
+ if(a.hash===location.hash)a.setAttribute('aria-current','page')
+ else a.removeAttribute('aria-current')
+ }
+ document.title=current?current.querySelector('h1').textContent+' · Mission Club':'Mission Club · Lads’ Holidays'
+ document.querySelector('header').hidden=!!current
+ if(current){
+ community.hidden=lobby.hidden=room.hidden=true
+ navBtn.textContent='Community'
+ current.querySelector('h1').focus({preventScroll:true})
+ window.scrollTo(0,0)
+ return
+ }
  const publicPage=location.hash==='#community'
  community.hidden=!publicPage;lobby.hidden=publicPage||!!session;room.hidden=publicPage||!session
  navBtn.textContent=publicPage?'← Mission Club':'Community'
@@ -522,5 +614,6 @@ async function resume(){
  finally{login.inert=false;page()}
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+if(['#about','#contact','#privacy'].includes(location.hash))page()
 resume()
 </script></html>

@@ -211,8 +211,8 @@ export default {async fetch(req,{DB}){
  const deleting=action==='deleteEntry'
  const editing=action==='editChallenge'
  let deleteMission
- if(editing||deleting||adding||['sit','leave','remove','start','pass','settings','draw','answer','end','punish','skip','restart','cancel'].includes(action)){
- if((deleting||['start','pass','remove','settings','end','restart','cancel'].includes(action))&&!isHost)return fail('Only the host can do this.')
+ if(editing||deleting||adding||['setMode','sit','leave','remove','start','pass','settings','draw','answer','end','punish','skip','restart','cancel'].includes(action)){
+ if((deleting||['setMode','start','pass','remove','settings','end','restart','cancel'].includes(action))&&!isHost)return fail('Only the host can do this.')
  if(!adding&&version!==revision)return fail('The game changed. Refresh and try again.')
  const r=game.round
  if(!editing&&!deleting&&!adding&&game.queue.length&&!['restart','punish','skip'].includes(action))return fail('Finish or skip the punishment first.')
@@ -286,6 +286,11 @@ export default {async fetch(req,{DB}){
  game.posts.push({text,author:user,shared:action==='add'&&shared===true,time:Date.now()})
  game.rules.tasks.push(text)
  }
+ if(action==='setMode'){
+ if(game.started||game.participants?.length)return fail('Choose the mode before starting the game.')
+ if(!['everyone','individual'].includes(mode))return fail('Choose a game mode.')
+ game.rules.gameMode=mode
+ }
  if(action==='settings'){
  const {gameMode=game.rules.gameMode,target,auto,when,count,loss,weights,tasks=game.rules.tasks,samePunishment=game.rules.samePunishment,noRepeats=game.rules.noRepeats}=options||{}
  if(!['everyone','individual'].includes(gameMode))return fail('Choose a game mode.')
@@ -343,6 +348,7 @@ export default {async fetch(req,{DB}){
  }
  if(action==='end')finish('host')
  if(action==='restart'){
+ game.rules.gameMode='everyone'
  seats.length=0
  const board=game.final||participants().map(name=>({name,points:score(name)})).sort((a,b)=>b.points-a.points)
  snapshot=JSON.stringify({number:game.number||1,ended:game.ended===true,finishReason:game.finishReason,finishedAt:game.finishedAt,board,target:game.rules.target,history:game.history,player:r.player,mission:rows.find(m=>m.id===r.item)?.mission,queue:game.queue})

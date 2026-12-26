@@ -1,3 +1,40 @@
+function leaderboards(names,game,archives,now){
+ const calendar=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Dublin',year:'numeric',month:'2-digit',day:'2-digit'})
+ function dayStamp(time){
+ const [day,month,year]=calendar.format(time).split('/').map(Number)
+ return Date.UTC(year,month-1,day)
+ }
+ const today=dayStamp(now),date=new Date(today)
+ const monday=today-((date.getUTCDay()+6)%7)*86400000
+ const january=Date.UTC(date.getUTCFullYear(),0,1)
+ const totals=new Map(names.map(name=>[name,{name,games:0,wins:0,points:0,week:0,year:0}]))
+ const counts={games:0,week:0,year:0}
+ const finished=archives.filter(a=>a.ended)
+ if(game.ended)finished.unshift({number:game.number||1,board:game.final,finishedAt:game.finishedAt})
+ const seen=new Set()
+ for(const match of finished){
+ if(seen.has(match.number)||!match.board?.length)continue
+ seen.add(match.number)
+ const when=match.finishedAt||match.date
+ const day=when?dayStamp(when):null
+ const week=day!==null&&day>=monday&&day<=today
+ const year=day!==null&&day>=january&&day<=today
+ counts.games++
+ if(week)counts.week++
+ if(year)counts.year++
+ const high=match.board.reduce((best,row)=>Math.max(best,row.points),0)
+ for(const row of match.board){
+ const member=totals.get(row.name)
+ if(!member)continue
+ member.games++
+ if(row.points===high)member.wins++
+ member.points+=row.points
+ if(week)member.week+=row.points
+ if(year)member.year+=row.points
+ }
+ }
+ return {members:[...totals.values()],counts}
+}
 const clean=(v,n)=>typeof v==='string'&&v.trim().length<=n?v.trim().normalize('NFC'):''
 export default {async fetch(req,{DB}){
  const path=new URL(req.url).pathname
@@ -110,7 +147,7 @@ export default {async fetch(req,{DB}){
  const score=n=>game.scores.find(s=>s.name===n)?.points||0
  const event=text=>{game.history.unshift(text);game.history.length=Math.min(12,game.history.length)}
  function finish(){
- game.ended=true
+ game.ended=true;game.finishedAt=Date.now()
  game.final=names.map(name=>({name,points:score(name)})).sort((a,b)=>b.points-a.points)
  const top=game.final[0].points
  if(game.rules.tasks.length&&['end','both'].includes(game.rules.when)){
@@ -173,8 +210,8 @@ export default {async fetch(req,{DB}){
  if(action==='end')finish()
  if(action==='restart'){
  const board=game.final||names.map(name=>({name,points:score(name)})).sort((a,b)=>b.points-a.points)
- snapshot=JSON.stringify({number:game.number||1,ended:game.ended,board,target:game.rules.target,history:game.history,player:r.player,mission:rows.find(m=>m.id===r.item)?.mission,queue:game.queue})
- Object.assign(game,{number:(game.number||1)+1,scores:[],history:[],ended:false,final:null,round:{},queue:[],last:null})
+ snapshot=JSON.stringify({number:game.number||1,ended:game.ended,finishedAt:game.finishedAt,board,target:game.rules.target,history:game.history,player:r.player,mission:rows.find(m=>m.id===r.item)?.mission,queue:game.queue})
+ Object.assign(game,{number:(game.number||1)+1,scores:[],history:[],ended:false,finishedAt:null,final:null,round:{},queue:[],last:null})
  }
  if(['punish','skip'].includes(action)){
  if(!game.queue.length)return fail('No punishment due.')
@@ -203,5 +240,5 @@ export default {async fetch(req,{DB}){
  if(remember===true||id)await DB.batch(writes)
  }
  const archives=(await q('SELECT id,saved_at,snapshot FROM archives WHERE club=? ORDER BY saved_at DESC,rowid DESC',key).all()).results.map(a=>({id:a.id,date:a.saved_at,...JSON.parse(a.snapshot)}))
- return reply({archives,signedIn:true,inviteCode:restoring?code:undefined,game,revision,rows,names,isHost,trip:info?{destination:info.destination,timing:info.timing,scene:info.scene}:{},title:club.title,user})
+ return reply({totals:leaderboards(names,game,archives,Date.now()),archives,signedIn:true,inviteCode:restoring?code:undefined,game,revision,rows,names,isHost,trip:info?{destination:info.destination,timing:info.timing,scene:info.scene}:{},title:club.title,user})
 }}

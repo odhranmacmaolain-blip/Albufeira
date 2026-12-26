@@ -58,7 +58,7 @@ export default {async fetch(req,{DB}){
  return reply({ok:true},201)
  }
  if(path!='/api/club'||req.method!=='POST'||!req.headers.get('Content-Type')?.startsWith('application/json'))return reply({},404)
- let {archiveId,kind,newKey,useDevice,remember,version,mode,completed,options,trip={},hostKey,action,code,name,title,mission,shared}=await req.json().catch(()=>null)||{}
+ let {seat,player,archiveId,kind,newKey,useDevice,remember,version,mode,completed,options,trip={},hostKey,action,code,name,title,mission,shared}=await req.json().catch(()=>null)||{}
  const q=(sql,...args)=>DB.prepare(sql).bind(...args)
  const publicTasks="SELECT json_extract(t.value,'$.text') AS mission FROM games g,json_each(g.state,'$.posts') t WHERE json_extract(t.value,'$.shared')=1"
  if(action==='feed'&&kind==='punishment')return reply((await DB.prepare(publicTasks+" GROUP BY mission ORDER BY MAX(json_extract(t.value,'$.time')) DESC").all()).results)
@@ -84,6 +84,10 @@ export default {async fetch(req,{DB}){
  }
  if(typeof code!=='string'||!/^[a-zA-Z0-9_-]{6,40}$/.test(code))return fail('Use 6–40 letters, numbers, underscores or hyphens for the code.')
  const key=await digest(code)
+ if(action==='pulse'){
+ const row=await q('SELECT revision FROM games WHERE club=?',key).first()
+ if(version===(row?.revision||0))return reply({unchanged:true,serverTime:Date.now()})
+ }
  const validKey=k=>typeof k==='string'&&k.length>=8&&k.length<=100&&k.trim()===k&&k.toLowerCase()!==code.toLowerCase()
  const makeProof=async (pass,salt=crypto.randomUUID())=>{
  const enc=new TextEncoder()
@@ -157,13 +161,30 @@ export default {async fetch(req,{DB}){
  game.posts=game.rules.tasks.map(text=>({text,author:info?.host||'Host',shared:false,time:0}))
  if(!game.rules.tasks.length)game.queue=[]
  }
+ // A lobby belongs to just one game. Only return player names and the caller's own seat status.
+ const seats=game.seats??=[]
+ const roster=()=>seats.map(s=>s.name)
+ const seatKey=trusted&&id?await digest('seat:'+id):typeof seat==='string'&&seat.length>=16?await digest('temporary:'+seat):null
+ const joined=()=>!!seatKey&&seats.some(s=>s.name===user&&s.key===seatKey)
+ const hasTurn=()=>joined()&&seats[0]?.name===user
+ const advance=()=>{
+ if(seats.length>1)seats.push(seats.shift())
+ game.turn=(game.turn||1)+1
+ game.round={}
+ }
+ const participants=()=>game.participants?.length?game.participants:names
+ const beginSpin=(kind,indices,sizes)=>{
+ const start=Date.now()+1700
+ game.spin={id:crypto.randomUUID(),kind,start,end:start+4100,indices,sizes,by:user}
+ }
+ const spinning=game.spin&&Date.now()<game.spin.end
  const adding=kind==='punishment'&&['add','import'].includes(action)
  const pick=arr=>arr[Math.floor(Math.random()*arr.length)]
  const score=n=>game.scores.find(s=>s.name===n)?.points||0
  const event=text=>{game.history.unshift(text);game.history.length=Math.min(12,game.history.length)}
  function finish(reason){
- game.ended=true;game.finishReason=reason;game.finishedAt=Date.now()
- game.final=names.map(name=>({name,points:score(name)})).sort((a,b)=>b.points-a.points)
+ game.started=false;game.ended=true;game.finishReason=reason;game.finishedAt=Date.now()
+ game.final=participants().map(name=>({name,points:score(name)})).sort((a,b)=>b.points-a.points)
  const top=game.final[0].points
  if(game.rules.tasks.length&&['end','both'].includes(game.rules.when)){
  const losers=game.final.filter(s=>s.points<top)
@@ -174,12 +195,44 @@ export default {async fetch(req,{DB}){
  }
  game.round={}
  }
- if(adding||['settings','draw','answer','end','punish','skip','restart','cancel'].includes(action)){
- if(['settings','end','restart','cancel'].includes(action)&&!isHost)return fail('Only the host can do this.')
+ if(adding||['sit','leave','remove','start','pass','settings','draw','answer','end','punish','skip','restart','cancel'].includes(action)){
+ if(['start','pass','remove','settings','end','restart','cancel'].includes(action)&&!isHost)return fail('Only the host can do this.')
  if(!adding&&version!==revision)return fail('The game changed. Refresh and try again.')
  const r=game.round
  if(!adding&&game.queue.length&&!['restart','punish','skip'].includes(action))return fail('Finish or skip the punishment first.')
  if(!adding&&game.ended&&!['restart','punish','skip'].includes(action))return fail('Game over.')
+ if(spinning)return fail('Wait for the wheels to stop.')
+ if(action==='sit'){
+ if(!seatKey)return fail('Reload the page and join again.')
+ if(seats.some(s=>s.name===user))return fail('This name is already in the lobby. The host can remove a disconnected player.')
+ seats.push({name:user,key:seatKey})
+ if(game.started&&!game.participants.includes(user))game.participants.push(user)
+ }
+ if(action==='leave'||action==='remove'){
+ if(action==='leave'&&!joined())return fail('You are not in the lobby.')
+ const who=action==='leave'?user:player
+ const index=seats.findIndex(s=>s.name===who)
+ if(index<0)return fail('That player has left.')
+ if(game.started&&(r.item||r.player)&&(who===r.player||index===0))return fail('Record or cancel the current draw first.')
+ seats.splice(index,1)
+ if(game.started&&seats.length<2)game.started=false
+ }
+ if(action==='start'){
+ if(game.started)return fail('The game is already live.')
+ if(seats.length<2)return fail('At least two players must join the lobby.')
+ if(!rows.length)return fail('Add a challenge before starting.')
+ game.started=true
+ game.turn=game.turn||1
+ game.participants=[...new Set([...(game.participants||[]),...game.scores.map(s=>s.name),...roster()])]
+ }
+ if(['draw','answer','pass','end'].includes(action)&&!game.started)return fail('The host needs to start the game first.')
+ if(action==='pass'){
+ if(r.item||r.player)return fail('Finish or cancel the draw before passing.')
+ advance()
+ }
+ if(action==='draw'&&!hasTurn())return fail('Wait for your turn to spin.')
+ if(action==='answer'&&!hasTurn()&&!isHost)return fail('Only the spinner or host can record this result.')
+ if(['skip','punish'].includes(action)&&!isHost&&!(joined()&&game.queue[0]===user))return fail('Only the selected player or host can handle this punishment.')
  if(adding){
  const text=clean(mission,120).replace(/[\r\n]+/g,' ')
  if(!text)return fail('Enter a punishment of 1–120 characters.')
@@ -207,8 +260,9 @@ export default {async fetch(req,{DB}){
  if(action==='draw'){
  if(![0,1,2].includes(mode)||r.player&&r.item||mode===2&&(r.player||r.item)||mode===0&&r.player||mode===1&&r.item)return fail('Finish the current draw first.')
  if(mode!==0&&!rows.length)return fail('Add a challenge first.')
- if(mode!==1)r.player=pick(names)
+ if(mode!==1)r.player=pick(roster())
  if(mode!==0)r.item=pick(rows).id
+ beginSpin('draw',[mode===1?null:roster().indexOf(r.player),mode===0?null:rows.findIndex(x=>x.id===r.item)],[seats.length,rows.length])
  }
  if(action==='cancel')game.round={}
  if(action==='answer'){
@@ -219,19 +273,20 @@ export default {async fetch(req,{DB}){
  s.points+=delta
  event(r.player+' · '+(completed?'Completed +':'Failed ')+delta+' · '+rows.find(x=>x.id===r.item).mission)
  if(!completed&&game.rules.tasks.length&&['fail','both'].includes(game.rules.when))game.queue.push(r.player)
- game.round={}
+ advance()
  if(completed&&game.rules.auto&&s.points>=game.rules.target)finish('target')
  }
  if(action==='end')finish('host')
  if(action==='restart'){
- const board=game.final||names.map(name=>({name,points:score(name)})).sort((a,b)=>b.points-a.points)
+ seats.length=0
+ const board=game.final||participants().map(name=>({name,points:score(name)})).sort((a,b)=>b.points-a.points)
  snapshot=JSON.stringify({number:game.number||1,ended:game.ended===true,finishReason:game.finishReason,finishedAt:game.finishedAt,board,target:game.rules.target,history:game.history,player:r.player,mission:rows.find(m=>m.id===r.item)?.mission,queue:game.queue})
- Object.assign(game,{number:(game.number||1)+1,scores:[],history:[],ended:false,finishReason:null,finishedAt:null,final:null,round:{},queue:[],last:null})
+ Object.assign(game,{started:false,seats,participants:[],spin:null,turn:1,number:(game.number||1)+1,scores:[],history:[],ended:false,finishReason:null,finishedAt:null,final:null,round:{},queue:[],last:null})
  }
  if(['punish','skip'].includes(action)){
  if(!game.queue.length)return fail('No punishment due.')
  const who=game.queue.shift()
- if(action==='punish'){game.last={who,index:Math.floor(Math.random()*game.rules.tasks.length)};event(who+' · '+game.rules.tasks[game.last.index])}
+ if(action==='punish'){game.last={who,index:Math.floor(Math.random()*game.rules.tasks.length)};beginSpin('punish',[null,null,game.last.index],[0,0,game.rules.tasks.length]);event(who+' · '+game.rules.tasks[game.last.index])}
  else event(who+' · Skipped punishment')
  }
  const state=JSON.stringify(game)
@@ -255,5 +310,7 @@ export default {async fetch(req,{DB}){
  if(remember===true||id)await DB.batch(writes)
  }
  const archives=(await q('SELECT id,saved_at,snapshot FROM archives WHERE club=? ORDER BY saved_at DESC,rowid DESC',key).all()).results.map(a=>({id:a.id,date:a.saved_at,...JSON.parse(a.snapshot)}))
- return reply({totals:leaderboards(names,game,archives,Date.now()),archives,signedIn:true,inviteCode:restoring?code:undefined,game,revision,rows,names,isHost,trip:info?{destination:info.destination,timing:info.timing,scene:info.scene}:{},title:club.title,user})
+ const lobby={players:roster(),joined:joined(),myTurn:hasTurn(),started:!!game.started,turn:game.turn||1}
+ delete game.seats
+ return reply({serverTime:Date.now(),lobby,totals:leaderboards(names,game,archives,Date.now()),archives,signedIn:true,inviteCode:restoring?code:undefined,game,revision,rows,names,isHost,trip:info?{destination:info.destination,timing:info.timing,scene:info.scene}:{},title:club.title,user})
 }}

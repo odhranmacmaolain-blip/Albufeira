@@ -42,6 +42,21 @@ export default {async fetch(req,{DB}){
  if(path==='/'||path==='/index.html')return new Response(HTML,{headers:{...headers,'Content-Type':'text/html;charset=utf-8'}})
  const reply=(v,status=200)=>Response.json(v,{status,headers})
  const fail=error=>reply({error},400)
+ if(path==='/api/contact'){
+ if(req.method!=='POST'||!req.headers.get('Content-Type')?.startsWith('application/json'))return reply({},405)
+ if(Number(req.headers.get('Content-Length'))>16000)return fail('Message too long.')
+ const input=await req.json().catch(()=>null)
+ const topic=clean(input?.topic,40),message=clean(input?.message,2000),email=clean(input?.email,254)
+ if(!['General question','Report a bug','Report a post','Privacy request','Suggest a feature'].includes(topic)||!message)return fail('Choose a topic and enter a message of up to 2,000 characters.')
+ if(input.email&&(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))return fail('Check your email address or leave it blank.')
+ const now=Date.now()
+ const writes=await DB.batch([
+ DB.prepare('DELETE FROM contact_messages WHERE received_at < ?').bind(now-90*86400000),
+ DB.prepare('INSERT INTO contact_messages(id,received_at,topic,reply_email,message) SELECT ?,?,?,?,? WHERE (SELECT COUNT(*) FROM contact_messages WHERE received_at>?)<30').bind(crypto.randomUUID(),now,topic,email,message,now-60000)
+ ])
+ if(!writes[1].meta.changes)return reply({error:'Too many messages. Please try again in a minute.'},429)
+ return reply({ok:true},201)
+ }
  if(path!='/api/club'||req.method!=='POST'||!req.headers.get('Content-Type')?.startsWith('application/json'))return reply({},404)
  let {archiveId,kind,newKey,useDevice,remember,version,mode,completed,options,trip={},hostKey,action,code,name,title,mission,shared}=await req.json().catch(()=>null)||{}
  const q=(sql,...args)=>DB.prepare(sql).bind(...args)

@@ -1,0 +1,89 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Mission Club · Albufeira</title>
+<style>
+*{box-sizing:border-box}body{--ink:#132e58;--paper:#fff8e6;--red:#fc532f;margin:0;background:var(--paper);color:var(--ink);font:16px Arial,sans-serif}main,nav{max-width:980px;margin:auto;padding:0 20px}nav,section,summary{display:flex;align-items:center;justify-content:space-between}nav{height:74px}strong{font:bold italic 23px Georgia;letter-spacing:-1px}button,input,textarea,select{font:inherit;color:inherit;border:2px solid var(--ink);padding:12px 19px;border-radius:30px;background:var(--paper)}button{cursor:pointer;font-weight:800;box-shadow:0 3px var(--ink)}button:hover{transform:translateY(-2px)}button:active{transform:translateY(2px);box-shadow:none}button:disabled{opacity:.65;cursor:wait}nav button,#save{background:var(--ink);color:white;box-shadow:none}header{position:relative;text-align:center;overflow:hidden;background:#a7e4f6;border-block:2px solid;height:204px;padding-top:26px}header svg{position:absolute;bottom:0;left:0;width:100%;height:100%}h1,small{position:relative}small{font:bold 12px monospace;letter-spacing:3px}h1{font:italic 1000 clamp(58px,8vw,104px)/1 Georgia;margin:5px 0;letter-spacing:-.075em;text-shadow:2px 3px var(--paper)}section{justify-content:center;gap:8%;text-align:center;position:relative;padding:26px 0}article{width:min(39%,338px)}h2{font:bold 28px Georgia;letter-spacing:-1px;margin:0 0 14px}canvas{display:block;width:100%}article button{min-width:76%;margin-top:12px;background:#ffca44}article+article button{background:#ff8265}#both{position:absolute;top:48%;background:var(--ink);color:white;width:86px;height:86px;box-shadow:0 0 0 5px var(--paper);border-radius:100%;line-height:1.15}summary{cursor:pointer;border-block:2px solid;padding:19px 0;font-weight:bold;font-size:20px}summary:after{content:'＋'}details[open] summary:after{content:'−'}p{line-height:1.5;overflow-wrap:anywhere}#list p{padding-bottom:14px;border-bottom:1px solid #132e5833}em{display:block;font:14px Arial;margin-top:5px}dialog{background:var(--paper);color:inherit;border:3px solid;border-radius:22px;width:min(92%,420px);padding:28px;box-shadow:5px 6px var(--ink)}dialog::backdrop{background:#102748aa}label{font-weight:bold;display:block;margin:17px 0}textarea,select,input{display:block;width:100%;border-radius:12px;margin-top:6px;background:white}textarea{height:110px;resize:vertical}.close{float:right;padding:0 6px;border:none;box-shadow:none;font-size:24px}footer{display:flex;align-items:center;justify-content:space-between;padding:18px 0 32px;font-size:14px}footer button{border:none;box-shadow:none;text-decoration:underline;padding:8px}#result{font:bold 23px Georgia;white-space:pre-line}#status{max-width:65%}
+@media(max-width:700px){nav{height:63px}strong{font-size:19px}nav button{font-size:14px;padding:10px}header{height:155px;padding-top:20px}h1{font-size:15vw}main{padding:0 10px}section{gap:2%;padding:24px 0 85px}article{width:49%}article button{font-size:14px;padding:10px 8px;width:95%}#both{top:auto;bottom:16px;width:98%;height:43px;border-radius:40px}h2{font-size:22px}summary{font-size:18px}small{font-size:10px}}
+</style>
+<nav><strong>✺ Mission Club</strong><button onclick="add()">＋ Add challenge</button></nav>
+<header><svg viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
+<circle cx="938" cy="121" r="63" fill="#ffcc47"/><path fill="#2393ce" d="M0 148H1200V200H0Z"/><path fill="#ffda91" d="M0 163Q220 152 485 193L820 200H0Z"/>
+<g fill="#fff9dc" stroke="#fff9dc" stroke-width="3"><path d="M0 134H80V105H129V119H162V92H190V123H238V141H288V157H0Z"/><path d="M156 93L176 74L196 93M72 105L105 89L136 105" fill="#f35c31" stroke="none"/><path d="M340 161h67m39 12h82m140-13h104m44 19h93m-20-24h93m-71 9h48m-400 22h90"/></g>
+<path fill="#ee743f" d="M1200 93L1102 110L1086 132L1032 137L1009 167L968 188L1200 200Z"/><path fill="#ffb450" d="M1200 140L1150 142L1134 170L1097 174L1082 200H1200Z"/>
+<g id="palm" fill="#132e58"><path d="M45 200Q83 134 76 57Q94 128 65 200M78 58Q22 28 -12 90Q31 63 78 58Q27 59 32 118Q48 83 78 58Q114 68 123 104Q133 56 78 58Q119 37 157 58Q125 17 78 58Q104 19 125 15Q91 9 78 58Q62 5 17 19Q58 29 78 58"/></g><use href="#palm" transform="translate(1190 3) scale(-.84 .86)"/>
+<path d="M240 44q13-3 19 7q6-12 21-12m-5 30q9-2 14 5q6-9 14-9M980 41q9-2 16 6q6-12 20-11" fill="none" stroke="#132e58" stroke-width="3"/></svg>
+<small>PORTUGAL • JULY 2027</small><h1>Albufeira</h1></header>
+<main><section><article><h2>Who?</h2><canvas width=900 height=900 aria-label="Friends wheel"></canvas><button onclick="spin(0)">Spin names</button></article>
+<article><h2>What?</h2><canvas width=900 height=900 aria-label="Challenge wheel"></canvas><button onclick="spin(1)">Spin challenges</button></article><button id=both onclick="spin(2)">Spin both</button></section>
+<form id=gate autocomplete=off style="display:flex;gap:8px;margin:10px 0 24px"><input aria-label="Group code" placeholder="Enter group code" id=code required maxlength=60 style="min-width:0;margin:0"><button>Unlock</button></form><details open><summary><span>All challenges <span id=count></span></span></summary><div id=list></div></details>
+<footer><span id=status>Enter the group code to see and add challenges.</span><button onclick="ready?sync():code.focus()">Refresh</button></footer></main>
+<dialog id=edit><button class=close aria-label=Close onclick="edit.close()">×</button><h2>Add a challenge</h2><form id=entry autocomplete=off><label>Added by<select required id=author><option value="">Choose your name</option></select></label><label>Challenge<textarea id=task required maxlength=200 placeholder="What’s the mission?"></textarea></label><button id=save>Add to wheel</button><p id=error role=alert></p></form></dialog>
+<dialog id=win><button class=close aria-label=Close onclick="win.close()">×</button><small>✺ YOUR DRAW</small><p id=result></p><button onclick="win.close()">Done</button></dialog>
+<script>
+const names=['Odhrán','Ollie','Seb','Eoin','Aodhán','Vincent'], wheels=[...document.querySelectorAll('canvas')],angles=[0,0],$=id=>document.getElementById(id)
+let rows=[],busy=false,ready=false
+names.forEach(n=>author.add(new Option(n,n)))
+function draw(k){
+ const c=wheels[k].getContext('2d'),data=k?(rows.length?rows.map((r,i)=>rows.length>14?String(i+1):r.mission):Array(8).fill('?')):names
+ const step=2*Math.PI/data.length,ink='#132e58',cream='#fff8e6'
+ c.setTransform(2,0,0,2,450,460);c.clearRect(-225,-230,450,450)
+ function disc(r,color,y=0){c.beginPath();c.arc(0,y,r,0,7);c.fillStyle=color;c.fill()}
+ disc(212,ink,6);disc(209,cream);disc(201,ink)
+ c.save();c.rotate(angles[k]-Math.PI/2)
+ data.forEach((v,i)=>{
+ c.save();c.rotate(i*step);c.beginPath();c.moveTo(0,0);c.arc(0,0,197,-step/2,step/2);c.closePath()
+ c.fillStyle=(k?['#ff724e','#ffe1a1','#ffac54','#fff4d6']:['#ffce46','#ff795d','#97d8f2','#fff0c4','#70d4b8','#ffac55'])[i%(k?4:6)]
+ c.fill();c.strokeStyle=ink;c.lineWidth=data.length>80?1:3;c.stroke()
+ if(data.length<=60){c.fillStyle=ink;c.font='bold '+(k?(rows.length?Math.min(23,650/data.length):48):31)+'px Arial';c.textAlign='center';c.textBaseline='middle'
+ let s=v;while(c.measureText(s).width>134)s=s.slice(0,-1)
+ if(Math.cos(i*step-Math.PI/2)<-.01){c.rotate(Math.PI);c.fillText(s===v?s:s.trim().slice(0,-1)+'…',-117,0,136)}else c.fillText(s===v?s:s.trim().slice(0,-1)+'…',117,0,136)}
+ c.restore()});c.restore()
+ disc(39,ink);disc(34,cream);c.fillStyle=ink;c.font='42px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(k?'★':'✺',0,2)
+ c.beginPath();c.moveTo(-20,-226);c.lineTo(20,-226);c.lineTo(0,-181);c.closePath();c.fillStyle='#ff502c';c.fill();c.lineWidth=5;c.strokeStyle=ink;c.stroke()
+}
+function spin(mode){
+ if(busy||edit.open)return
+ if(mode && !rows.length)return add()
+ const keys=mode===2?[0,1]:[mode],out=[],start=performance.now(),from=angles.slice(),delta=[]
+ busy=true;document.querySelectorAll('section button').forEach(b=>b.disabled=true)
+ keys.forEach(k=>{let n=k?rows.length:6,i=Math.floor(Math.random()*n)
+ delta[k]=Math.PI*2*(6+k-i/n)-from[k]
+ out.push(k?rows[i].mission+'\n\nAdded by '+rows[i].author:names[i])})
+ function frame(t){let p=matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.min(1,Math.max(0,(t-start)/3400))
+ keys.forEach(k=>{angles[k]=(from[k]+delta[k]*(1-(1-p)**4))%(2*Math.PI);draw(k)})
+ if(p<1)return requestAnimationFrame(frame)
+ busy=false;document.querySelectorAll('section button').forEach(b=>b.disabled=false);result.textContent=out.join('\n\n');win.showModal()}
+ requestAnimationFrame(frame)
+}
+draw(0);draw(1)
+let serial=0
+let pass=''
+function add(){if(busy)return;if(!ready){code.focus();$('status').textContent='Unlock with the group code first.';return}edit.showModal()}
+gate.onsubmit=async e=>{e.preventDefault();pass=code.value.trim();await sync()}
+async function sync(){
+ if(!pass)return
+ const id=++serial
+ try{
+ const data=await api({})
+ if(id!==serial||busy)return
+ gate.style.display='none';code.value='';ready=true;rows=data;count.textContent='('+rows.length+')';list.replaceChildren()
+ if(!rows.length)list.innerHTML='<p>No challenges yet. Add the first one to get the wheel spinning.</p>'
+ rows.forEach((r,i)=>{const p=document.createElement('p'),a=document.createElement('em');p.textContent=(i+1)+'. '+r.mission;a.textContent='Added by '+r.author;p.append(a);list.prepend(p)})
+ $('status').textContent='● Shared list up to date';draw(1)
+ }catch(e){if(e.message==='403'){pass='';$('status').textContent='Incorrect group code. Try again.';code.focus();return}if(id===serial)$('status').textContent='Couldn’t sync. Check your connection and refresh.'}
+}
+entry.onsubmit=async e=>{
+ e.preventDefault();if(!task.value.trim()){error.textContent='Enter a challenge.';return}
+ save.disabled=true;error.textContent=''
+ try{await api({mission:task.value.trim(),author:author.value});entry.reset();edit.close();await sync()}
+ catch(e){error.textContent='Couldn’t confirm the upload. Refresh the list before trying again.'}
+ finally{save.disabled=false}
+}
+edit.onclose=()=>error.textContent=''
+setInterval(()=>{if(!document.hidden&&!busy)sync()},12000)
+window.addEventListener('focus',()=>sync())
+async function api(body){
+ const res=await fetch('/api/challenges',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({...body,pass})})
+ if(!res.ok)throw Error(String(res.status))
+ return res.json()
+}
+sync()
+</script></html>

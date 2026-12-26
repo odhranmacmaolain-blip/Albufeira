@@ -295,3 +295,40 @@ const restored=await deviceRequest('restore',{},savedHost.cookie)
 assert.equal(restored.data.lobby.joined,true)
 assert.equal(restored.data.isHost,true)
 console.log('Remembered host seat restored')
+const deletionOwner={code:'deleteTest',hostKey:'private host key',title:'Delete test'}
+const secondGroup={...deletionOwner,code:'copyTest'}
+let deletionGame=await call('create',deletionOwner)
+const modify=async(action,opts={})=>{
+ tick()
+ deletionGame=await call(action,{...deletionOwner,version:deletionGame.revision,...opts})
+ assert.ok(!deletionGame.error,deletionGame.error)
+}
+await call('create',secondGroup)
+const challenge={mission:'Test deletion',kind:'challenge'}
+const punishment={mission:'Example punishment',kind:'punishment'}
+for(const entry of [challenge,punishment]){
+ await modify('add',{...entry,shared:true})
+ assert.ok(!(await call('import',{...secondGroup,...entry})).error)
+}
+await setupGame(modify)
+const entryId=deletionGame.rows[0].id
+await modify('draw',{mode:2})
+await modify('answer',{completed:true})
+const scoresBefore=deletionGame.game.scores
+await modify('draw',{mode:2,name:'Alex',hostKey:'',seat:'second-test-browser-1234567'})
+for(const entry of [challenge,punishment]){
+ const args={...entry,entryId,version:deletionGame.revision}
+ assert.ok((await call('deleteEntry',{...deletionOwner,...args,hostKey:''})).error)
+ assert.ok((await call('deleteEntry',{...deletionOwner,...args,version:-1})).error)
+ await modify('deleteEntry',args)
+}
+const refreshed=await call('sync',deletionOwner)
+assert.deepEqual(refreshed.rows,[])
+assert.deepEqual(refreshed.game.round,{})
+assert.deepEqual(refreshed.game.scores,scoresBefore)
+assert.deepEqual(refreshed.game.rules.tasks,[])
+assert.deepEqual(refreshed.game.posts,[])
+const copy=await call('sync',secondGroup)
+assert.equal(copy.rows[0].mission,challenge.mission)
+assert.deepEqual(copy.game.rules.tasks,[punishment.mission])
+console.log('Host deletion, stale requests, unscored draw, scores and independent copies passed')

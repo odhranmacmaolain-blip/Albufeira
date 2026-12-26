@@ -158,6 +158,8 @@ export default {async fetch(req,{DB}){
  const game=saved?JSON.parse(saved.state):{rules:defaults,scores:[],round:{},queue:[],history:[],ended:false}
  game.drawn??=[]
  game.rules.noRepeats??=false
+ game.rules.samePunishment??=false
+ game.usedTasks??=[]
  if(!game.posts){
  game.rules.tasks=game.rules.tasks.filter(t=>!legacy.includes(t))
  game.posts=game.rules.tasks.map(text=>({text,author:info?.host||'Host',shared:false,time:0}))
@@ -271,7 +273,8 @@ export default {async fetch(req,{DB}){
  game.rules.tasks.push(text)
  }
  if(action==='settings'){
- const {target,auto,when,count,loss,weights,tasks,noRepeats=game.rules.noRepeats}=options||{}
+ const {target,auto,when,count,loss,weights,tasks=game.rules.tasks,samePunishment=game.rules.samePunishment,noRepeats=game.rules.noRepeats}=options||{}
+ if(typeof samePunishment!=='boolean')return fail('Choose a punishment mode.')
  if(typeof noRepeats!=='boolean')return fail('Choose whether to allow repeats.')
  const valid=(n,max)=>Number.isInteger(n)&&n>=1&&n<=max
  if(!valid(target,9999)||typeof auto!=='boolean'||!['fail','end','both','off'].includes(when)||!valid(count,100)||!Number.isInteger(loss)||loss<0||loss>100||!Array.isArray(tasks)||tasks.length>100||!tasks.every(t=>clean(t,120)))return fail('Check settings. Use up to 100 punishments of up to 120 characters each.')
@@ -284,7 +287,7 @@ export default {async fetch(req,{DB}){
  if(auto&&names.some(n=>score(n)>=target))return fail('Choose a target above the leading score or end the game manually.')
  const unique=[...new Set(tasks.map(t=>clean(t,120)))]
  game.posts=unique.map(text=>game.posts.find(p=>p.text===text)||{text,author:user,shared:false,time:Date.now()})
- game.rules={noRepeats,target,auto,when,count,loss,weights:values,tasks:unique}
+ game.rules={samePunishment:count>=2&&samePunishment,noRepeats,target,auto,when,count,loss,weights:values,tasks:unique}
  }
  if(action==='draw'){
  if(![0,1,2].includes(mode)||r.player&&r.item||mode===2&&(r.player||r.item)||mode===0&&r.player||mode===1&&r.item)return fail('Finish the current draw first.')
@@ -315,13 +318,23 @@ export default {async fetch(req,{DB}){
  seats.length=0
  const board=game.final||participants().map(name=>({name,points:score(name)})).sort((a,b)=>b.points-a.points)
  snapshot=JSON.stringify({number:game.number||1,ended:game.ended===true,finishReason:game.finishReason,finishedAt:game.finishedAt,board,target:game.rules.target,history:game.history,player:r.player,mission:rows.find(m=>m.id===r.item)?.mission,queue:game.queue})
- Object.assign(game,{flip:null,drawn:[],started:false,seats,participants:[],spin:null,turn:1,number:(game.number||1)+1,scores:[],history:[],ended:false,finishReason:null,finishedAt:null,final:null,round:{},queue:[],last:null})
+ Object.assign(game,{usedTasks:[],flip:null,drawn:[],started:false,seats,participants:[],spin:null,turn:1,number:(game.number||1)+1,scores:[],history:[],ended:false,finishReason:null,finishedAt:null,final:null,round:{},queue:[],last:null})
  }
  if(['punish','skip'].includes(action)){
  if(!game.queue.length)return fail('No punishment due.')
- const who=game.queue.shift()
- if(action==='punish'){const index=Math.floor(Math.random()*game.rules.tasks.length);game.last={who,index,task:game.rules.tasks[index]};beginSpin('punish',[null,null,game.last.index],[0,0,game.rules.tasks.length]);event(who+' · '+game.rules.tasks[game.last.index])}
- else event(who+' · Skipped punishment')
+ if(action==='punish'){
+ const shared=game.ended&&game.rules.samePunishment
+ const pool=game.rules.tasks.filter(t=>!game.usedTasks.includes(t))
+ if(!pool.length)return fail('Add another punishment or skip this turn.')
+ const who=game.queue.splice(0,shared?game.queue.length:1).join(', ')
+ const index=Math.floor(Math.random()*pool.length)
+ const task=pool[index]
+ game.last={who,index,task}
+ if(game.ended&&!shared)game.usedTasks.push(task)
+ beginSpin('punish',[null,null,index],[0,0,pool.length])
+ game.spin.tasks=pool
+ event(who+' · '+task)
+ }else event(game.queue.shift()+' · Skipped punishment')
  }
  const state=JSON.stringify(game)
  const write=saved?q('UPDATE games SET state=?,revision=revision+1 WHERE club=? AND revision=?',state,key,revision):q('INSERT OR IGNORE INTO games(club,revision,state) VALUES(?,1,?)',key,state)

@@ -58,11 +58,11 @@ export default {async fetch(req,{DB}){
  return reply({ok:true},201)
  }
  if(path!='/api/club'||req.method!=='POST'||!req.headers.get('Content-Type')?.startsWith('application/json'))return reply({},404)
- let {entryId,seat,player,archiveId,kind,newKey,useDevice,remember,version,mode,completed,options,trip={},hostKey,action,code,name,title,mission,shared}=await req.json().catch(()=>null)||{}
+ let {challengeType="both",entryId,seat,player,archiveId,kind,newKey,useDevice,remember,version,mode,completed,options,trip={},hostKey,action,code,name,title,mission,shared}=await req.json().catch(()=>null)||{}
  const q=(sql,...args)=>DB.prepare(sql).bind(...args)
  const publicTasks="SELECT json_extract(t.value,'$.text') AS mission FROM games g,json_each(g.state,'$.posts') t WHERE json_extract(t.value,'$.shared')=1"
  if(action==='feed'&&kind==='punishment')return reply((await DB.prepare(publicTasks+" GROUP BY mission ORDER BY MAX(json_extract(t.value,'$.time')) DESC").all()).results)
- if(action==='feed')return reply((await DB.prepare('SELECT mission FROM missions WHERE shared=1 GROUP BY mission ORDER BY max(id) DESC').all()).results)
+ if(action==='feed')return reply((await DB.prepare(`SELECT mission,challengeType FROM missions WHERE shared=1 GROUP BY challengeType,mission ORDER BY CASE challengeType WHEN 'everyone' THEN 0 WHEN 'individual' THEN 1 ELSE 2 END,max(id) DESC`).all()).results)
  const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('')
  const cookieName='__Host-mission'
  const cookie=(value,age)=>{headers['Set-Cookie']=cookieName+'='+value+'; Path=/; Max-Age='+age+'; Secure; HttpOnly; SameSite=Lax'}
@@ -138,11 +138,12 @@ export default {async fetch(req,{DB}){
  if(!(await q('INSERT OR IGNORE INTO members(club,nick,label) VALUES(?,?,?)',key,other.toLowerCase(),other).run()).meta.changes)return fail('Already in the group.')
  people.push({label:other})
  }
+ if(!['both','individual','everyone'].includes(challengeType))return fail('Choose a challenge type.')
  if(kind!=='punishment'&&(action==='add'||action==='import')){
  const text=clean(mission,200)
  if(!text)return fail('Enter a challenge of up to 200 characters.')
- if(action==='import'&&!await q('SELECT id FROM missions WHERE shared=1 AND mission=?',text).first())return fail('That challenge is unavailable.')
- if(!(await q('INSERT OR IGNORE INTO missions(club,author,mission,shared) VALUES(?,?,?,?)',key,user,text,Number(action==='add'&&shared===true)).run()).meta.changes)return fail('Already on your wheel.')
+ if(action==='import'&&!await q('SELECT id FROM missions WHERE shared=1 AND mission=? AND challengeType=?',text,challengeType).first())return fail('That challenge is unavailable.')
+ if(!(await q('INSERT OR IGNORE INTO missions(club,author,mission,shared,challengeType) VALUES(?,?,?,?,?)',key,user,text,Number(action==='add'&&shared===true),challengeType).run()).meta.changes)return fail('Already on your wheel.')
  }
  const names=people.map(p=>p.label)
  if(action==='deleteArchive'){
@@ -151,11 +152,13 @@ export default {async fetch(req,{DB}){
  }
  let snapshot
  const saved=await q('SELECT revision,state FROM games WHERE club=?',key).first()
- const rows=(await q('SELECT id,mission,author,shared FROM missions WHERE club=? ORDER BY id',key).all()).results
+ const rows=(await q('SELECT id,mission,author,shared,challengeType FROM missions WHERE club=? ORDER BY id',key).all()).results
  let revision=saved?.revision||0
  const defaults={noRepeats:false,target:10,auto:true,when:'fail',count:1,loss:0,weights:{},tasks:[]}
  const legacy=['Do a robot dance','Speak in rhyme for one turn','Give a 20-second weather report','Do your best celebrity impression','Narrate the next spin like a commentator','Pose like a statue for 15 seconds']
  const game=saved?JSON.parse(saved.state):{rules:defaults,scores:[],round:{},queue:[],history:[],ended:false}
+ game.rules.gameMode??=game.started||game.participants?.length||game.ended?'individual':'everyone'
+ const eligible=row=>row.challengeType==='both'||row.challengeType===game.rules.gameMode
  game.drawn??=[]
  game.rules.noRepeats??=false
  game.rules.samePunishment??=false
@@ -191,7 +194,7 @@ export default {async fetch(req,{DB}){
  game.final=participants().map(name=>({name,points:score(name)})).sort((a,b)=>b.points-a.points)
  const top=game.final[0].points
  if(game.rules.tasks.length&&['end','both'].includes(game.rules.when)){
- const losers=game.final.filter(s=>s.points<top)
+ const losers=game.final.filter(s=>s.points<top&&!game.queue.includes(s.name))
  while(losers.length&&game.queue.length<game.rules.count){
  const tied=losers.filter(s=>s.points===losers.at(-1).points)
  const next=pick(tied)
@@ -206,14 +209,25 @@ export default {async fetch(req,{DB}){
  game.round={}
  }
  const deleting=action==='deleteEntry'
+ const editing=action==='editChallenge'
  let deleteMission
- if(deleting||adding||['sit','leave','remove','start','pass','settings','draw','answer','end','punish','skip','restart','cancel'].includes(action)){
+ if(editing||deleting||adding||['sit','leave','remove','start','pass','settings','draw','answer','end','punish','skip','restart','cancel'].includes(action)){
  if((deleting||['start','pass','remove','settings','end','restart','cancel'].includes(action))&&!isHost)return fail('Only the host can do this.')
  if(!adding&&version!==revision)return fail('The game changed. Refresh and try again.')
  const r=game.round
- if(!deleting&&!adding&&game.queue.length&&!['restart','punish','skip'].includes(action))return fail('Finish or skip the punishment first.')
- if(!deleting&&!adding&&game.ended&&!['restart','punish','skip'].includes(action))return fail('Game over.')
+ if(!editing&&!deleting&&!adding&&game.queue.length&&!['restart','punish','skip'].includes(action))return fail('Finish or skip the punishment first.')
+ if(!editing&&!deleting&&!adding&&game.ended&&!['restart','punish','skip'].includes(action))return fail('Game over.')
  if(spinning)return fail('Wait for the wheels to stop.')
+ if(editing){
+ const row=rows.find(x=>x.id===entryId)
+ if(!row||(!isHost&&row.author!==user))return fail('Only the author or host can edit this challenge.')
+ if(r.item===entryId)return fail('Finish or cancel the current draw first.')
+ const text=clean(mission,200)
+ if(!text)return fail('Enter a challenge of up to 200 characters.')
+ if(rows.some(x=>x.id!==entryId&&x.mission===text))return fail('Already on your wheel.')
+ deleteMission=q('UPDATE missions SET mission=?,challengeType=? WHERE changes()=1 AND club=? AND id=?',text,challengeType,key,entryId)
+ Object.assign(row,{mission:text,challengeType})
+ }
  if(deleting){
  if(kind==='challenge'){
  const index=rows.findIndex(row=>row.id===entryId&&row.mission===mission)
@@ -242,14 +256,14 @@ export default {async fetch(req,{DB}){
  const who=action==='leave'?user:player
  const index=seats.findIndex(s=>s.name===who)
  if(index<0)return fail('That player has left.')
- if(game.started&&(r.item||r.player)&&(who===r.player||index===0))return fail('Record or cancel the current draw first.')
+ if(game.started&&(r.item||r.player)&&(who===r.player||r.players?.includes(who)||index===0))return fail('Record or cancel the current draw first.')
  seats.splice(index,1)
  if(game.started&&seats.length<2)game.started=false
  }
  if(action==='start'){
  if(game.started)return fail('The game is already live.')
  if(seats.length<2)return fail('At least two players must join the lobby.')
- if(!rows.length)return fail('Add a challenge before starting.')
+ if(!rows.some(eligible))return fail('Add a challenge for this mode before starting.')
  game.started=true
  game.turn=game.turn||1
  game.participants=[...new Set([...(game.participants||[]),...game.scores.map(s=>s.name),...roster()])]
@@ -273,7 +287,9 @@ export default {async fetch(req,{DB}){
  game.rules.tasks.push(text)
  }
  if(action==='settings'){
- const {target,auto,when,count,loss,weights,tasks=game.rules.tasks,samePunishment=game.rules.samePunishment,noRepeats=game.rules.noRepeats}=options||{}
+ const {gameMode=game.rules.gameMode,target,auto,when,count,loss,weights,tasks=game.rules.tasks,samePunishment=game.rules.samePunishment,noRepeats=game.rules.noRepeats}=options||{}
+ if(!['everyone','individual'].includes(gameMode))return fail('Choose a game mode.')
+ if(gameMode!==game.rules.gameMode&&(game.started||game.participants?.length))return fail('Change mode before starting a game.')
  if(typeof samePunishment!=='boolean')return fail('Choose a punishment mode.')
  if(typeof noRepeats!=='boolean')return fail('Choose whether to allow repeats.')
  const valid=(n,max)=>Number.isInteger(n)&&n>=1&&n<=max
@@ -287,12 +303,16 @@ export default {async fetch(req,{DB}){
  if(auto&&names.some(n=>score(n)>=target))return fail('Choose a target above the leading score or end the game manually.')
  const unique=[...new Set(tasks.map(t=>clean(t,120)))]
  game.posts=unique.map(text=>game.posts.find(p=>p.text===text)||{text,author:user,shared:false,time:Date.now()})
- game.rules={samePunishment:count>=2&&samePunishment,noRepeats,target,auto,when,count,loss,weights:values,tasks:unique}
+ game.rules={gameMode,samePunishment:count>=2&&samePunishment,noRepeats,target,auto,when,count,loss,weights:values,tasks:unique}
  }
  if(action==='draw'){
+ if(game.rules.gameMode==='everyone'){
+ if(mode!==1)return fail('Spin the challenge wheel only.')
+ r.players=roster()
+ }
  if(![0,1,2].includes(mode)||r.player&&r.item||mode===2&&(r.player||r.item)||mode===0&&r.player||mode===1&&r.item)return fail('Finish the current draw first.')
  const used=new Set(game.drawn)
- const pool=game.rules.noRepeats?rows.filter(row=>!used.has(row.id)):rows
+ const pool=rows.filter(row=>eligible(row)&&(!game.rules.noRepeats||!used.has(row.id)))
  if(!r.item&&!pool.length)return fail('No challenges left. Add a challenge or ask the host to allow repeats.')
  if(mode!==1)r.player=pick(roster())
  if(mode!==0){
@@ -303,15 +323,23 @@ export default {async fetch(req,{DB}){
  }
  if(action==='cancel')game.round={}
  if(action==='answer'){
- if(!r.player||!r.item||typeof completed!=='boolean')return fail('Draw a player and challenge first.')
- let s=game.scores.find(s=>s.name===r.player)
- if(!s){s={name:r.player,points:0};game.scores.push(s)}
- const delta=completed?(game.rules.weights[r.item]||1):-Math.min(s.points,game.rules.loss)
+ const players=r.players||(r.player?[r.player]:[])
+ const results=r.players?completed:[completed]
+ if(!r.item||!players.length||!Array.isArray(results)||results.length!==players.length||!results.every(v=>typeof v==='boolean'))return fail('Record a result for each player.')
+ const task=rows.find(x=>x.id===r.item).mission
+ let reached=false
+ players.forEach((name,i)=>{
+ let s=game.scores.find(s=>s.name===name)
+ if(!s){s={name,points:0};game.scores.push(s)}
+ const passed=results[i]
+ const delta=passed?(game.rules.weights[r.item]||1):-Math.min(s.points,game.rules.loss)
  s.points+=delta
- event(r.player+' · '+(completed?'Completed +':'Failed ')+delta+' · '+rows.find(x=>x.id===r.item).mission)
- if(!completed&&game.rules.tasks.length&&['fail','both'].includes(game.rules.when))game.queue.push(r.player)
+ event(name+' · '+(passed?'Completed +':'Failed ')+delta+' · '+task)
+ if(!passed&&game.rules.tasks.length&&['fail','both'].includes(game.rules.when))game.queue.push(name)
+ if(passed&&game.rules.auto&&s.points>=game.rules.target)reached=true
+ })
  advance()
- if(completed&&game.rules.auto&&s.points>=game.rules.target)finish('target')
+ if(reached)finish('target')
  }
  if(action==='end')finish('host')
  if(action==='restart'){

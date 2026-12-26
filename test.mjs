@@ -95,6 +95,7 @@ for(const [i,who] of done.queue.entries()){
  assert.equal(result.spin.by,who)
 }
 await run('restart')
+assert.equal(state.game.rules.gameMode,'everyone')
 await run('settings',{options:{...options,auto:false}})
 await setupGame(run)
 await run('draw',{mode:2})
@@ -223,6 +224,7 @@ assert.deepEqual(totals.members[0],{name:'Sam',games:5,wins:4,points:17,week:9,y
 assert.deepEqual(totals.members[1],{name:'Jo',games:5,wins:2,points:14,week:3,year:9})
 assert.equal(totals.members[2].games,0)
 assert.equal(live.totals.counts.games,1)
+await move('setMode',{mode:'individual'})
 await setupGame(move)
 await move('draw',{mode:2});await move('answer',{completed:true})
 assert.equal(live.totals.members[0].points,0)
@@ -390,7 +392,7 @@ assert.equal(roundData.game.rules.noRepeats,true)
 console.log('No-repeat draws, split spins, exhaustion, toggling and reset passed')
 assert.ok(!done.flip)
 for(const auto of [true,false]){
- await uniqueStep('settings',{options:{...roundData.game.rules,auto,target:1,count:1,when:'end',tasks:['Sing']}})
+ await uniqueStep('settings',{options:{...roundData.game.rules,gameMode:"individual",auto,target:1,count:1,when:'end',tasks:['Sing']}})
  await setupGame(uniqueStep)
  await uniqueStep('join',{name:'Jamie',hostKey:''})
  await uniqueStep('sit',{name:'Jamie',hostKey:'',seat:'third-browser-token-for-test'})
@@ -412,7 +414,7 @@ for(const auto of [true,false]){
 }
 console.log('Shared coin flips, target and manual endings, spin lock and reset passed')
 
-await uniqueStep('settings',{options:{target:1,auto:true,loss:0,when:'end',count:2,samePunishment:true}})
+await uniqueStep('settings',{options:{gameMode:'individual',target:1,auto:true,loss:0,when:'end',count:2,samePunishment:true}})
 assert.deepEqual(roundData.game.rules.tasks,['Sing'])
 await setupGame(uniqueStep)
 await uniqueStep('sit',spinSeat('Jamie'))
@@ -437,6 +439,10 @@ async function crewAction(action,opts={},reject=false){
  group=result
 }
 await crewAction('join',alex)
+await crewAction('setMode',{...alex,mode:'individual'},true)
+await crewAction('setMode',{mode:'individual'})
+assert.equal(group.game.rules.gameMode,'individual')
+await crewAction('setMode',{mode:'everyone'})
 await crewAction('add',{...alex,mission:'Typo',shared:true,challengeType:'individual'})
 const typedId=group.rows[0].id
 const fix={entryId:typedId,mission:'Group activity',challengeType:'everyone'}
@@ -448,6 +454,7 @@ assert.ok((await call('feed')).some(r=>r.mission===fix.mission&&r.challengeType=
 await crewAction('add',{mission:'Solo activity',challengeType:'individual'})
 await crewAction('settings',{options:{...group.game.rules,target:2,tasks:['Example'],loss:1}})
 await setupGame(crewAction)
+await crewAction('setMode',{mode:'individual'},true)
 await crewAction('settings',{options:{...group.game.rules,gameMode:'individual'}},true)
 await crewAction('draw',{mode:2},true)
 await crewAction('draw',{mode:1})

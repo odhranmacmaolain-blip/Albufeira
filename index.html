@@ -101,6 +101,10 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 .dark .drawPlayer{color:#ff997d}
 .drawTask{line-height:1.24}
 .drawCredit{margin-top:9px;font:normal 14px/1.4 Arial,sans-serif;opacity:.82}
+#tieBreak{text-align:center;perspective:750px;padding:18px 0;scroll-margin:20px}
+#tieCoin{position:relative;width:160px;height:160px;margin:22px auto;transform-style:preserve-3d}
+#tieCoin span{position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;border-radius:50%;border:6px double #492d16;background:linear-gradient(140deg,#fff3a7,#ffb51d);color:#281c13;font-weight:900;padding:17px;overflow-wrap:anywhere;line-height:1.12;box-shadow:inset 0 0 0 5px #fff5}
+#tieCoin span+span{transform:rotateX(180deg);background:linear-gradient(140deg,#c3fff4,#35d2c5)}
 </style>
 <nav><strong>✺ Mission Club</strong><button id=themeBtn aria-label="Toggle dark mode">☾</button><button id=navBtn onclick="location.hash=community.hidden?'community':''">Community</button></nav>
 <header><svg viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
@@ -138,6 +142,7 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 </div>
 <p id="gameError" role="alert"></p>
 <div id="spinStatus" hidden role="status"></div>
+<section id=tieBreak hidden><h2>Punishment tie-break</h2><p id=tieNames></p><div id=tieCoin aria-hidden=true><span></span><span></span></div><strong id=tieResult aria-live=polite></strong></section>
 <div id=penalties hidden><h2>Punishment wheel</h2><p id=due></p><canvas width=900 height=900 aria-label="Punishment wheel"></canvas><button class=accent onclick="play('punish')">Spin punishment</button> <button onclick="play('skip')">Skip</button></div>
 <div id=activeRound hidden><p id=assignment></p><button class=accent id=review onclick="ask()">Record result</button></div>
 <section id=playArea><article><h2>Who?</h2><canvas width=900 height=900 aria-label="Friends wheel"></canvas><button onclick="spin(0)">Spin names</button></article>
@@ -208,10 +213,11 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 <form id=ruleForm>
 <label>Points to win<input id=targetScore type=number min=1 max=9999 required></label>
 <label>End game<select id=ending><option value="auto">When someone reaches the target</option><option value="manual">Only when the host ends it</option></select></label>
+<label><input id=noRepeats type=checkbox style="display:inline;width:18px;height:18px;vertical-align:bottom;accent-color:var(--ink)"> Remove challenges after drawing<em style="display:block;margin-top:6px;line-height:1.4">Each challenge can appear once per game, even if failed or cancelled. A new game restores the full wheel.</em></label>
 <label>Points lost on failure<input type=number min=0 max=100 required id=lossSetting><em>Choose 0–100. Scores stop at zero.</em></label>
 <label>Punishment wheel<select id=triggerSetting><option value=fail>After a failed challenge</option><option value=end>At the end of the game</option><option value=both>After failures and at the end</option><option value=off>Off</option></select></label>
 <label>Lowest scorers to punish at the end<input id=loserCount type=number min=1 max=100 required></label>
-<p>Winners are exempt. Ties at the cutoff are drawn at random. A failed challenge applies only to the player drawn.</p>
+<p>Winners are exempt. Two players tied for the last punishment spot flip a coin. Larger ties are drawn at random. A failed challenge applies only to the player drawn.</p>
 <label>Punishments · one per line<em>Edits here stay in your group. Removing a shared entry also removes your suggestion from Community.</em><textarea id=tasksField rows=6></textarea></label>
 <h2>Challenge points</h2><p>New challenges start at 1 point. Changes apply to unscored draws.</p><div id=weightsBox></div><p id=ruleError role=alert></p><button class=accent>Save settings</button>
 </form></dialog>
@@ -226,9 +232,9 @@ theme(pref?pref==='dark':matchMedia('(prefers-color-scheme: dark)').matches)
 themeBtn.onclick=()=>{theme(!document.body.classList.contains('dark'));try{localStorage.setItem('mission-theme',document.body.classList.contains('dark')?'dark':'light')}catch{}}
 
 let names=[];const wheels=[...playArea.querySelectorAll('canvas'),penalties.querySelector('canvas')],angles=[0,0,0],$=id=>document.getElementById(id)
-let rows=[],busy=false,ready=false
+let wheelRows=[],rows=[],busy=false,ready=false
 function draw(k){
- const c=wheels[k].getContext('2d'),data=k===2?game.rules.tasks:k?(rows.length?rows.map((r,i)=>rows.length>14?String(i+1):r.mission):Array(8).fill('?')):playerNames()
+ const c=wheels[k].getContext('2d'),data=k===2?game.rules.tasks:k?(wheelRows.length?wheelRows.map(r=>wheelRows.length>14?String(rows.indexOf(r)+1):r.mission):Array(8).fill('?')):playerNames()
  const step=2*Math.PI/data.length,ink='#132e58',cream='#fff8e6'
  c.setTransform(2,0,0,2,450,460);c.clearRect(-225,-230,450,450)
  function disc(r,color,y=0){c.beginPath();c.arc(0,y,r,0,7);c.fillStyle=color;c.fill()}
@@ -337,6 +343,7 @@ function showGame(data){
  updateViews(data,board)
  showArchives(data.archives||[])
  cancelBtn.hidden=ended||!(round.item||round.player)
+ showFlip(game.flip)
  penalties.hidden=!queue.length
  due.textContent=queue.length?queue[0]+' spins next.'+(queue.length>1?' Then '+queue.slice(1).join(', '):''):''
  if(queue.length)draw(2)
@@ -431,7 +438,7 @@ function endGame(){
 }
 function openRules(){
  const r=game.rules
- ruleVersion=revision;targetScore.value=r.target;ending.value=r.auto?'auto':'manual';lossSetting.value=r.loss
+ ruleVersion=revision;targetScore.value=r.target;ending.value=r.auto?'auto':'manual';lossSetting.value=r.loss;noRepeats.checked=!!r.noRepeats
  triggerSetting.value=r.when;loserCount.value=r.count;tasksField.value=r.tasks.join('\n')
  weightsBox.replaceChildren()
  for(const row of rows){
@@ -443,7 +450,7 @@ function openRules(){
 ruleForm.onsubmit=e=>{
  e.preventDefault()
  const weights=Object.fromEntries([...weightsBox.querySelectorAll('input')].map(i=>[i.dataset.id,+i.value]))
- play('settings',{options:{target:+targetScore.value,auto:ending.value==='auto',loss:+lossSetting.value,when:triggerSetting.value,count:+loserCount.value,tasks:tasksField.value.split('\n').map(s=>s.trim()).filter(Boolean),weights}},ruleVersion)
+ play('settings',{options:{noRepeats:noRepeats.checked,target:+targetScore.value,auto:ending.value==='auto',loss:+lossSetting.value,when:triggerSetting.value,count:+loserCount.value,tasks:tasksField.value.split('\n').map(s=>s.trim()).filter(Boolean),weights}},ruleVersion)
 }
 function spin(mode){
  if(mode&&!rows.length)return add()
@@ -491,7 +498,12 @@ function showLobby(data){
  !started?[(players.length<2?'At least two players are needed.':''),(!rows.length?'Add a challenge to start.':''),host?'Join to play or start as a spectator.':'The host starts the game.'].filter(Boolean).join(' '):
  !joined?'You’re watching. Join to take a turn and appear on the wheel.':
  active?'The spinner or host records the result.':('Spin in order. The name wheel picks who does the challenge. Next up is '+players[1]+'.')
- playArea.hidden=!started||ended||!!queue.length
+ const empty=!wheelRows.length
+ if(started&&!ended&&!queue.length&&game.rules.noRepeats){
+ const left=wheelRows.length-(round.item?1:0)
+ tableHelp.textContent+=empty?' No challenges left. Add more, or ask the host to allow repeats or end the game.':' '+left+' of '+rows.length+' challenges left.'
+ }
+ playArea.hidden=!started||ended||!!queue.length||empty
  endBtn.hidden=!started||ended||!!queue.length
  activeRound.hidden=!active||!started
  review.hidden=!(round.player&&round.item&&(mine||host))
@@ -502,6 +514,18 @@ function showLobby(data){
  penalties.querySelectorAll('button').forEach(b=>b.disabled=!(host||joined&&data.user===queue[0]))
  if(!started&&!ended){goal.textContent='Waiting for the host · Target '+game.rules.target;endBtn.hidden=true}
 }
+function showFlip(flip,rolling=false){
+ tieBreak.hidden=!flip
+ if(!flip)return
+ tieNames.textContent=flip.faces.join(' vs ')+' · One punishment spot'
+ flip.faces.forEach((name,i)=>{
+ const face=tieCoin.children[i]
+ face.textContent=name
+ face.style.fontSize=(name.length>16?14:name.length>8?18:24)+'px'
+ })
+ tieCoin.style.transform='rotateX('+(rolling?0:flip.side*180)+'deg)'
+ tieResult.textContent=rolling?'Flipping…':flip.faces[flip.side]+' gets the punishment.'
+}
 function displaySpin(data){
  const event=data.game.spin
  if(!event||event.id===lastEvent)return false
@@ -510,12 +534,28 @@ function displaySpin(data){
  if(remaining<=0||document.hidden||room.hidden)return false
  busy=true;room.inert=true
  if(win.open)win.close()
+ if(event.kind==='coin'){
+ const flip=data.game.flip
+ playArea.hidden=penalties.hidden=activeRound.hidden=true
+ showFlip(flip,true)
+ tieBreak.scrollIntoView({block:'center'})
+ const until=performance.now()+remaining
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ function toss(t){
+ const p=Math.max(0,Math.min(1,1-(until-t)/(event.end-event.start)))
+ if(!reduced)tieCoin.style.transform='translateY('+(-23*Math.sin(Math.PI*p))+'px) rotateX('+((1800+180*flip.side)*(1-(1-p)**2))+'deg)'
+ if(p<1){requestAnimationFrame(toss);return}
+ busy=false;room.inert=false;render(data)
+ }
+ requestAnimationFrame(toss)
+ return true
+ }
  const penalty=event.kind==='punish'
  const area=penalty?penalties:playArea
  playArea.hidden=penalty;penalties.hidden=!penalty
  if(penalty)due.textContent=data.game.last.who+' · Punishment wheel'
  activeRound.hidden=true
- if(!penalty)rows=rows.slice(0,event.sizes[1])
+ if(!penalty)wheelRows=wheelRows.slice(0,event.sizes[1])
  spinStatus.hidden=false
  spinStatus.textContent=event.by+' is spinning…'
  if(!document.querySelector('dialog[open]'))area.scrollIntoView({block:'center'})
@@ -681,15 +721,17 @@ function render(data){
  names=data.names;rows=data.rows;groupName.textContent=data.title
  identity.textContent='Playing as '+data.user;members.textContent=names.join(' • ')
  memberTitle.textContent='Members ('+names.length+') & invites'
+ const used=new Set(data.game.rules.noRepeats?data.game.drawn:[])
+ wheelRows=rows.filter(row=>!used.has(row.id)||row.id===data.game.round.item)
  count.textContent='('+rows.length+')';list.replaceChildren()
  if(!rows.length)list.textContent='Add your first challenge or pick one from the community.'
- rows.forEach((r,i)=>{const p=document.createElement('p'),a=document.createElement('em');p.textContent=(i+1)+'. '+r.mission+' · '+(data.game.rules.weights[r.id]||1)+' pts';a.textContent='Added by '+r.author+(r.shared?' · Shared publicly':'');p.append(a);addDeleteControl(p,data,'challenge',r.mission,r.id);list.prepend(p)})
+ rows.forEach((r,i)=>{const p=document.createElement('p'),a=document.createElement('em');p.textContent=(i+1)+'. '+r.mission+' · '+(data.game.rules.weights[r.id]||1)+' pts';a.textContent='Added by '+r.author+(r.shared?' · Shared publicly':'')+(used.has(r.id)&&data.game.round.item!==r.id?' · Drawn this game':'');p.append(a);addDeleteControl(p,data,'challenge',r.mission,r.id);list.prepend(p)})
  lastRefresh=Date.now()
  game=data.game;tableState=data.lobby
  if(displaySpin(data))return
  showGame(data);
  if(game.round.player)angles[0]=-2*Math.PI*playerNames().indexOf(game.round.player)/playerNames().length
- if(game.round.item&&rows.length)angles[1]=-2*Math.PI*rows.findIndex(x=>x.id===game.round.item)/rows.length
+ if(game.round.item&&wheelRows.length)angles[1]=-2*Math.PI*wheelRows.findIndex(x=>x.id===game.round.item)/wheelRows.length
  $('status').textContent='● Group up to date';draw(0);draw(1)
 }
 login.onsubmit=async e=>{

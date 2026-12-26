@@ -6,11 +6,29 @@ export default {async fetch(req,{DB}){
  const reply=(v,status=200)=>Response.json(v,{status,headers})
  const fail=error=>reply({error},400)
  if(path!='/api/club'||req.method!=='POST'||!req.headers.get('Content-Type')?.startsWith('application/json'))return reply({},404)
- const {version,mode,completed,options,trip={},hostKey,action,code,name,title,mission,shared}=await req.json().catch(()=>null)||{}
+ let {useDevice,remember,version,mode,completed,options,trip={},hostKey,action,code,name,title,mission,shared}=await req.json().catch(()=>null)||{}
  const q=(sql,...args)=>DB.prepare(sql).bind(...args)
  if(action==='feed')return reply((await DB.prepare('SELECT mission FROM missions WHERE shared=1 GROUP BY mission ORDER BY max(id) DESC').all()).results)
- if(typeof code!=='string'||!/^[a-zA-Z0-9_-]{6,40}$/.test(code))return fail('Use 6–40 letters, numbers, underscores or hyphens for the code.')
  const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('')
+ const cookieName='__Host-mission'
+ const cookie=(value,age)=>{headers['Set-Cookie']=cookieName+'='+value+'; Path=/; Max-Age='+age+'; Secure; HttpOnly; SameSite=Lax'}
+ const token=req.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-mission=([0-9a-f]{64})(?:;|$)/)?.[1]
+ const id=token?await digest(token):null
+ if(action==='logout'){
+ if(id)await q('DELETE FROM devices WHERE id=?',id).run()
+ cookie('',0);return reply({ok:true})
+ }
+ const restoring=action==='restore'
+ const device=restoring&&id?await q('SELECT * FROM devices WHERE id=? AND expires>?',id,Date.now()).first():null
+ if(restoring&&!device)return reply({signedIn:false})
+ // Keep the invite recoverable only when the returning browser supplies its secret.
+ const inviteKey=secret=>crypto.subtle.importKey('raw',Uint8Array.from(secret.match(/../g),h=>parseInt(h,16)),'AES-GCM',false,['encrypt','decrypt'])
+ if(device){
+ const bytes=Uint8Array.from(atob(device.invite),c=>c.charCodeAt(0))
+ code=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},await inviteKey(token),bytes.slice(12)))
+ name=device.nick
+ }
+ if(typeof code!=='string'||!/^[a-zA-Z0-9_-]{6,40}$/.test(code))return fail('Use 6–40 letters, numbers, underscores or hyphens for the code.')
  const key=await digest(code)
  let issued
  const fields=()=>[clean(trip?.destination,42),clean(trip?.timing,38),['beach','sunset','city','peaks'].includes(trip?.scene)?trip.scene:'beach']
@@ -28,7 +46,10 @@ export default {async fetch(req,{DB}){
  const club=await q('SELECT title FROM clubs WHERE key=?',key).first()
  if(!club)return fail('No group found. Check the code, including capitals.')
  const info=await q('SELECT * FROM trips WHERE club=?',key).first()
- const isHost=!!issued||!!(info&&info.host===nick&&typeof hostKey==='string'&&hostKey.length===20&&info.proof===await digest(hostKey))
+ if((action==='join'||action==='create')&&useDevice)return fail('Sign in again.')
+ const trusted=device||(useDevice&&id?await q('SELECT club,nick,admin FROM devices WHERE id=? AND expires>?',id,Date.now()).first():null)
+ if(useDevice&&(!trusted||trusted.club!==key||trusted.nick.toLowerCase()!==nick))return reply({error:'Please sign in again.'},401)
+ const isHost=!!(trusted?.admin&&info?.host===nick)||!!issued||!!(info&&info.host===nick&&typeof hostKey==='string'&&hostKey.length===20&&info.proof===await digest(hostKey))
  if(action==='join'&&hostKey&&!isHost)return fail('Check your host key and original name, or leave the key blank to join as a member.')
  if(action==='editTrip'){
  if(!isHost)return fail('Only the host can edit the trip.')
@@ -130,5 +151,18 @@ export default {async fetch(req,{DB}){
  if(!(await write.run()).meta.changes)return fail('The game changed. Refresh and try again.')
  revision++
  }
- return reply({game,revision,rows,names,isHost,issued,trip:info?{destination:info.destination,timing:info.timing,scene:info.scene}:{},title:club.title,user})
+ if(action==='create'||action==='join'){
+ const writes=[q('DELETE FROM devices WHERE expires<=? OR id=?',Date.now(),id||'')]
+ if(remember===true){
+ const secret=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')
+ const iv=crypto.getRandomValues(new Uint8Array(12))
+ const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},await inviteKey(secret),new TextEncoder().encode(code))
+ const invite=btoa(String.fromCharCode(...iv,...new Uint8Array(encrypted)))
+ const age=365*86400
+ writes.push(q('INSERT INTO devices(id,club,nick,admin,expires,invite) VALUES(?,?,?,?,?,?)',await digest(secret),key,label,Number(isHost),Date.now()+age*1000,invite))
+ cookie(secret,age)
+ }else if(id)cookie('',0)
+ if(remember===true||id)await DB.batch(writes)
+ }
+ return reply({signedIn:true,inviteCode:restoring?code:undefined,game,revision,rows,names,isHost,issued,trip:info?{destination:info.destination,timing:info.timing,scene:info.scene}:{},title:club.title,user})
 }}

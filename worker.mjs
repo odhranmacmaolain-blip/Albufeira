@@ -6,8 +6,10 @@ export default {async fetch(req,{DB}){
  const reply=(v,status=200)=>Response.json(v,{status,headers})
  const fail=error=>reply({error},400)
  if(path!='/api/club'||req.method!=='POST'||!req.headers.get('Content-Type')?.startsWith('application/json'))return reply({},404)
- let {useDevice,remember,version,mode,completed,options,trip={},hostKey,action,code,name,title,mission,shared}=await req.json().catch(()=>null)||{}
+ let {kind,newKey,useDevice,remember,version,mode,completed,options,trip={},hostKey,action,code,name,title,mission,shared}=await req.json().catch(()=>null)||{}
  const q=(sql,...args)=>DB.prepare(sql).bind(...args)
+ const publicTasks="SELECT json_extract(t.value,'$.text') AS mission FROM games g,json_each(g.state,'$.posts') t WHERE json_extract(t.value,'$.shared')=1"
+ if(action==='feed'&&kind==='punishment')return reply((await DB.prepare(publicTasks+" GROUP BY mission ORDER BY MAX(json_extract(t.value,'$.time')) DESC").all()).results)
  if(action==='feed')return reply((await DB.prepare('SELECT mission FROM missions WHERE shared=1 GROUP BY mission ORDER BY max(id) DESC').all()).results)
  const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('')
  const cookieName='__Host-mission'
@@ -30,16 +32,24 @@ export default {async fetch(req,{DB}){
  }
  if(typeof code!=='string'||!/^[a-zA-Z0-9_-]{6,40}$/.test(code))return fail('Use 6–40 letters, numbers, underscores or hyphens for the code.')
  const key=await digest(code)
- let issued
- const fields=()=>[clean(trip?.destination,42),clean(trip?.timing,38),['beach','sunset','city','peaks'].includes(trip?.scene)?trip.scene:'beach']
+ const validKey=k=>typeof k==='string'&&k.length>=8&&k.length<=100&&k.trim()===k&&k.toLowerCase()!==code.toLowerCase()
+ const makeProof=async (pass,salt=crypto.randomUUID())=>{
+ const enc=new TextEncoder()
+ const material=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveBits'])
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode(salt),iterations:100000},material,256)
+ return salt+':'+btoa(String.fromCharCode(...new Uint8Array(bits)))
+ }
+ const keyError='Choose a private host key of 8–100 characters, different from the group code.'
+
+ const fields=()=>[clean(trip?.destination,42),clean(trip?.timing,38),['beach','sunset','city','peaks','dunes','aurora','sail','canyon','stadium','island'].includes(trip?.scene)?trip.scene:'beach']
  const label=clean(name,26),nick=label.toLowerCase()
  if(!label)return fail('Enter your name.')
  const member=q('INSERT OR IGNORE INTO members(club,nick,label) VALUES(?,?,?)',key,nick,label)
  if(action==='create'){
  const group=clean(title,50)
  if(!group)return fail('Enter a group name.')
- issued=crypto.randomUUID().replaceAll('-','').slice(0,20)
- const proof=await digest(issued)
+ if(!validKey(hostKey))return fail(keyError)
+ const proof=await makeProof(hostKey)
  try{await DB.batch([q('INSERT INTO clubs(key,title) VALUES(?,?)',key,group),member,q('INSERT INTO trips(club,host,proof,destination,timing,scene) VALUES(?,?,?,?,?,?)',key,nick,proof,...fields())])}
  catch(e){if(/unique/i.test(e.message))return fail('Code taken. Choose a different one.');throw e}
  }
@@ -49,14 +59,16 @@ export default {async fetch(req,{DB}){
  if((action==='join'||action==='create')&&useDevice)return fail('Sign in again.')
  const trusted=device||(useDevice&&id?await q('SELECT club,nick,admin FROM devices WHERE id=? AND expires>?',id,Date.now()).first():null)
  if(useDevice&&(!trusted||trusted.club!==key||trusted.nick.toLowerCase()!==nick))return reply({error:'Please sign in again.'},401)
- const isHost=!!(trusted?.admin&&info?.host===nick)||!!issued||!!(info&&info.host===nick&&typeof hostKey==='string'&&hostKey.length===20&&info.proof===await digest(hostKey))
+ const isHost=!!(trusted?.admin&&info?.host===nick)||action==='create'||!!(info&&info.host===nick&&typeof hostKey==='string'&&hostKey.length>=8&&hostKey.length<=100&&info.proof===(info.proof.includes(':')?await makeProof(hostKey,info.proof.split(':')[0]):await digest(hostKey)))
  if(action==='join'&&hostKey&&!isHost)return fail('Check your host key and original name, or leave the key blank to join as a member.')
  if(action==='editTrip'){
  if(!isHost)return fail('Only the host can edit the trip.')
  const group=clean(title,50)
  if(!group)return fail('Enter a group name.')
+ if(newKey&&!validKey(newKey))return fail(keyError)
+ const rotate=newKey?[q('UPDATE trips SET proof=? WHERE club=?',await makeProof(newKey),key),q('DELETE FROM devices WHERE club=? AND admin=1 AND id<>?',key,trusted?id:'')]:[]
  const values=fields()
- await DB.batch([q('UPDATE clubs SET title=? WHERE key=?',group,key),q('UPDATE trips SET destination=?,timing=?,scene=? WHERE club=?',...values,key)])
+ await DB.batch([q('UPDATE clubs SET title=? WHERE key=?',group,key),q('UPDATE trips SET destination=?,timing=?,scene=? WHERE club=?',...values,key),...rotate])
  club.title=group
  ;[info.destination,info.timing,info.scene]=values
  }
@@ -70,7 +82,7 @@ export default {async fetch(req,{DB}){
  if(!(await q('INSERT OR IGNORE INTO members(club,nick,label) VALUES(?,?,?)',key,other.toLowerCase(),other).run()).meta.changes)return fail('Already in the group.')
  people.push({label:other})
  }
- if(action==='add'||action==='import'){
+ if(kind!=='punishment'&&(action==='add'||action==='import')){
  const text=clean(mission,200)
  if(!text)return fail('Enter a challenge of up to 200 characters.')
  if(action==='import'&&!await q('SELECT id FROM missions WHERE shared=1 AND mission=?',text).first())return fail('That challenge is unavailable.')
@@ -80,8 +92,15 @@ export default {async fetch(req,{DB}){
  const names=people.map(p=>p.label)
  const saved=await q('SELECT revision,state FROM games WHERE club=?',key).first()
  let revision=saved?.revision||0
- const defaults={target:10,auto:true,when:'fail',count:1,loss:0,weights:{},tasks:['Do a robot dance','Speak in rhyme for one turn','Give a 20-second weather report','Do your best celebrity impression','Narrate the next spin like a commentator','Pose like a statue for 15 seconds']}
+ const defaults={target:10,auto:true,when:'fail',count:1,loss:0,weights:{},tasks:[]}
+ const legacy=['Do a robot dance','Speak in rhyme for one turn','Give a 20-second weather report','Do your best celebrity impression','Narrate the next spin like a commentator','Pose like a statue for 15 seconds']
  const game=saved?JSON.parse(saved.state):{rules:defaults,scores:[],round:{},queue:[],history:[],ended:false}
+ if(!game.posts){
+ game.rules.tasks=game.rules.tasks.filter(t=>!legacy.includes(t))
+ game.posts=game.rules.tasks.map(text=>({text,author:info?.host||'Host',shared:false,time:0}))
+ if(!game.rules.tasks.length)game.queue=[]
+ }
+ const adding=kind==='punishment'&&['add','import'].includes(action)
  const pick=arr=>arr[Math.floor(Math.random()*arr.length)]
  const score=n=>game.scores.find(s=>s.name===n)?.points||0
  const event=text=>{game.history.unshift(text);game.history.length=Math.min(12,game.history.length)}
@@ -89,7 +108,7 @@ export default {async fetch(req,{DB}){
  game.ended=true
  game.final=names.map(name=>({name,points:score(name)})).sort((a,b)=>b.points-a.points)
  const top=game.final[0].points
- if(['end','both'].includes(game.rules.when)){
+ if(game.rules.tasks.length&&['end','both'].includes(game.rules.when)){
  const losers=game.final.filter(s=>s.points<top)
  while(losers.length&&game.queue.length<game.rules.count){
  const next=pick(losers.filter(s=>s.points===losers.at(-1).points))
@@ -98,16 +117,25 @@ export default {async fetch(req,{DB}){
  }
  game.round={}
  }
- if(['settings','draw','answer','end','punish','skip','restart','cancel'].includes(action)){
+ if(adding||['settings','draw','answer','end','punish','skip','restart','cancel'].includes(action)){
  if(['settings','end','restart','cancel'].includes(action)&&!isHost)return fail('Only the host can do this.')
- if(version!==revision)return fail('The game changed. Refresh and try again.')
+ if(!adding&&version!==revision)return fail('The game changed. Refresh and try again.')
  const r=game.round
- if(game.queue.length&&!['punish','skip'].includes(action))return fail('Finish or skip the punishment first.')
- if(game.ended&&!['restart','punish','skip'].includes(action))return fail('Game over.')
+ if(!adding&&game.queue.length&&!['punish','skip'].includes(action))return fail('Finish or skip the punishment first.')
+ if(!adding&&game.ended&&!['restart','punish','skip'].includes(action))return fail('Game over.')
+ if(adding){
+ const text=clean(mission,120).replace(/[\r\n]+/g,' ')
+ if(!text)return fail('Enter a punishment of 1–120 characters.')
+ if(game.rules.tasks.includes(text))return fail('Already on your wheel.')
+ if(game.rules.tasks.length>=100)return fail('Wheel full. Ask the host to remove an entry.')
+ if(action==='import'&&!await q('SELECT 1 FROM ('+publicTasks+') WHERE mission=? LIMIT 1',text).first())return fail('This suggestion is unavailable.')
+ game.posts.push({text,author:user,shared:action==='add'&&shared===true,time:Date.now()})
+ game.rules.tasks.push(text)
+ }
  if(action==='settings'){
  const {target,auto,when,count,loss,weights,tasks}=options||{}
  const valid=(n,max)=>Number.isInteger(n)&&n>=1&&n<=max
- if(!valid(target,9999)||typeof auto!=='boolean'||!['fail','end','both','off'].includes(when)||!valid(count,100)||![0,1].includes(loss)||!Array.isArray(tasks)||!tasks.length||tasks.length>30||!tasks.every(t=>clean(t,120)))return fail('Check settings. Use 1–30 punishments of up to 120 characters each.')
+ if(!valid(target,9999)||typeof auto!=='boolean'||!['fail','end','both','off'].includes(when)||!valid(count,100)||!Number.isInteger(loss)||loss<0||loss>100||!Array.isArray(tasks)||tasks.length>100||!tasks.every(t=>clean(t,120)))return fail('Check settings. Use up to 100 punishments of up to 120 characters each.')
  const values={}
  for(const row of rows){
  const v=weights?.[row.id]??game.rules.weights[row.id]??1
@@ -115,7 +143,9 @@ export default {async fetch(req,{DB}){
  values[row.id]=v
  }
  if(auto&&names.some(n=>score(n)>=target))return fail('Choose a target above the leading score or end the game manually.')
- game.rules={target,auto,when,count,loss,weights:values,tasks:tasks.map(t=>t.trim())}
+ const unique=[...new Set(tasks.map(t=>clean(t,120)))]
+ game.posts=unique.map(text=>game.posts.find(p=>p.text===text)||{text,author:user,shared:false,time:Date.now()})
+ game.rules={target,auto,when,count,loss,weights:values,tasks:unique}
  }
  if(action==='draw'){
  if(![0,1,2].includes(mode)||r.player&&r.item||mode===2&&(r.player||r.item)||mode===0&&r.player||mode===1&&r.item)return fail('Finish the current draw first.')
@@ -131,7 +161,7 @@ export default {async fetch(req,{DB}){
  const delta=completed?(game.rules.weights[r.item]||1):-Math.min(s.points,game.rules.loss)
  s.points+=delta
  event(r.player+' · '+(completed?'Completed +':'Failed ')+delta+' · '+rows.find(x=>x.id===r.item).mission)
- if(!completed&&['fail','both'].includes(game.rules.when))game.queue.push(r.player)
+ if(!completed&&game.rules.tasks.length&&['fail','both'].includes(game.rules.when))game.queue.push(r.player)
  game.round={}
  if(game.rules.auto&&s.points>=game.rules.target)finish()
  }
@@ -164,5 +194,5 @@ export default {async fetch(req,{DB}){
  }else if(id)cookie('',0)
  if(remember===true||id)await DB.batch(writes)
  }
- return reply({signedIn:true,inviteCode:restoring?code:undefined,game,revision,rows,names,isHost,issued,trip:info?{destination:info.destination,timing:info.timing,scene:info.scene}:{},title:club.title,user})
+ return reply({signedIn:true,inviteCode:restoring?code:undefined,game,revision,rows,names,isHost,trip:info?{destination:info.destination,timing:info.timing,scene:info.scene}:{},title:club.title,user})
 }}

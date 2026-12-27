@@ -378,6 +378,19 @@ header svg{width:165%;left:-32.5%}
 #holidayStart{align-self:flex-start;margin:14px 8% 0;padding:9px 0;border:0;background:none;color:#65e8c8;font:700 15px/1.3 system-ui;box-shadow:none;text-align:left;text-decoration:underline;text-underline-offset:4px}
 #holidayStart:hover{color:#ffcf49}
 @media(max-width:760px){#holidayStart{margin:6px 0 0;font-size:14px}#intro{padding-bottom:10px}}
+#invitePanel,#switchPanel{width:min(420px,94vw);border-radius:22px;color:var(--ink);overflow-wrap:anywhere}
+#invitePanel h2,#switchPanel h2{margin:0}
+#inviteNumber{display:block;font:800 24px/1.3 monospace;letter-spacing:.04em;margin:8px 0;overflow-wrap:anywhere}
+#invitePanel p,#switchPanel p{line-height:1.45}
+#invitePanel button,#switchPanel button{width:100%;margin-top:8px}
+#invitePanel input{font-size:16px}
+#invitePanel .quiet,#switchPanel .quiet{background:var(--wash);color:var(--ink)}
+#inviteNote,#readyList{background:var(--wash);border-radius:14px;padding:12px 14px;margin:12px 0;line-height:1.4;font-size:14px}
+#readyList>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0}
+#readyList button{padding:8px 12px;font-size:14px;min-height:36px}
+#readyList strong{display:block;font:750 15px/1.4 system-ui;letter-spacing:normal}
+#readyList a{color:inherit;text-decoration:underline}
+#inviteFeedback:empty{display:none}
 </style>
 </head>
 <body>
@@ -398,7 +411,7 @@ header svg{width:165%;left:-32.5%}
 <g transform="translate(0 2) rotate(12)"><g transform="rotate(0)"><path fill="#ffce46" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><g transform="rotate(45)"><path fill="#ff765a" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><g transform="rotate(90)"><path fill="#60dfbf" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><g transform="rotate(135)"><path fill="#fff4d7" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><g transform="rotate(180)"><path fill="#ffce46" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><g transform="rotate(225)"><path fill="#ff765a" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><g transform="rotate(270)"><path fill="#60dfbf" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><g transform="rotate(315)"><path fill="#fff4d7" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><circle r="24" fill="#102741"/><path fill="#ffce46" stroke="none" d="M2 -17 -12 3H-2L-4 17 12 -4H2Z"/></g>
 <path fill="#ff765a" d="M-17 -98Q0 -112 17 -98L0 -66Z"/><circle cy="-94" r="4" stroke="none" fill="#fff7df"/></svg></div><div id=access>
 <div class=tabs><button id=joining onclick="mode(false)">Join group</button><button id=creating onclick="mode(true)">Create group</button></div>
-<form id=login autocomplete=off>
+<form id=login autocomplete=off><div id=inviteNote hidden><b>You’re invited!</b> Your group code is filled in. Enter your name to join.</div>
 <label id=titleBox hidden>Group name<input id=clubTitle maxlength=50 placeholder="e.g. Friday Night Crew"></label>
 <label>Your name<input id=person required maxlength=26 placeholder="Name on the wheel"></label>
 <label><span id=codeLabel>Group code</span><input id=code required minlength=6 maxlength=40 autocapitalize=none spellcheck=false placeholder="Enter your group's code"></label>
@@ -422,7 +435,13 @@ header svg{width:165%;left:-32.5%}
 <div id=hostActions hidden><button id=endBtn onclick="endGame()">End game</button><button id=cancelGameBtn onclick="cancelGame()">Cancel game</button></div>
 <div id=finishedCallout hidden><b id=finishedNames></b> <a href="#scores">See final scores →</a></div><div id=liveHeading hidden><b id=liveTurn></b><a href="#scores">Scores →</a></div><div id="gameLobby" hidden>
 <div class="line"><h2 id=lobbyTitle>Game lobby</h2><b id="phase"></b></div>
-<p id=lobbyHint></p><div id=lobbySetup><div id=attendance><p id="turnText"  aria-live="polite"></p>
+<p id=lobbyHint></p>
+<div id=readyList hidden>
+<strong id=readyTitle></strong>
+<div><span id=playerProgress></span><button id=readyInvite onclick="openInvite()">Invite</button></div>
+<div><span id=challengeProgress></span><button id=readyAdd onclick="add()">Add</button></div>
+<div id=readyTeams>Choose teams below before starting.</div>
+</div><div id=lobbySetup><div id=attendance><p id="turnText"  aria-live="polite"></p>
 <div id="seatsList" aria-label="Spin order"></div>
 <div class="lobbyControls">
 <button id="seatBtn" onclick="play(tableState.joined?'leave':'sit')">Join lobby</button>
@@ -542,7 +561,23 @@ header svg{width:165%;left:-32.5%}
 <p>Use <a href="#contact">Contact Us</a> to ask the site operator about your information, withdraw a public submission or request access, correction or deletion. Depending on your circumstances, you may also request a portable copy, object to processing or ask for it to be restricted. We may need to verify your request.</p>
 <p>You can raise a privacy concern with Ireland’s <a href="https://www.dataprotection.ie/" rel="noreferrer">Data Protection Commission</a> or your local data protection authority.</p>
 </div></div>
-</main><footer id="infoLinks"><a href="#about">About Us</a><a href="#contact">Contact Us</a><a href="#privacy">Privacy Policy</a></footer><dialog id=holiday><button class=close aria-label=Close onclick="holiday.close()">×</button><h2>Edit group details</h2><form autocomplete=off id=tripForm><label>Group name<input required maxlength=50 id=editName></label><label>Change host key <em>Optional</em><input id=replaceKey type=password autocomplete=new-password minlength=8 maxlength=100 placeholder="Leave blank to keep current key"><em>Changing the key signs out your other host devices.</em></label><div id=editFields></div><button class=accent>Save changes</button><p id=tripError role=alert></p></form></dialog>
+</main>
+<dialog id=invitePanel aria-labelledby=inviteHeading>
+<h2 id=inviteHeading>Invite friends</h2><p id=inviteGroup></p>
+<div>Group code <strong id=inviteNumber></strong></div>
+<label>Invite link<input readonly id=inviteAddress onclick="this.select()"></label>
+<p>Anyone with this link can join. Share it only with your group.</p>
+<button id=shareInvite class=accent>Share invite</button>
+<button id=copyInvite>Copy invite</button>
+<button class=quiet id=copyNumber>Copy code only</button>
+<p role=status id=inviteFeedback></p><button class=quiet onclick="invitePanel.close()">Done</button>
+</dialog>
+<dialog id=switchPanel aria-labelledby=switchHeading>
+<h2 id=switchHeading>Another group invited you</h2>
+<p id=switchText></p>
+<button class=accent id=switchConfirm>Sign out and open invite</button>
+<button class=quiet onclick="switchPanel.close()">Stay in this group</button>
+</dialog><footer id="infoLinks"><a href="#about">About Us</a><a href="#contact">Contact Us</a><a href="#privacy">Privacy Policy</a></footer><dialog id=holiday><button class=close aria-label=Close onclick="holiday.close()">×</button><h2>Edit group details</h2><form autocomplete=off id=tripForm><label>Group name<input required maxlength=50 id=editName></label><label>Change host key <em>Optional</em><input id=replaceKey type=password autocomplete=new-password minlength=8 maxlength=100 placeholder="Leave blank to keep current key"><em>Changing the key signs out your other host devices.</em></label><div id=editFields></div><button class=accent>Save changes</button><p id=tripError role=alert></p></form></dialog>
 <dialog id=handoff><button class=close aria-label=Close onclick="handoff.close()">×</button><h2>Pass on hosting</h2><form id=handoffForm><label>New host<select id=nextHost required></select></label><label>New host key<input id=nextKey type=password required minlength=8 maxlength=100 autocomplete=new-password></label><p>Share the new key privately with your replacement. They’ll need to sign in again with their name and this key.</p><button>Transfer hosting and leave</button></form></dialog>
 <dialog id=edit><button class=close aria-label=Close onclick="edit.close()">×</button><h2 id=entryTitle>Add a challenge</h2><form id=entry autocomplete=off><label><span id=entryLabel>Challenge</span><textarea id=task required maxlength=200 placeholder="What’s the challenge?"></textarea></label><label id=typeLabel>Challenge type<select id=challengeType><option value=everyone>Everyone</option><option value=individual>Individual</option><option value=both>Both modes</option></select></label><label><input id=share type=checkbox checked> Add to community page</label><p id=sharingNote>Anyone can see and reuse the text if checked. Your name and group stay private. Leave out personal details.</p><button id=save>Add to wheel</button><p id=error role=alert></p></form></dialog>
 <dialog id=rulesBox><button class=close aria-label=Close onclick="rulesBox.close()">×</button><h2>Game settings</h2>
@@ -1029,10 +1064,19 @@ function showLobby(data){
  card.querySelector('small').textContent=selected?(pendingMode?'Saving…':'✓ Selected'):card.dataset.mode==='everyone'?'1 wheel':'2 wheels'
  }
  modeSummary.textContent=together?'Everyone · One challenge for all players':'Individual · One player per challenge'
- const available=rows.some(row=>row.challengeType==='both'||row.challengeType===chosenMode)
+ const matches=rows.filter(row=>row.challengeType==='both'||row.challengeType===chosenMode).length
+ const available=matches>0
  finishedCallout.hidden=!ended||!!queue.length
  finishedNames.textContent=finalText.textContent
  const idle=!ended&&!locked&&!players.length&&!game.openLobby
+ readyList.hidden=started||ended||locked
+ const total=idle?names.length:players.length
+ readyTitle.textContent=idle?'Group setup':(total>=2&&available&&teamReady?'Ready to start':'Before you start')
+ playerProgress.textContent=(total>=2?'✓ ':'')+total+(idle?(total===1?' group member':' group members'):' of '+names.length+' in lobby')+(total<2?' · '+(2-total)+' more needed':'')
+ readyInvite.hidden=total>=2
+ challengeProgress.textContent=available?'✓ '+matches+(matches===1?' challenge ready':' challenges ready'):'Add a challenge for '+(together?'Everyone':'Individual')+' mode'
+ readyAdd.hidden=available
+ readyTeams.hidden=idle||teamReady
  gameLobby.hidden=ended&&(!host||!!queue.length)
  lobbySetup.hidden=ended||idle
  lobbyTitle.textContent=idle?'Ready to play?':ended?'Play again?':'Game lobby'
@@ -1064,6 +1108,7 @@ function showLobby(data){
  startBtn.textContent=locked?'Resume game':'Start game'
  passBtn.hidden=!host||!started||active||!!queue.length
  tableHelp.textContent=!joined&&players.includes(data.user)?'This name has a seat on another device. Ask the host to remove that seat to rejoin.':
+ !started&&!locked?(host?(joined?(startBtn.disabled?'':'Start when everyone is ready.'):'Join to play or start as a spectator.'):'The host starts the game.'):
  !started?[(players.length<2?'At least two players are needed.':''),(!available?'Add a challenge for this mode to start.':''),host?(joined?'Start when everyone is ready.':'Join to play or start as a spectator.'):'The host starts the game.'].filter(Boolean).join(' '):
  !joined?'You’re watching. Join to take a turn and appear on the wheel.':
  active?'The spinner or host records the result.':together?'Take turns spinning. Everyone in the lobby attempts the same challenge.':('Spin in order. The name wheel picks who does the challenge. Next up is '+players[1]+'.')
@@ -1401,6 +1446,7 @@ tripForm.onsubmit=async e=>{
  try{const newKey=replaceKey.value.trim();await change('editTrip',{title:editName.value,trip:values('edit'),newKey});if(newKey&&!session.useDevice)session.hostKey=newKey;replaceKey.value='';holiday.close()}catch(err){tripError.textContent=err.message}
 }
 function mode(make){
+ if(make)inviteNote.hidden=true
  chooseKey.hidden=!make;customKey.disabled=!make;customKey.required=make;newTrip.hidden=!make;newPurpose.required=make;newPurpose.disabled=!make;hostLogin.hidden=make;banner(make?values('new'):{})
  creatingGroup=make;titleBox.hidden=!make;clubTitle.required=make
  creating.classList.toggle('selected',make);joining.classList.toggle('selected',!make)
@@ -1540,7 +1586,7 @@ function page(){
  if(publicPage)loadFeed()
  window.scrollTo(0,0)
 }
-window.onhashchange=page
+window.onhashchange=()=>{page();if(!login.inert)readInvitation()}
 function layoutWheels(together){
  playArea.classList.toggle('soloWheel',together)
  playArea.querySelector('article').hidden=both.hidden=together
@@ -1614,7 +1660,7 @@ login.onsubmit=async e=>{
  if(remembered)session={name:data.user,code:credentials.code,useDevice:true}
  }
  notice.textContent=remember.checked&&!remembered?'This browser could not save your login. You can play now, but you may need to sign in again next time.':''
- login.reset();render(data);page()}
+ login.reset();inviteNote.hidden=true;render(data);page()}
  catch(err){loginError.textContent=err.message}finally{enter.disabled=false}
 }
 async function sync(fast=false){
@@ -1633,9 +1679,50 @@ invite.onsubmit=async e=>{
  try{await change('invite',{title:friend.value});invite.reset();linkState.textContent='Added to the wheel.'}
  catch(err){linkState.textContent=err.message}
 }
-quickInvite.onclick=copyLink.onclick=async()=>{
- const message='Join '+groupName.textContent+' on Stitch Up! '+location.origin+'/ • Code: '+session.code
- try{await navigator.clipboard.writeText(message);linkState.textContent='Link and code copied.';quickInvite.textContent='Invite copied ✓';setTimeout(()=>quickInvite.textContent='Invite friends',2500)}catch{location.hash='group';memberTitle.parentElement.open=true;linkState.textContent=message;setTimeout(()=>linkState.scrollIntoView({block:'center'}),80)}
+function inviteURL(){return location.origin+'/#join='+encodeURIComponent(session.code)}
+function openInvite(){
+ inviteGroup.textContent=groupName.textContent
+ inviteNumber.textContent=session.code
+ inviteAddress.value=inviteURL()
+ inviteFeedback.textContent=''
+ shareInvite.hidden=typeof navigator.share!=='function'
+ invitePanel.showModal()
+}
+quickInvite.onclick=openInvite
+function invitation(){return 'Join '+groupName.textContent+' on Stitch Up!'+String.fromCharCode(10)+'Group code: '+session.code}
+async function copyInvitation(numberOnly=false){
+ try{
+ await navigator.clipboard.writeText(numberOnly?session.code:invitation()+String.fromCharCode(10)+inviteURL())
+ const message=numberOnly?'Group code copied.':'Invite copied. Paste it into your group chat.'
+ if(invitePanel.open)inviteFeedback.textContent=message
+ else linkState.textContent=message
+ }catch{
+ if(!invitePanel.open)openInvite()
+ inviteAddress.select()
+ inviteFeedback.textContent='Select and copy the link above.'
+ }
+}
+copyLink.onclick=copyInvite.onclick=()=>copyInvitation()
+copyNumber.onclick=()=>copyInvitation(true)
+shareInvite.onclick=async()=>{
+ try{await navigator.share({title:'Stitch Up',text:invitation(),url:inviteURL()})}
+ catch(e){if(e.name!=='AbortError')await copyInvitation()}
+}
+function readInvitation(){
+ const match=/^#join=([A-Za-z0-9_-]{6,40})$/.exec(location.hash)
+ if(!match)return
+ const incoming=match[1]
+ history.replaceState(null,'',location.pathname)
+ if(session){
+ if(session.code===incoming){returnToPlay();return}
+ switchText.textContent='You’re signed in to '+groupName.textContent+'. Switching signs you out and leaves your current lobby. You’ll stay a member of this group.'
+ switchConfirm.onclick=()=>signOut('#join='+incoming)
+ if(!switchPanel.open)switchPanel.showModal()
+ return
+ }
+ mode(false);code.value=incoming;inviteNote.hidden=false
+ code.oninput=()=>{inviteNote.hidden=true}
+ requestAnimationFrame(()=>{person.focus({preventScroll:true});$('access').scrollIntoView({block:'start'})})
 }
 let entryKind='challenge',feedKind='challenge',feedRequest=0
 let editingRow=null
@@ -1696,15 +1783,23 @@ async function watchLobby(){
 watchLobby()
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!room.hidden)sync()})
 window.addEventListener('focus',()=>{if(!room.hidden)sync()})
-logOut.onclick=async()=>{
+logOut.onclick=()=>signOut()
+async function signOut(nextHash=''){
  if(modeSave)await modeSave
- if(busy)return
+ if(busy){switchText.textContent='Wait for the spin to finish before switching groups.';return}
  logOut.disabled=true
  try{
- if(tableState?.joined&&!game.ended)await api('leave',{version:revision}).catch(()=>{})
- await api('logout');session=null;location.replace(location.pathname)
+ if(nextHash||tableState?.joined&&!game.ended){
+ for(let attempt=0;attempt<2;attempt++){
+ const latest=await api('sync')
+ if(!latest.lobby.joined||latest.game.ended)break
+ try{await api('leave',{version:latest.revision});break}
+ catch(err){if(attempt||!err.message.includes('game changed'))throw err}
  }
- catch{logOut.disabled=false;gameError.textContent='Could not sign out. Check your connection and try again.'}
+ }
+ await api('logout');session=null;history.replaceState(null,'',location.pathname+nextHash);location.reload()
+ }
+ catch(err){logOut.disabled=false;const target=switchPanel.open?switchText:gameError;target.textContent='Could not switch groups. '+err.message}
 }
 async function resume(){
  login.inert=true;loginError.textContent='Checking this device…'
@@ -1716,7 +1811,7 @@ async function resume(){
  render(data)
  }
  }catch{loginError.textContent='Could not check this device. Refresh to retry or sign in below.'}
- finally{login.inert=false;page()}
+ finally{login.inert=false;page();readInvitation()}
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 if(['#about','#contact','#privacy'].includes(location.hash))page()

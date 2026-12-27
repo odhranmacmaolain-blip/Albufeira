@@ -127,6 +127,24 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 #groupResults label{display:grid;grid-template-columns:minmax(0,1fr) minmax(135px,48%);gap:10px;align-items:center;text-align:left;overflow-wrap:anywhere;margin:10px 0}
 #groupResults select{margin:0;padding:10px;font-size:16px}
 #ideas h3{margin:26px 0 6px}
+#teamArea{border-top:1px solid currentColor;padding:14px 0;margin-top:12px}
+#teamArea h3{margin:0 0 10px}
+#teamControls,#scoreChoice,.memberLine{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#teamControls{margin-top:12px}
+#teamControls label{display:flex;gap:8px;align-items:center;margin:0}
+#teamCount{width:80px;padding:8px;margin:0}
+#teamArea button,.memberLine button{padding:9px 14px;font-size:15px}
+#teamArea button:disabled{opacity:1;cursor:default;transform:none;box-shadow:none}
+#teamArea button[aria-pressed=true]{background:#ffda65;color:#132e58;border-color:#132e58}
+#teamGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr));gap:10px;margin-top:12px}
+#teamGrid button{text-align:left;border-radius:16px;overflow-wrap:anywhere;line-height:1.45}
+#teamGrid b{display:block;font-size:17px}
+#teamNote{font-size:15px;line-height:1.4;margin:12px 0 0}
+.memberLine{justify-content:space-between;margin:9px 0;overflow-wrap:anywhere}
+.memberLine button,#leaveGroupBtn{background:#a51b30;color:white;box-shadow:none}
+#leaveGroupBtn{margin:12px 0}
+#members{margin:14px 0}
+.rank span{overflow-wrap:anywhere;min-width:0}
 </style>
 </head>
 <body>
@@ -150,7 +168,7 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 <div class=tabs><button id=chTab onclick="selectFeed('challenge')">Challenges</button><button id=puTab onclick="selectFeed('punishment')">Punishments</button></div><select aria-label="Filter challenges by type" id=feedType><option value=all>All challenge types</option><option value=everyone>Everyone</option><option value=individual>Individual</option><option value=both>Both modes</option></select><p id=feedHint></p><input type=search placeholder="Search challenges" aria-label="Search challenges" id=searchBox><div id=ideas></div></div>
 <div id=room hidden><div class=line><h2 id=groupName></h2></div><div id=uploads><button class=accent onclick="add()">＋ Add challenge</button><button onclick="add('punishment')">＋ Add punishment</button></div>
 <div class=line><span id=identity></span><button id=logOut>Sign out / switch group</button></div>
-<button hidden id=editHoliday>Edit holiday</button><details><summary id=memberTitle>Members</summary><p id=members></p><form id=invite class=line autocomplete=off><input required maxlength=26 placeholder="Friend’s name" aria-label="Friend’s name" id=friend><button>Add person</button></form>
+<button hidden id=editHoliday>Edit holiday</button><details><summary id=memberTitle>Members</summary><div id=members></div><button id=leaveGroupBtn>Leave group</button><p id=memberError role=alert></p><form id=invite class=line autocomplete=off><input required maxlength=26 placeholder="Friend’s name" aria-label="Friend’s name" id=friend><button>Add person</button></form>
 <p>Send your friends this site link and your group code. They can join with their own name.</p><button id=copyLink>Copy link & code</button><p id=linkState></p></details>
 <p id=notice role=status></p>
 <div id="gameLobby" hidden>
@@ -159,9 +177,14 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 <div id=modePanel>
 <h3 id=modePrompt>Choose a game mode</h3>
 <div id=modeCards role=group aria-labelledby=modePrompt>
-<button data-mode=everyone aria-pressed=true><b>Everyone</b><small>✓ Selected</small><span>One wheel picks a challenge. Everyone tries it and earns points individually.</span></button>
+<button data-mode=everyone aria-pressed=true><b>Everyone</b><small>✓ Selected</small><span>One wheel picks a challenge. Everyone tries it, solo or in teams.</span></button>
 <button data-mode=individual aria-pressed=false><b>Individual</b><small>2 wheels</small><span>One wheel picks a player and the other picks a challenge. Only that player attempts it.</span></button>
-</div></div><p id=modeSummary hidden></p><p id="turnText" aria-live="polite"></p>
+</div></div><p id=modeSummary hidden></p><div id=teamArea hidden>
+<h3 id=teamTitle>How are you playing?</h3>
+<div id=scoreChoice><button id=soloChoice onclick="play('setTeams',{teamCount:0})">Solo</button><button id=teamChoice onclick="play('setTeams',{teamCount:2})">Teams</button></div>
+<form id=teamControls hidden><label>Teams <input id=teamCount type=number min=2 required></label><button>Apply</button><button type=button id=randomTeams onclick="play('randomTeams')">Random teams</button></form>
+<p id=teamNote aria-live=polite></p><div id=teamGrid></div>
+</div><p id="turnText"  aria-live="polite"></p>
 <div id="seatsList" aria-label="Spin order"></div>
 <div class="lobbyControls">
 <button id="seatBtn" onclick="play(tableState.joined?'leave':'sit')">Start Lobby</button>
@@ -240,6 +263,7 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 <p>You can raise a privacy concern with Ireland’s <a href="https://www.dataprotection.ie/" rel="noreferrer">Data Protection Commission</a> or your local data protection authority.</p>
 </div></div>
 </main><footer id="infoLinks"><a href="#about">About Us</a><a href="#contact">Contact Us</a><a href="#privacy">Privacy Policy</a></footer><dialog id=holiday><button class=close aria-label=Close onclick="holiday.close()">×</button><h2>Edit holiday</h2><form autocomplete=off id=tripForm><label>Group name<input required maxlength=50 id=editName></label><label>Change host key <em>Optional</em><input id=replaceKey type=password autocomplete=new-password minlength=8 maxlength=100 placeholder="Leave blank to keep current key"><em>Changing the key signs out your other host devices.</em></label><div id=editFields></div><button class=accent>Save changes</button><p id=tripError role=alert></p></form></dialog>
+<dialog id=handoff><button class=close aria-label=Close onclick="handoff.close()">×</button><h2>Pass on hosting</h2><form id=handoffForm><label>New host<select id=nextHost required></select></label><label>New host key<input id=nextKey type=password required minlength=8 maxlength=100 autocomplete=new-password></label><p>Share the new key privately with your replacement. They’ll need to sign in again with their name and this key.</p><button>Transfer hosting and leave</button></form></dialog>
 <dialog id=edit><button class=close aria-label=Close onclick="edit.close()">×</button><h2 id=entryTitle>Add a challenge</h2><form id=entry autocomplete=off><label><span id=entryLabel>Challenge</span><textarea id=task required maxlength=200 placeholder="What’s the mission?"></textarea></label><label id=typeLabel>Challenge type<select id=challengeType><option value=everyone>Everyone</option><option value=individual>Individual</option><option value=both>Both modes</option></select></label><label><input id=share type=checkbox checked> Add to community page</label><p id=sharingNote>Anyone can see and reuse the text if checked. Your name and group stay private. Leave out personal details.</p><button id=save>Add to wheel</button><p id=error role=alert></p></form></dialog>
 <dialog id=rulesBox><button class=close aria-label=Close onclick="rulesBox.close()">×</button><h2>Game settings</h2>
 <form id=ruleForm>
@@ -292,6 +316,10 @@ function draw(k){
 let game,revision,host,ruleVersion,answerVersion
 function points(id){return game.rules.weights[id]||1}
 let currentBoard=[],finishedBoards=[],totalsData
+function teamBoard(board,teams){
+ if(!teams?.length)return board
+ return teams.map((group,i)=>({name:'Team '+(i+1)+' · '+group.join(', '),points:board.find(r=>group.includes(r.name))?.points||0,empty:!group.length})).filter(t=>!t.empty).sort((a,b)=>b.points-a.points)
+}
 function updateViews(data,board){
  currentBoard=board;totalsData=data.totals
  finishedBoards=data.archives.filter(a=>a.ended)
@@ -321,7 +349,7 @@ function renderBoard(){
  const n=counts[mode]??counts.games
  const period=mode==='week'?' since Monday (Irish time)':mode==='year'?' since 1 January (Irish time)':''
  boardNote.textContent=match?'Game '+match.number+' · Final scores':n+' finished game'+(n===1?'':'s')+period+(mode==='wins'?' · Tied leaders each earn a win.':'')
- const board=live?currentBoard:match?match.board:members.map(m=>({name:m.name,points:m[mode]})).sort((a,b)=>b.points-a.points)
+ const board=live?currentBoard:match?teamBoard(match.board,match.teams):members.map(m=>({name:m.name,points:m[mode]})).sort((a,b)=>b.points-a.points)
  const unit=match?'pt':mode==='games'?'game':mode==='wins'?'win':'pt'
  ranks.replaceChildren()
  let rank=0
@@ -362,7 +390,8 @@ function showGame(data){
  if(win.open&&(!answerBtns.hidden||!groupResults.hidden)&&data.revision!==answerVersion)win.close()
  game=data.game;revision=data.revision;host=data.isHost
  const {rules,round,ended,queue}=game
- const board=game.final||(game.participants?.length?game.participants:data.lobby.players).map(name=>({name,points:game.scores.find(s=>s.name===name)?.points||0})).sort((a,b)=>b.points-a.points)
+ const individualBoard=game.final||(game.participants?.length?game.participants:data.lobby.players).map(name=>({name,points:game.scores.find(s=>s.name===name)?.points||0})).sort((a,b)=>b.points-a.points)
+ const board=teamBoard(individualBoard,game.teams)
  goal.textContent=(ended?'Final scores':rules.auto?'First to '+rules.target+' points':'Target '+rules.target+' · Host ends the game')+' · '+({fail:'Spin on failure',both:'Spin on failure & at the end',end:'End-game spins',off:'No punishment spins'})[rules.when]+(rules.loss?' · −'+rules.loss+' on failure':'')
  punCount.textContent='All punishments ('+rules.tasks.length+')'
  taskList.replaceChildren()
@@ -439,9 +468,10 @@ function ask(){
  const r=game.round
  answerVersion=revision;yesBtn.textContent='Yes +'+points(r.item);noBtn.textContent=game.rules.loss?'Failed −'+game.rules.loss:'Failed'
  if(r.players){
- message('EVERYONE',description())
+ message(r.teams?'TEAM CHALLENGE':'EVERYONE',description())
  doneBtn.hidden=true;groupResults.hidden=false;playerMarks.replaceChildren()
- for(const name of r.players){
+ groupResults.querySelector('h3').textContent=r.teams?'How did each team do?':'How did everyone do?'
+ for(const name of r.teams?r.teams.map(t=>'Team '+t.number+' · '+t.members.join(', ')):r.players){
  const label=document.createElement('label'),select=document.createElement('select')
  label.textContent=name;select.required=true
  select.append(new Option('Choose…',''),new Option('Done +'+points(r.item),'yes'),new Option(game.rules.loss?'Failed −'+game.rules.loss:'Failed','no'))
@@ -589,6 +619,42 @@ for(const card of modeCards.querySelectorAll('button')){
  modeSave??=saveMode()
  }
 }
+teamControls.onsubmit=e=>{
+ e.preventDefault()
+ play('setTeams',{teamCount:teamCount.valueAsNumber})
+}
+function showTeams(data,together,locked){
+ const teams=game.teams||[],enabled=together&&teams.length>=2
+ const {players,joined}=data.lobby
+ teamArea.hidden=!together||locked&&!enabled
+ scoreChoice.hidden=locked
+ teamTitle.textContent=locked?'Team line-up':host?'How are you playing?':'Scoring'
+ soloChoice.disabled=!host||!enabled
+ teamChoice.disabled=!host||enabled
+ soloChoice.setAttribute('aria-pressed',String(!enabled))
+ teamChoice.setAttribute('aria-pressed',String(enabled))
+ teamControls.hidden=!host||!enabled||locked
+ teamCount.max=Math.max(2,names.length)
+ if(document.activeElement!==teamCount)teamCount.value=teams.length||2
+ randomTeams.disabled=players.length<teams.length
+ teamGrid.replaceChildren()
+ teamNote.textContent='Everyone attempts the challenge and scores separately.'
+ if(!enabled)return true
+ const remaining=players.filter(n=>!teams.some(t=>t.includes(n)))
+ const ready=!remaining.length&&teams.filter(t=>t.some(n=>players.includes(n))).length>=2&&(locked||teams.every(t=>t.length))
+ teamNote.textContent=(locked?'Teams are locked.':joined?'Tap a team to join or switch.':'Join the lobby to pick a team.')+' One result per team. Each teammate earns the same points.'+(remaining.length?' Still choosing · '+remaining.join(', '):'')+(!locked&&teams.some(t=>!t.length)?' Each team needs a player.':'')
+ teams.forEach((members,i)=>{
+ const btn=document.createElement('button'),title=document.createElement('b')
+ const mine=joined&&members.includes(data.user)
+ btn.disabled=!joined||locked||mine
+ btn.setAttribute('aria-pressed',String(mine))
+ title.textContent='Team '+(i+1)+(mine?' ✓':'')
+ btn.append(title,members.join(', ')||'Open')
+ btn.onclick=()=>play('chooseTeam',{team:i})
+ teamGrid.append(btn)
+ })
+ return ready
+}
 function showLobby(data){
  lobbyData=data
  tableState=data.lobby
@@ -599,6 +665,7 @@ function showLobby(data){
  const together=chosenMode==='everyone'
  layoutWheels(together)
  const locked=started||!!game.participants?.length
+ const teamReady=showTeams(data,together,locked)
  modePanel.hidden=locked
  modeSummary.hidden=!locked
  modePrompt.textContent=host?'Choose a game mode':'Game modes · Host chooses'
@@ -635,7 +702,7 @@ function showLobby(data){
  seatBtn.disabled=!!queue.length||!joined&&players.includes(data.user)
  seatBtn.classList.toggle('accent',!joined)
  startBtn.hidden=!host||started
- startBtn.disabled=players.length<2||!available
+ startBtn.disabled=players.length<2||!available||!teamReady
  startBtn.textContent=game.participants?.length?'Resume game':together?'Start Everyone mode':'Start Individual mode'
  passBtn.hidden=!host||!started||active||!!queue.length
  tableHelp.textContent=!joined&&players.includes(data.user)?'This name has a seat on another device. Ask the host to remove that seat to rejoin.':
@@ -649,7 +716,7 @@ function showLobby(data){
  tableHelp.textContent+=empty?' No challenges left. Add more, or ask the host to allow repeats or end the game.':' '+left+' of '+rows.length+' challenges left.'
  }
  playArea.hidden=!started||ended||!!queue.length||empty
- endBtn.hidden=!started||ended||!!queue.length
+ endBtn.hidden=!locked||ended||!!queue.length
  hostActions.hidden=!host||(endBtn.hidden&&cancelBtn.hidden)
  activeRound.hidden=!active||!started
  review.hidden=!((round.player||round.players)&&round.item&&(mine||host))
@@ -658,7 +725,7 @@ function showLobby(data){
  buttons[1].disabled=!mine||!!round.item
  buttons[2].disabled=!mine||active
  if(queue.length)tableHelp.textContent=queue[0]+' spins their own punishment.'
- if(!started&&!ended){goal.textContent='Waiting for the host · Target '+game.rules.target;endBtn.hidden=true}
+ if(!started&&!ended){goal.textContent=(locked?'Paused':'Waiting for the host')+' · Target '+game.rules.target}
 }
 function showFlip(flip,rolling=false){
  tieBreak.hidden=!flip
@@ -737,19 +804,21 @@ async function play(action,opts={},version=revision){
  version=revision
  }
  if(busy)return
+ memberError.textContent=''
  busy=true;++seq;gameError.textContent='';room.inert=true
  try{
  let data
  for(let attempt=0;attempt<4;attempt++){
  try{data=await api(action,{version,...opts});break}
  catch(err){
- if(action!=='sit'||attempt===3||!err.message.startsWith('The game changed.'))throw err
+ if(!['sit','chooseTeam','randomTeams','setTeams','leaveGroup'].includes(action)||attempt===3||!err.message.startsWith('The game changed.'))throw err
  const fresh=await api('sync')
  if((fresh.game.number||1)!==(game.number||1))throw err
- if(fresh.lobby.joined){data=fresh;break}
+ if(action==='sit'&&fresh.lobby.joined){data=fresh;break}
  version=fresh.revision
  }
  }
+ if(data.left){session=null;location.replace(location.pathname);return}
  busy=false;room.inert=false;render(data)
  if(busy)return
  if(action==='restart'){boardView.value='live';renderBoard()}
@@ -762,6 +831,7 @@ async function play(action,opts={},version=revision){
  if(action==='answer')message(game.ended?'GAME OVER':'RESULT',(Array.isArray(opts.completed)?game.history.slice(0,opts.completed.length).reverse().join('\n'):game.history[0])+(game.ended?'\n'+finalText.textContent:'')+(game.queue.length?'\n'+game.queue[0]+' spins next.':''))
  }
  }catch(err){
+ if(['removeMember','leaveGroup'].includes(action))memberError.textContent=err.message
  gameError.textContent=err.message;ruleError.textContent=err.message+' Reopen settings if the game changed.'
  busy=false;await sync()
  }finally{if(!busy)room.inert=false}
@@ -871,12 +941,43 @@ function layoutWheels(together){
  playArea.querySelector('article').hidden=both.hidden=together
  playArea.querySelectorAll('h2')[1].textContent=together?'Everyone’s challenge':'What?'
 }
+function showMembers(data){
+ members.replaceChildren()
+ for(const name of data.names){
+ const row=document.createElement('div')
+ row.className='memberLine'
+ row.textContent=name+(name===data.hostName?' · Host':'')+(name===data.user?' (you)':'')
+ if(data.isHost&&name!==data.user){
+ const btn=document.createElement('button')
+ btn.textContent='Remove'
+ btn.setAttribute('aria-label','Remove '+name+' from group')
+ btn.onclick=()=>{
+ if(confirm('Remove '+name+' from the group and lobby? Their saved sign-ins will be cleared. Finished scores and uploads will stay. They can rejoin with the group code.'))play('removeMember',{player:name})
+ }
+ row.append(btn);members.append(row)
+ }else members.append(row)
+ }
+ leaveGroupBtn.hidden=data.user===data.hostName&&!data.isHost
+}
+leaveGroupBtn.onclick=()=>{
+ if(host&&names.length>1){
+ nextHost.replaceChildren(...names.filter(n=>n!==lobbyData.user).map(n=>new Option(n,n)))
+ nextKey.value='';handoff.showModal();return
+ }
+ if(confirm('Leave this group and lobby? Your uploads and finished scores will stay. You can rejoin with the group code.'))play('leaveGroup')
+}
+handoffForm.onsubmit=e=>{
+ e.preventDefault()
+ handoff.close()
+ play('leaveGroup',{player:nextHost.value,newKey:nextKey.value})
+ nextKey.value=''
+}
 function render(data){
  if(busy)return
  if(!data.lobby)throw Error('Refresh to reconnect to the game lobby.')
  currentTrip=data.trip;banner(currentTrip);editHoliday.hidden=!data.isHost
  names=data.names;rows=data.rows;groupName.textContent=data.title
- identity.textContent='Playing as '+data.user;members.textContent=names.join(' • ')
+ identity.textContent='Playing as '+data.user;showMembers(data)
  memberTitle.textContent='Members ('+names.length+') & invites'
  const used=new Set(data.game.rules.noRepeats?data.game.drawn:[])
  const together=data.game.rules.gameMode==='everyone'
@@ -902,7 +1003,7 @@ login.onsubmit=async e=>{
  e.preventDefault();enter.disabled=true;loginError.textContent=''
  const credentials={code:code.value.trim(),name:person.value.trim(),hostKey:creatingGroup?customKey.value.trim():returnKey.value.trim()}
  try{const data=await api(creatingGroup?'create':'join',{...credentials,remember:remember.checked,title:clubTitle.value,trip:values('new')})
- session=credentials
+ session={...credentials,leaveToken:data.leaveToken}
  let remembered=false
  if(remember.checked){
  const check=await api('restore').catch(()=>null)

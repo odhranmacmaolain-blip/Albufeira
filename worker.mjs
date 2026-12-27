@@ -217,12 +217,12 @@ export default {async fetch(req,{DB}){
  const departing=action==='leaveGroup'||action==='removeMember'
  let departureWrites
  let deleteMission
- if(departing||editing||deleting||adding||['setTeams','chooseTeam','randomTeams','setMode','sit','leave','remove','start','pass','settings','draw','answer','end','punish','skip','restart','cancel'].includes(action)){
- if((deleting||['setTeams','randomTeams','removeMember','setMode','start','pass','remove','settings','end','restart','cancel'].includes(action))&&!isHost)return fail('Only the host can do this.')
+ if(departing||editing||deleting||adding||['setTeams','chooseTeam','randomTeams','setMode','sit','leave','remove','start','pass','settings','draw','answer','end','punish','skip','restart','newGame','cancelGame','cancel'].includes(action)){
+ if((deleting||['setTeams','randomTeams','removeMember','setMode','start','pass','remove','settings','end','restart','newGame','cancelGame','cancel'].includes(action))&&!isHost)return fail('Only the host can do this.')
  if(!adding&&version!==revision)return fail('The game changed. Refresh and try again.')
  const r=game.round
- if(!departing&&!editing&&!deleting&&!adding&&game.queue.length&&!['restart','punish','skip'].includes(action))return fail('Finish or skip the punishment first.')
- if(!departing&&!editing&&!deleting&&!adding&&game.ended&&!['restart','punish','skip'].includes(action))return fail('Game over.')
+ if(!departing&&!editing&&!deleting&&!adding&&game.queue.length&&!['restart','cancelGame','punish','skip'].includes(action))return fail('Finish or skip the punishment first.')
+ if(!departing&&!editing&&!deleting&&!adding&&game.ended&&!['restart','newGame','punish','skip'].includes(action))return fail('Game over.')
  if(spinning)return fail('Wait for the wheels to stop.')
  if(action==='editPunishment'){
  const index=game.posts.findIndex(post=>post.text===entryId)
@@ -319,7 +319,7 @@ export default {async fetch(req,{DB}){
  if(teams()&&locked()&&!game.teams.some(t=>t.includes(user)))return fail('Teams are locked until the next game.')
  if(!seatKey)return fail('Reload the page and join again.')
  if(seats.some(s=>s.name===user))return fail('This name is already in the lobby. The host can remove a disconnected player.')
- if(!seats.length&&!locked())game.openLobby={id:crypto.randomUUID(),by:user}
+ if(!seats.length&&!locked()&&!game.openLobby)game.openLobby={id:crypto.randomUUID(),by:user}
  seats.push({name:user,key:seatKey})
  if(game.started&&!game.participants.includes(user))game.participants.push(user)
  }
@@ -429,12 +429,25 @@ export default {async fetch(req,{DB}){
  if(reached)finish('target')
  }
  if(action==='end')finish('host')
- if(action==='restart'){
+ const opening=action==='newGame'
+ const cancelling=action==='cancelGame'
+ if(opening){
+ if(!seatKey)return fail('Refresh the page to open a lobby.')
+ if(!game.ended&&(locked()||seats.length||game.openLobby))return fail('There is already a game or lobby open.')
+ }
+ if(cancelling&&!locked()&&!seats.length&&!game.openLobby)return fail('There is no open game to cancel.')
+ if(action==='restart'||cancelling||opening&&game.ended){
+ const archive=game.ended||locked()||action==='restart'
  game.rules.gameMode='everyone'
  seats.length=0
  const board=game.final||participants().map(name=>({name,points:score(name)})).sort((a,b)=>b.points-a.points)
- snapshot=JSON.stringify({teams:game.teams,number:game.number||1,ended:game.ended===true,finishReason:game.finishReason,finishedAt:game.finishedAt,board,target:game.rules.target,history:game.history,player:r.player,mission:rows.find(m=>m.id===r.item)?.mission,queue:game.queue})
- Object.assign(game,{teams:[],usedTasks:[],flip:null,drawn:[],started:false,seats,participants:[],spin:null,turn:1,number:(game.number||1)+1,scores:[],history:[],ended:false,finishReason:null,finishedAt:null,final:null,round:{},queue:[],last:null})
+ if(archive)snapshot=JSON.stringify({cancelled:cancelling,teams:game.teams,number:game.number||1,ended:game.ended===true,finishReason:game.finishReason,finishedAt:game.finishedAt,board,target:game.rules.target,history:game.history,player:r.player,mission:rows.find(m=>m.id===r.item)?.mission,queue:game.queue})
+ Object.assign(game,{teams:[],usedTasks:[],flip:null,drawn:[],started:false,seats,participants:[],spin:null,turn:1,number:(game.number||1)+(archive?1:0),scores:[],history:[],ended:false,finishReason:null,finishedAt:null,final:null,round:{},queue:[],last:null})
+ delete game.openLobby
+ }
+ if(opening){
+ game.openLobby={id:crypto.randomUUID(),by:user,persistent:true}
+ seats.push({name:user,key:seatKey})
  }
  if(['punish','skip'].includes(action)){
  if(!game.queue.length)return fail('No punishment due.')
@@ -452,7 +465,7 @@ export default {async fetch(req,{DB}){
  event(who+' · '+task)
  }else event(game.queue.shift()+' · Skipped punishment')
  }
- if(!seats.length||locked()||game.ended)delete game.openLobby
+ if((!seats.length&&!game.openLobby?.persistent)||locked()||game.ended)delete game.openLobby
  const state=JSON.stringify(game)
  const write=saved?q('UPDATE games SET state=?,revision=revision+1 WHERE club=? AND revision=?',state,key,revision):q('INSERT OR IGNORE INTO games(club,revision,state) VALUES(?,1,?)',key,state)
  // Only archive if the preceding revision-checked write succeeded in this transaction.

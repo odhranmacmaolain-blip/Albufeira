@@ -145,35 +145,176 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 #leaveGroupBtn{margin:12px 0}
 #members{margin:14px 0}
 .rank span{overflow-wrap:anywhere;min-width:0}
+/* Shared colours, controls and navigation */
+body{--paper:#f7f6ef;--ink:#112f48;--surface:#fff;--line:#d5deda;--muted:#486173;--wash:#e9efed;--accent:#ffcb43;--sea:#006c68;--lift:0 6px 24px #0e334509;font-family:system-ui,sans-serif;line-height:1.45}
+body.dark{--surface:#192b40;--line:#385069;--muted:#bacadd;--wash:#213950;--sea:#74e3cf;--lift:none}
+main,nav,#infoLinks{max-width:1070px}
+nav{height:74px}
+.brand{font:bold italic 26px Georgia;letter-spacing:-1px;display:flex;align-items:center;gap:8px;color:inherit;text-decoration:none}
+.brand span{display:grid;place-items:center;background:var(--accent);border-radius:50%;width:35px;height:35px;font:26px Georgia;color:#112f48}
+button,.dark button,nav button,.dark nav button,#save,.dark #save{border:1px solid var(--line);border-radius:12px;box-shadow:none;background:var(--surface);color:var(--ink);font-weight:700;min-height:42px}
+button:disabled,button:disabled:hover{cursor:default;transform:none}
+button:focus-visible,a:focus-visible,summary:focus-visible,select:focus,input:focus,textarea:focus{outline:3px solid #148cbe;outline-offset:3px}
+button:hover:enabled{border-color:var(--sea)}
+#themeBtn{background:transparent;border:0}
+#navBtn,#save,.dark #save,#copyLink,#seatBtn.accent,.tabs .selected,#soloChoice[aria-pressed=true],#teamChoice[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:transparent}
+.accent,.dark .accent,#playArea article button,#groupResults button{background:var(--accent);color:#112f48;border-color:transparent}
+#startBtn:disabled{background:var(--wash);color:var(--muted);opacity:1}
+input,textarea,select,.dark input,.dark textarea,.dark select{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:13px;font-size:16px}
+input[type=checkbox]{accent-color:var(--sea)}
+label{font-size:15px}
+em,#hint,#identity,#teamNote,#tableHelp,#goal,#status,#feedHint,#boardNote,label em{color:var(--muted);line-height:1.5}
+p:empty,#teamGrid:empty,#seatsList:empty{display:none}
+a{color:var(--sea);font-weight:bold;text-underline-offset:3px}
+h2,#turnText,#modeCards b{font:800 25px/1.2 system-ui,sans-serif;letter-spacing:-.04em}
+summary{border:0;font-size:18px;padding:12px 0}
+details{border-top:1px solid var(--line)}
+summary:after{font-size:17px}
+dialog,.dark dialog{background:var(--surface);border:1px solid var(--line);box-shadow:0 20px 60px #10274840;padding:24px;max-height:90dvh}
+dialog .close{min-height:32px;min-width:32px;line-height:1;font-size:23px}
+dialog button[type=submit],#save,#ruleForm>button{width:100%}
+.tabs,.dark .tabs{border-radius:14px;background:var(--wash);padding:4px}
+.tabs button,.dark .tabs button{border:0;padding:11px 6px;border-radius:11px}
+.tabs button:not(.selected){color:var(--muted);background:transparent}
+#lobby{max-width:none;padding:0;display:grid;grid-template-columns:1.08fr 1fr;gap:clamp(24px,5vw,70px);align-items:start;margin:clamp(20px,5vh,65px) auto}
+#intro{position:relative;background:#b8e9f4;color:#112f48;border-radius:30px;overflow:hidden;padding:38px 0 0}
+.kicker{font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:800}
+#intro h1,#intro p,.kicker{margin:0 8%}
+#intro h1{font:bold clamp(36px,4.7vw,54px)/1.01 Georgia;letter-spacing:-.055em;text-shadow:none;margin-block:17px}
+#intro p{font-size:17px;line-height:1.55;max-width:380px}
+.art{display:block;width:100%;margin-top:8px}
+#access,#gameLobby,.dark #gameLobby,#scoreBox,.dark #scoreBox,[data-view=wheels],[data-view=group],#community,#siteInfo{border-radius:22px;border:1px solid var(--line);background:var(--surface);padding:clamp(18px,3vw,30px);box-shadow:var(--lift)}
+#access{margin:auto 0;width:100%;min-width:0}
+#login details summary{font-size:15px;color:var(--sea)}
+#hint{margin:5px 0 8px}
+#enter{min-height:52px;font-size:17px}
+header{min-height:144px;height:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0;border:0;max-width:1030px;margin:auto;border-radius:20px}
+header svg{object-fit:cover}
+#heroTitle{letter-spacing:-.04em;margin:4px auto;line-height:1.02}
+#strap{font-size:12px}
+#room{margin:auto;max-width:880px;padding:20px 0 0}
+.groupTop h2{font-size:28px}
+#quickInvite{color:var(--sea)}
+#routes{display:grid;grid-template-columns:repeat(4,1fr);position:sticky;top:0;z-index:5;background:var(--paper);padding:8px 0 12px;gap:6px;margin-bottom:12px}
+#routes a{display:flex;gap:8px;align-items:center;justify-content:center;min-height:48px;color:var(--muted);border-radius:13px;text-decoration:none}
+#routes a[aria-current]{background:var(--ink);color:var(--surface)}
+#routes a:hover:not([aria-current]){background:var(--wash)}
+.tools{justify-content:flex-start;gap:8px}
+.tools #rulesBtn{margin-left:auto}
+#gameLobby,#scoreBox{margin:0 0 16px}
+#phase,.seat{background:var(--wash);color:var(--ink);border:0;padding:6px 12px;border-radius:22px}
+#phase{font:700 13px system-ui}
+#turnText{font-size:19px;margin:6px 0 12px}
+#attendance{padding:16px;background:var(--wash);border-radius:16px}
+#attendance .seat{background:var(--surface);font-size:14px}
+#attendance .seat.next{background:var(--accent);color:#112f48}
+#attendance #startBtn:disabled{background:var(--surface)}
+#modePanel,#teamArea{border:0;margin:20px 0 0;padding:0}
+#modePanel h3,#teamArea h3{font-size:16px}
+#modeCards button,#teamGrid button{border:1px solid var(--line);color:var(--muted);font-weight:400;font-size:15px}
+#modeCards button[aria-pressed=true],#teamGrid button[aria-pressed=true]{background:#e2f6f0;color:#093e42;border:1px solid #08786d;box-shadow:inset 0 0 0 1px #08786d}
+#modeCards [aria-pressed=true] small{background:#006c61;color:white;border:0}
+#modeCards b{font-size:20px}
+#modeCards small{font:700 13px system-ui;letter-spacing:0;border:0;background:var(--wash)}
+#newGameBtn,#passBtn,#seatBtn:not(.accent),#logOut,#endBtn,#cancelBtn{font-size:14px;background:transparent;color:var(--muted)}
+#newGameBtn.accent{background:var(--accent);color:#112f48}
+#checkScores{display:block;text-align:center;padding:15px}
+#playArea,#activeRound,#penalties,#gameError,#teamArea,#scoreBox{scroll-margin:88px 0 18px}
+#activeRound,#penalties{border:1px solid var(--line);background:var(--surface)}
+#playArea article button{font-weight:800}
+#both{background:var(--ink);color:var(--paper)}
+#scoreBox .rank{padding:14px 10px;border-color:var(--line)}
+.rank.leading{background:#ffdf84;color:#112f48}
+#community,#siteInfo{margin:24px auto;max-width:770px}
+#community .line p{margin:0}
+#ideas .line{border-color:var(--line);padding:12px 0;margin:0}
+#ideas h3{color:var(--sea)}
+#list p,#taskList p{border-color:var(--line);line-height:1.5}
+.entryRow button.deleteEntry,.memberLine button,#leaveGroupBtn,.oldGame button.removeGame{border:1px solid #e8bbc0;background:#fff2f3;color:#a31e34;padding:8px 12px}
+.account{display:flex;align-items:center;justify-content:space-between;margin-top:24px;border-top:1px solid var(--line);flex-wrap:wrap}
+#linkState{color:var(--sea)}
+#infoLinks{border-color:var(--line);color:var(--muted)}
+#room footer{color:var(--muted);padding:16px 0 0}
+#room footer button{border:0;background:transparent}
+@media(max-width:760px){
+main,nav{padding:0 14px}nav{height:62px}.brand{font-size:20px;gap:6px}.brand span{width:28px;height:28px;font-size:21px}
+#navBtn{font-size:14px;min-height:38px;padding:8px 12px}#themeBtn{margin-right:2px}
+#lobby{display:block;max-width:500px;margin:6px auto 22px}
+#intro{padding:18px;border-radius:20px;margin-bottom:14px}
+#intro h1,#intro p,.kicker{margin:0}
+#intro .kicker{font-size:11px}
+#intro h1{font-size:clamp(25px,6.6vw,34px);margin-top:6px;max-width:66%;position:relative;z-index:1}
+#intro p{display:none}
+.art{position:absolute;width:55%;right:-10%;bottom:-4%}
+#access{padding:16px}
+#heroTitle{min-height:0}
+header{min-height:102px;margin:0 12px;border-radius:15px}
+header svg{width:165%;left:-32.5%}
+#room{padding-top:14px}
+#routes{gap:3px;margin:0 0 4px;padding:6px 0 10px}
+#routes a{flex-direction:column;font-size:13px;gap:2px;min-height:55px}
+.groupTop{margin-bottom:5px}.groupTop h2{font-size:22px}
+#gameLobby{padding:15px}#gameLobby h2{font-size:22px}#phase{font-size:12px}
+#modeCards{gap:8px}#modeCards button{padding:12px}
+#attendance{padding:12px}.lobbyControls button{flex:auto}
+#teamControls{gap:6px}#teamControls button{padding:9px}
+#uploads{gap:6px}.account button{font-size:14px}
+#infoLinks{margin:16px 12px 0;gap:15px}
+#rulesBox{padding:17px}
+}
+@media(max-width:365px){.brand{font-size:17px}#navBtn{font-size:13px}#intro h1{font-size:23px}.tools button{padding:8px;font-size:13px}.tabs button{font-size:14px}}
+#liveHeading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:var(--wash);border-radius:14px;overflow-wrap:anywhere}
+#liveHeading a{white-space:nowrap;font-size:14px}
+#liveTurn:before{content:'';display:inline-block;background:#df3945;width:9px;height:9px;border-radius:50%;margin-right:8px}
+#attendance #tableHelp{margin:10px 0 0}
+#gameLobby.playing{margin-top:18px}
+#gameLobby.playing #turnText{display:none}
+#seatBtn{font-weight:750}
+.rowActions{display:flex;gap:8px;align-items:center;flex-shrink:0}
+.entryRow{flex-wrap:wrap;gap:8px}
+.entryRow>span:first-child{flex:1 1 270px}
+#room .rowActions button{margin:0;padding:8px 14px;min-height:38px}
+#ideas .line button{max-width:39%}
+#routes a{touch-action:manipulation}
+#room #newGameBtn:not(.accent){border:1px solid var(--line);font-size:14px}
+@media(max-width:760px){.art{right:-13%;width:54%;mask-image:linear-gradient(to right,transparent,#000 17%)}#intro h1{max-width:70%}#login input{font-weight:400}#teamArea h3{margin-top:0}#teamArea:has(#teamGrid:empty){margin-bottom:0}#teamArea #teamGrid:empty{display:none}}
+#finishedCallout{background:var(--wash);padding:16px;border-radius:14px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;overflow-wrap:anywhere;margin-bottom:16px}
+#playPage:has(#finishedCallout:not([hidden])) #checkScores{display:none}
+#room .tools .accent{min-height:44px}
+#lobby input::placeholder{font-weight:400}
+#playArea.soloWheel article button{font-size:18px}
 </style>
 </head>
 <body>
-<nav><strong>✺ Mission Club</strong><button id=themeBtn aria-label="Toggle dark mode">☾</button><button id=navBtn onclick="location.hash=community.hidden?'community':''">Community</button></nav>
-<header><svg viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
+<nav><a class=brand href="#"><span>✺</span> Mission Club</a><button id=themeBtn aria-label="Toggle dark mode">☾</button><button id=navBtn onclick="location.hash=community.hidden?'community':''">Community</button></nav>
+<header hidden><svg preserveAspectRatio="xMidYMax slice" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
 <circle cx="938" cy="121" r="63" fill="#ffcc47"/><path fill="#2393ce" d="M0 148H1200V200H0Z"/><path fill="#ffda91" d="M0 163Q220 152 485 193L820 200H0Z"/>
 <g fill="#fff9dc" stroke="#fff9dc" stroke-width="3"><path d="M0 134H80V105H129V119H162V92H190V123H238V141H288V157H0Z"/><path d="M156 93L176 74L196 93M72 105L105 89L136 105" fill="#f35c31" stroke="none"/><path d="M340 161h67m39 12h82m140-13h104m44 19h93m-20-24h93m-71 9h48m-400 22h90"/></g>
 <path fill="#ee743f" d="M1200 93L1102 110L1086 132L1032 137L1009 167L968 188L1200 200Z"/><path fill="#ffb450" d="M1200 140L1150 142L1134 170L1097 174L1082 200H1200Z"/>
 <g id="palm" fill="#132e58"><path d="M45 200Q83 134 76 57Q94 128 65 200M78 58Q22 28 -12 90Q31 63 78 58Q27 59 32 118Q48 83 78 58Q114 68 123 104Q133 56 78 58Q119 37 157 58Q125 17 78 58Q104 19 125 15Q91 9 78 58Q62 5 17 19Q58 29 78 58"/></g><use href="#palm" transform="translate(1190 3) scale(-.84 .86)"/>
 <path d="M240 44q13-3 19 7q6-12 21-12m-5 30q9-2 14 5q6-9 14-9M980 41q9-2 16 6q6-12 20-11" fill="none" stroke="#132e58" stroke-width="3"/></svg>
 <small id=strap>MISSION CLUB</small><h1 id=heroTitle>Lads’ Holidays</h1></header>
-<main><div id=lobby>
+<main><div id=lobby><div id=intro><div class=kicker>Lads’ Holidays</div><h1>Spin the wheel.<br><i>Take on your mates.</i></h1><p>Set challenges with your friends, play live on your phones and see who tops the leaderboard.</p><svg class="art" viewBox="0 0 500 292" aria-hidden="true"><circle cx="380" cy="106" r="73" fill="#ffcf4c"/><path fill="#fffdf3" d="M25 92h98q-6-16-26-12Q78 44 60 79Q36 73 25 92M366 68h112q-9-16-32-12Q419 20 404 55Q375 47 366 68"/><path fill="#188fa3" d="M0 164Q65 144 110 162T260 159T500 158V292H0Z"/><path fill="#36bdbe" d="M0 177Q90 163 212 184T500 172V292H0Z"/><path d="M0 213Q88 177 200 222T500 198V292H0Z" fill="#ffdc95"/><path d="M0 248 Q141 207 218 249T500 220V292H0Z" fill="#ffc36d"/><g fill="#123954" transform="translate(446 239) rotate(-12)"><path d="M-12 0Q-5-81-39-149Q-3-106 5 0Z"/><path d="M-39-149Q-97-168-117-106Q-78-135-39-149Q-86-127-64-76Q-60-119-39-149Q-30-102 21-97Q-2-135-39-149Q1-166 46-143Q11-192-39-149Q-53-205-103-185Q-60-174-39-149"/></g><g stroke="#112f48" stroke-width="5" transform="translate(228 163)"><path d="M-21 25L-57 108H57L21 25" fill="#fa7150"/><circle r="111" fill="#fff9ee"/><g transform="rotate(-15)"><g transform="rotate(0)"><path d="M0 0V-101A101 101 0 0 1 50.5 -87.47Z" fill="#ff795a" stroke-width="3"/><circle cx="22" cy="-82" r="4" stroke="none" fill="#112f48"/></g><g transform="rotate(30)"><path d="M0 0V-101A101 101 0 0 1 50.5 -87.47Z" fill="#ffcd4c" stroke-width="3"/><circle cx="22" cy="-82" r="4" stroke="none" fill="#112f48"/></g><g transform="rotate(60)"><path d="M0 0V-101A101 101 0 0 1 50.5 -87.47Z" fill="#fbf6e8" stroke-width="3"/><circle cx="22" cy="-82" r="4" stroke="none" fill="#112f48"/></g><g transform="rotate(90)"><path d="M0 0V-101A101 101 0 0 1 50.5 -87.47Z" fill="#39c2b9" stroke-width="3"/><circle cx="22" cy="-82" r="4" stroke="none" fill="#112f48"/></g><g transform="rotate(120)"><path d="M0 0V-101A101 101 0 0 1 50.5 -87.47Z" fill="#ff795a" stroke-width="3"/><circle cx="22" cy="-82" r="4" stroke="none" fill="#112f48"/></g><g transform="rotate(150)"><path d="M0 0V-101A101 101 0 0 1 50.5 -87.47Z" fill="#ffcd4c" stroke-width="3"/><circle cx="22" cy="-82" r="4" stroke="none" fill="#112f48"/></g><g transform="rotate(180)"><path d="M0 0V-101A101 101 0 0 1 50.5 -87.47Z" fill="#fbf6e8" stroke-width="3"/><circle cx="22" cy="-82" r="4" stroke="none" fill="#112f48"/></g><g transform="rotate(210)"><path d="M0 0V-101A101 101 0 0 1 50.5 -87.47Z" fill="#39c2b9" stroke-width="3"/><circle cx="22" cy="-82" r="4" stroke="none" fill="#112f48"/></g><g transform="rotate(240)"><path d="M0 0V-101A101 101 0 0 1 50.5 -87.47Z" fill="#ff795a" stroke-width="3"/><circle cx="22" cy="-82" r="4" stroke="none" fill="#112f48"/></g><g transform="rotate(270)"><path d="M0 0V-101A101 101 0 0 1 50.5 -87.47Z" fill="#ffcd4c" stroke-width="3"/><circle cx="22" cy="-82" r="4" stroke="none" fill="#112f48"/></g><g transform="rotate(300)"><path d="M0 0V-101A101 101 0 0 1 50.5 -87.47Z" fill="#fbf6e8" stroke-width="3"/><circle cx="22" cy="-82" r="4" stroke="none" fill="#112f48"/></g><g transform="rotate(330)"><path d="M0 0V-101A101 101 0 0 1 50.5 -87.47Z" fill="#39c2b9" stroke-width="3"/><circle cx="22" cy="-82" r="4" stroke="none" fill="#112f48"/></g></g><circle r="25" fill="#fff8e6"/><circle r="9" fill="#112f48"/><path d="M-16-122H16L0-85Z" fill="#ff6849" stroke-linejoin="round"/></g><path fill="#112f48" d="M55 112l6 19 18 5-18 6-6 19-6-19-18-6 18-5zM124 12l4 14 14 4-14 4-4 14-4-14-14-4 14-4z"/></svg></div><div id=access>
 <div class=tabs><button id=joining onclick="mode(false)">Join group</button><button id=creating onclick="mode(true)">Create group</button></div>
 <form id=login autocomplete=off>
 <label id=titleBox hidden>Group name<input id=clubTitle maxlength=50 placeholder="e.g. The Summer Crew"></label>
 <label>Your name<input id=person required maxlength=26 placeholder="Name on the wheel"></label>
 <label><span id=codeLabel>Group code</span><input id=code required minlength=6 maxlength=40 autocapitalize=none spellcheck=false placeholder="Enter your group's code"></label>
-<label id=chooseKey hidden>Choose a private host key<input id=customKey type=password minlength=8 maxlength=100 autocomplete=new-password placeholder="At least 8 characters"><em>Use a memorable phrase different from the group code. Keep it private.</em></label><div id=newTrip hidden></div><label id=hostLogin>Host key <em>Only for returning hosts</em><input id=returnKey type=password autocomplete=off placeholder="Members leave this blank"></label><p id=hint>Returning? Use the same name and code.</p>
-<label style="display:flex;align-items:center;gap:10px;font-size:15px"><input id=remember type=checkbox checked style="width:19px;height:19px;margin:0;accent-color:var(--ink)">Keep me signed in on this device</label><button id=enter class=accent>Join group →</button><p role=alert id=loginError></p></form></div>
-<div id=community hidden><div class=line><h2>Community</h2><button onclick="location.hash=''">← Back</button></div>
+<label id=chooseKey hidden>Choose a private host key<input id=customKey type=password minlength=8 maxlength=100 autocomplete=new-password placeholder="At least 8 characters"><em>Use a memorable phrase different from the group code. Keep it private.</em></label><details id=tripExtras hidden><summary>Holiday details · Optional</summary><div id=newTrip hidden></div></details><details id=hostLogin><summary>Returning host?</summary><label>Host key<input id=returnKey type=password autocomplete=off placeholder="Enter your private key"></label></details><p id=hint>Use the code from your group invite. Returning? Use the same name.</p>
+<label style="display:flex;align-items:center;gap:10px;font-size:15px"><input id=remember type=checkbox checked style="width:19px;height:19px;margin:0;accent-color:var(--ink)">Keep me signed in on this device</label><button id=enter class=accent>Join group →</button><p role=alert id=loginError></p></form></div></div>
+<div id=community hidden><h2>Community</h2><p>Discover ideas shared by other groups.</p>
 <div class=tabs><button id=chTab onclick="selectFeed('challenge')">Challenges</button><button id=puTab onclick="selectFeed('punishment')">Punishments</button></div><select aria-label="Filter challenges by type" id=feedType><option value=all>All challenge types</option><option value=everyone>Everyone</option><option value=individual>Individual</option><option value=both>Both modes</option></select><p id=feedHint></p><input type=search placeholder="Search challenges" aria-label="Search challenges" id=searchBox><div id=ideas></div></div>
-<div id=room hidden><div class=line><h2 id=groupName></h2></div><div id=uploads><button class=accent onclick="add()">＋ Add challenge</button><button onclick="add('punishment')">＋ Add punishment</button></div>
-<div class=line><span id=identity></span><button id=logOut>Sign out / switch group</button></div>
-<button hidden id=editHoliday>Edit holiday</button><details><summary id=memberTitle>Members</summary><div id=members></div><button id=leaveGroupBtn>Leave group</button><p id=memberError role=alert></p><form id=invite class=line autocomplete=off><input required maxlength=26 placeholder="Friend’s name" aria-label="Friend’s name" id=friend><button>Add person</button></form>
-<p>Send your friends this site link and your group code. They can join with their own name.</p><button id=copyLink>Copy link & code</button><p id=linkState></p></details>
-<p id=notice role=status></p>
-<div id="gameLobby" hidden>
+<div id=room hidden><div class="line groupTop"><div><h2 id=groupName></h2><span id=identity></span></div><button id=quickInvite>Invite friends</button></div><div id=routes role=navigation aria-label="Group pages"><a href="#play"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4L20 12 6 20Z"/></svg>Play</a><a href="#wheels"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/></svg>Wheels</a><a href="#scores"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v5a6 6 0 0 1-12 0ZM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 14v6M7 21h10"/></svg>Scores</a><a href="#group"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-2a6 5 0 0 1 12 0v2M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4q6 3 0 7M19 15q3 1 3 6"/></svg>Group</a></div><p id=notice role=status></p><p id=gameError role=alert></p><div id=playPage data-view=play><div class="line tools"><button class=accent onclick="add()">＋ Add challenge</button><button id=rulesBtn onclick="openRules()">Game settings</button></div>
+<div id=finishedCallout hidden><b id=finishedNames></b> <a href="#scores">See final scores →</a></div><div id=liveHeading hidden><b id=liveTurn></b><a href="#scores">Scores →</a></div><div id="gameLobby" hidden>
 <div class="line"><h2>Game lobby</h2><b id="phase"></b></div>
-<div id=lobbySetup>
+<div id=lobbySetup><div id=attendance><p id="turnText"  aria-live="polite"></p>
+<div id="seatsList" aria-label="Spin order"></div>
+<div class="lobbyControls">
+<button id="seatBtn" onclick="play(tableState.joined?'leave':'sit')">Start Lobby</button>
+<button id="startBtn" class="accent" onclick="play('start')">Start game</button>
+<button id="passBtn" onclick="play('pass')">Pass turn</button>
+</div><p id="tableHelp"></p>
+</div>
 <div id=modePanel>
 <h3 id=modePrompt>Choose a game mode</h3>
 <div id=modeCards role=group aria-labelledby=modePrompt>
@@ -184,25 +325,22 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 <div id=scoreChoice><button id=soloChoice onclick="play('setTeams',{teamCount:0})">Solo</button><button id=teamChoice onclick="play('setTeams',{teamCount:2})">Teams</button></div>
 <form id=teamControls hidden><label>Teams <input id=teamCount type=number min=2 required></label><button>Apply</button><button type=button id=randomTeams onclick="play('randomTeams')">Random teams</button></form>
 <p id=teamNote aria-live=polite></p><div id=teamGrid></div>
-</div><p id="turnText"  aria-live="polite"></p>
-<div id="seatsList" aria-label="Spin order"></div>
-<div class="lobbyControls">
-<button id="seatBtn" onclick="play(tableState.joined?'leave':'sit')">Start Lobby</button>
-<button id="startBtn" class="accent" onclick="play('start')">Start game</button>
-<button id="passBtn" onclick="play('pass')">Pass turn</button>
 </div>
-<p id="tableHelp"></p>
 </div>
 <button id=newGameBtn hidden onclick="newGame()">＋ New game</button>
 </div>
-<p id="gameError" role="alert"></p>
-<div id="spinStatus" hidden role="status"></div>
+
+<div id=drawArea><div id="spinStatus" hidden role="status"></div>
 <section id=tieBreak hidden><h2>Punishment tie-break</h2><p id=tieNames></p><div id=tieCoin aria-hidden=true><span></span><span></span></div><strong id=tieResult aria-live=polite></strong></section>
 <div id=penalties hidden><h2>Punishment wheel</h2><p id=due></p><canvas width=900 height=900 aria-label="Punishment wheel"></canvas><button id=punishSpin class=accent onclick="play('punish')">Spin punishment</button> <button id=punishSkip onclick="play('skip')">Skip</button></div>
 <div id=activeRound hidden><p id=assignment></p><button class=accent id=review onclick="ask()">Record result</button></div>
 <section id=playArea><article><h2>Who?</h2><canvas width=900 height=900 aria-label="Friends wheel"></canvas><button onclick="spin(0)">Spin names</button></article>
-<article><h2>What?</h2><canvas width=900 height=900 aria-label="Challenge wheel"></canvas><button onclick="spin(1)">Spin challenges</button></article><button id=both onclick="spin(2)">Spin both</button></section><div id=scoreBox>
-<div class=line><h2 id=boardTitle>Leaderboard</h2><button id=rulesBtn onclick="openRules()">Game settings</button></div>
+<article><h2>What?</h2><canvas width=900 height=900 aria-label="Challenge wheel"></canvas><button onclick="spin(1)">Spin challenges</button></article><button id=both onclick="spin(2)">Spin both</button></section></div><div id=hostActions><button id=endBtn onclick="endGame()">End game</button><button id=cancelBtn onclick="play('cancel')">Cancel draw</button></div><a href="#scores" id=checkScores>View leaderboard →</a></div>
+<div data-view=wheels hidden><h2>Your wheels</h2><p>Add your own ideas or <a href="#community">browse Community</a>.</p><div id=uploads><button class=accent onclick="add()">＋ Add challenge</button><button onclick="add('punishment')">＋ Add punishment</button></div>
+<details open><summary><span>All challenges <span id=count></span></span></summary><p id=challengeFeedback class=deleteFeedback role=status></p><div id=list></div></details>
+<details open><summary id=punCount>Punishments</summary><p id=punishmentFeedback class=deleteFeedback role=status></p><div id=taskList></div></details></div>
+<div data-view=scores hidden><div id=scoreBox>
+<div class=line><h2 id=boardTitle>Leaderboard</h2></div>
 <div id=viewWrap><select id=boardView aria-label="Leaderboard view" autocomplete=off>
 <option value=live selected>Live</option><option value=games>Finished Games</option>
 <option value=wins>Total Wins</option><option value=points>Total Points</option>
@@ -210,11 +348,13 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 <select id=gamePick aria-label="Finished game" hidden></select>
 <p id=boardNote hidden></p><p id=goal></p><div id=ranks></div>
 <p id=finalText></p>
-<div id=hostActions><button id=endBtn onclick="endGame()">End game</button><button id=cancelBtn onclick="play('cancel')">Cancel draw</button></div>
+
 </div>
 
-<details open><summary><span>All challenges <span id=count></span></span></summary><p id=challengeFeedback class=deleteFeedback role=status></p><div id=list></div></details>
-<details><summary id=punCount>Punishments</summary><p id=punishmentFeedback class=deleteFeedback role=status></p><div id=taskList></div></details><details id=logBox><summary>Recent results</summary><div id=recent></div></details><div id=previousGames><h2>Previous games</h2><p id=archiveFeedback role=status></p><div id=archiveList></div></div><footer><span id=status></span><button onclick="sync()">Refresh</button></footer></div><div id="siteInfo" hidden>
+<details id=logBox><summary>Recent results</summary><div id=recent></div></details><div id=previousGames><h2>Previous games</h2><p id=archiveFeedback role=status></p><div id=archiveList></div></div></div>
+<div data-view=group hidden><h2>Manage group</h2><button hidden id=editHoliday>Edit holiday</button><details open><summary id=memberTitle>Members</summary><div id=members></div><p id=memberError role=alert></p><form id=invite class=line autocomplete=off><input required maxlength=26 placeholder="Friend’s name" aria-label="Friend’s name" id=friend><button>Add person</button></form>
+<p>Send your friends this site link and your group code. They can join with their own name.</p><button id=copyLink>Copy link & code</button><p id=linkState></p></details>
+<div class=account><button id=logOut>Sign out / switch group</button><button id=leaveGroupBtn>Leave group</button></div></div><footer><span id=status></span><button onclick="sync()">Refresh</button></footer></div><div id="siteInfo" hidden>
 <a class="backHome" href="#">← Back to Mission Club</a>
 <div id="about" hidden>
 <h1 tabindex="-1">About Us</h1>
@@ -303,13 +443,27 @@ function draw(k){
  disc(212,ink,6);disc(209,cream);disc(201,ink)
  c.save();c.rotate(angles[k]-Math.PI/2)
  data.forEach((v,i)=>{
- c.save();c.rotate(i*step);c.beginPath();c.moveTo(0,0);c.arc(0,0,197,-step/2,step/2);c.closePath()
+ c.save();c.rotate(i*step);c.beginPath();if(data.length!==1)c.moveTo(0,0);c.arc(0,0,197,-step/2,step/2);c.closePath()
  c.fillStyle=(k?['#ff724e','#ffe1a1','#ffac54','#fff4d6']:['#ffce46','#ff795d','#97d8f2','#fff0c4','#70d4b8','#ffac55'])[i%(k?4:6)]
  c.fill();c.strokeStyle=ink;c.lineWidth=data.length>80?1:3;c.stroke()
- if(data.length<=60){c.fillStyle=ink;c.font='bold '+(k?(rows.length?Math.min(23,650/data.length):48):Math.min(31,650/data.length))+'px Arial';c.textAlign='center';c.textBaseline='middle'
+ if(data.length<=60&&data.length!==1){c.fillStyle=ink;c.font='bold '+(k?(rows.length?Math.min(23,650/data.length):48):Math.min(31,650/data.length))+'px Arial';c.textAlign='center';c.textBaseline='middle'
  let s=v;while(c.measureText(s).width>134)s=s.slice(0,-1)
  if(Math.cos(i*step-Math.PI/2)<-.01){c.rotate(Math.PI);c.fillText(s===v?s:s.trim().slice(0,-1)+'…',-117,0,136)}else c.fillText(s===v?s:s.trim().slice(0,-1)+'…',117,0,136)}
  c.restore()});c.restore()
+ if(data.length===1){
+ c.save();c.rotate(angles[k])
+ c.fillStyle=ink;c.font='bold 24px Arial';c.textAlign='center'
+ const text=String(data[0]).trim().replace(/\s+/g,' ')
+ const lines=[]
+ for(const word of text.split(' ')){
+ const prev=lines.at(-1)
+ if(prev&&c.measureText(prev+' '+word).width<280)lines[lines.length-1]+=' '+word
+ else lines.push(word)
+ }
+ lines.slice(0,3).forEach((line,i)=>c.fillText(line+(i===2&&lines.length>3?'…':''),0,-87+(i-(Math.min(lines.length,3)-1)/2)*28,262))
+ for(let i=0;i<32;i++){c.rotate(Math.PI/16);c.beginPath();c.arc(0,170,4,0,Math.PI*2);c.fillStyle=cream;c.fill()}
+ c.restore()
+ }
  disc(39,ink);disc(34,cream);c.fillStyle=ink;c.font='42px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(k?'★':'✺',0,2)
  c.beginPath();c.moveTo(-20,-226);c.lineTo(20,-226);c.lineTo(0,-181);c.closePath();c.fillStyle='#ff502c';c.fill();c.lineWidth=5;c.strokeStyle=ink;c.stroke()
 }
@@ -393,7 +547,11 @@ function addDeleteControl(p,data,kind,mission,entryId){
  feedback.textContent=cancelled?'Challenge deleted. The unscored draw was cancelled.':cleared?'Last punishment deleted. Pending spins cleared.':kind==='challenge'?'Challenge deleted.':'Punishment deleted.'
  }catch(err){feedback.textContent=err.message;del.disabled=false;await sync()}
  }
- p.append(content,del)
+ const buttons=document.createElement('span')
+ buttons.className='rowActions'
+ const editBtn=content.querySelector('.editMission')
+ if(editBtn)buttons.append(editBtn)
+ buttons.append(del);p.append(content,buttons)
 }
 function showGame(data){
  if(win.open&&(!answerBtns.hidden||!groupResults.hidden)&&data.revision!==answerVersion)win.close()
@@ -667,6 +825,11 @@ function showTeams(data,together,locked){
  return ready
 }
 function showLobby(data){
+ const playing=data.lobby.started||data.game.queue.length>0
+ gameLobby.classList.toggle('playing',playing)
+ liveHeading.hidden=!playing
+ if(playing&&gameLobby.nextElementSibling===drawArea)gameLobby.before(drawArea)
+ if(!playing&&gameLobby.previousElementSibling===drawArea)gameLobby.after(drawArea)
  lobbyData=data
  tableState=data.lobby
  const {players,joined,myTurn,started,turn}=tableState
@@ -688,6 +851,8 @@ function showLobby(data){
  }
  modeSummary.textContent=together?'Everyone · One challenge for all players':'Individual · One player per challenge'
  const available=rows.some(row=>row.challengeType==='both'||row.challengeType===chosenMode)
+ finishedCallout.hidden=!ended||!!queue.length
+ finishedNames.textContent=finalText.textContent
  gameLobby.hidden=ended&&!host
  lobbySetup.hidden=ended
  newGameBtn.hidden=!host
@@ -696,6 +861,7 @@ function showLobby(data){
  const mine=myTurn&&started
  const next=players[0]
  turnText.textContent=started?(queue.length?'Punishment round':active&&round.players?'Challenge in progress':mine?'Your turn to spin':next+'’s turn to spin'):players.length+' player'+(players.length===1?'':'s')+' in the lobby'
+ liveTurn.textContent=queue.length?'Punishment round':('Round '+turn+' · '+turnText.textContent)
  seatsList.replaceChildren()
  players.forEach((name,i)=>{
  const chip=document.createElement('span')
@@ -736,6 +902,8 @@ function showLobby(data){
  buttons[1].disabled=!mine||!!round.item
  buttons[2].disabled=!mine||active
  if(queue.length)tableHelp.textContent=queue[0]+' spins their own punishment.'
+ if(!started&&!ended&&host&&!players.length)tableHelp.textContent=available?'Start the lobby, then invite a friend to play.':'Start the lobby and add a challenge. You need at least two players to play.'
+ if(!started&&!ended&&host&&players.length===1)tableHelp.textContent=available?'Waiting for one more player.':'Add a challenge for this mode and invite another player.'
  if(!started&&!ended){goal.textContent=(locked?'Paused':'Waiting for the host')+' · Target '+game.rules.target}
 }
 function showFlip(flip,rolling=false){
@@ -756,6 +924,7 @@ function displaySpin(data){
  lastEvent=event.id
  const remaining=event.end-data.serverTime-data.transit
  if(remaining<=0||document.hidden||room.hidden)return false
+ if(!document.querySelector('dialog[open]'))returnToPlay()
  busy=true;room.inert=true
  if(win.open)win.close()
  if(event.kind==='coin'){
@@ -834,9 +1003,11 @@ async function play(action,opts={},version=revision){
  if(busy)return
  if(action==='restart'){boardView.value='live';renderBoard()}
  if(action==='settings')rulesBox.close()
+ if(action==='start'&&!playArea.hidden)playArea.scrollIntoView({block:'center'})
 
 
  if(action==='answer'||action==='end'||action==='skip'||action==='restart'){
+ if(game.ended&&!game.queue.length){boardView.value='live';renderBoard();history.replaceState(null,'','#scores');switchView('scores')}
  const target=game.queue.length?penalties:game.ended?scoreBox:gameLobby
  target.scrollIntoView({block:'start'})
  if(action==='answer')message(game.ended?'GAME OVER':'RESULT',(Array.isArray(opts.completed)?game.history.slice(0,opts.completed.length).reverse().join('\n'):game.history[0])+(game.ended?'\n'+finalText.textContent:'')+(game.queue.length?'\n'+game.queue[0]+' spins next.':''))
@@ -869,7 +1040,7 @@ function banner(trip={}){
  if(svg.dataset.scene!==scene){svg.innerHTML=scenes[scene][1];svg.dataset.scene=scene}
  const title=trip.destination||'Lads’ Holidays'
  heroTitle.textContent=title
- heroTitle.style.fontSize='min('+Math.min(96,1430/title.length)+'px,'+Math.min(13,141/title.length)+'vw)'
+ heroTitle.style.fontSize='min('+Math.min(55,1640/title.length)+'px,'+Math.min(7,236/title.length)+'vw)'
  strap.textContent=trip.timing||(trip.destination?'LADS’ HOLIDAYS':'MISSION CLUB • TRIP CHALLENGES')
  document.querySelector('header').classList.toggle('night',['city','aurora','stadium'].includes(scene))
 }
@@ -879,7 +1050,7 @@ function settings(container,prefix){
  container.oninput=update;update()
 }
 function values(prefix){return {destination:$(prefix+'Place').value.trim(),timing:$(prefix+'Time').value.trim(),scene:$(prefix+'Scene').value}}
-settings(newTrip,'new');settings(editFields,'edit')
+settings(newTrip,'new');settings(editFields,'edit');newScene.value='beach';newTrip.oninput()
 editHoliday.onclick=()=>{
  replaceKey.value='';editName.value=groupName.textContent;editPlace.value=currentTrip.destination||'';editTime.value=currentTrip.timing||'';editScene.value=currentTrip.scene||'beach'
  editFields.oninput();tripError.textContent='';holiday.showModal()
@@ -889,12 +1060,12 @@ tripForm.onsubmit=async e=>{
  try{const newKey=replaceKey.value.trim();await change('editTrip',{title:editName.value,trip:values('edit'),newKey});if(newKey&&!session.useDevice)session.hostKey=newKey;replaceKey.value='';holiday.close()}catch(err){tripError.textContent=err.message}
 }
 function mode(make){
- chooseKey.hidden=!make;customKey.disabled=!make;customKey.required=make;newTrip.hidden=!make;hostLogin.hidden=make;banner(make?values('new'):{})
+ chooseKey.hidden=!make;customKey.disabled=!make;customKey.required=make;tripExtras.hidden=newTrip.hidden=!make;hostLogin.hidden=make;banner(make?values('new'):{})
  creatingGroup=make;titleBox.hidden=!make;clubTitle.required=make
  creating.classList.toggle('selected',make);joining.classList.toggle('selected',!make)
  codeLabel.textContent=make?'Choose a group code':'Group code'
  code.placeholder=make?'6–40 characters':'Enter your group’s code'
- hint.textContent=make?'Choose a hard-to-guess code. Letters, numbers, - and _ work. Anyone with the code can join.':'Returning? Use the same name and code.'
+ hint.textContent=make?'Choose a hard-to-guess code. Letters, numbers, - and _ work. Anyone with the code can join.':'Use the code from your group invite. Returning? Use the same name.'
  enter.textContent=make?'Create group →':'Join group →';loginError.textContent=''
 }
 mode(false)
@@ -922,6 +1093,17 @@ contactForm.onsubmit=async e=>{
  finally{sendContact.disabled=false}
 }
 contactForm.oninput=()=>{if(!sendContact.disabled)contactState.textContent=''}
+function switchView(view){
+ if(!['play','wheels','scores','group'].includes(view))view='play'
+ for(const panel of room.querySelectorAll('[data-view]'))panel.hidden=panel.dataset.view!==view
+ for(const a of routes.children){
+ if(a.hash==='#'+view)a.setAttribute('aria-current','page')
+ else a.removeAttribute('aria-current')
+ }
+}
+function returnToPlay(){
+ if(playPage.hidden){history.replaceState(null,'','#play');switchView('play')}
+}
 function page(){
  const infoPages=['about','contact','privacy'].map(id=>document.getElementById(id))
  const current=infoPages.find(el=>'#'+el.id===location.hash)
@@ -942,7 +1124,10 @@ function page(){
  }
  const publicPage=location.hash==='#community'
  community.hidden=!publicPage;lobby.hidden=publicPage||!!session;room.hidden=publicPage||!session
- navBtn.textContent=publicPage?'← Mission Club':'Community'
+ document.querySelector('header').hidden=publicPage||!session
+ switchView(location.hash.slice(1))
+ if(playPage.hidden)notice.textContent=''
+ navBtn.textContent=publicPage?(session?'← Play':'← Join'):'Community'
  if(publicPage)loadFeed()
  window.scrollTo(0,0)
 }
@@ -989,7 +1174,7 @@ function render(data){
  currentTrip=data.trip;banner(currentTrip);editHoliday.hidden=!data.isHost
  names=data.names;rows=data.rows;groupName.textContent=data.title
  identity.textContent='Playing as '+data.user;showMembers(data)
- memberTitle.textContent='Members ('+names.length+') & invites'
+ memberTitle.textContent='Members & invites ('+names.length+')'
  const used=new Set(data.game.rules.noRepeats?data.game.drawn:[])
  const together=data.game.rules.gameMode==='everyone'
  layoutWheels(together)
@@ -1038,9 +1223,9 @@ invite.onsubmit=async e=>{
  try{await change('invite',{title:friend.value});invite.reset();linkState.textContent='Added to the wheel.'}
  catch(err){linkState.textContent=err.message}
 }
-copyLink.onclick=async()=>{
+quickInvite.onclick=copyLink.onclick=async()=>{
  const message='Join '+groupName.textContent+' on Mission Club! '+location.origin+'/ • Code: '+session.code
- try{await navigator.clipboard.writeText(message);linkState.textContent='Link and code copied.'}catch{linkState.textContent=message}
+ try{await navigator.clipboard.writeText(message);linkState.textContent='Link and code copied.';quickInvite.textContent='Invite copied ✓';setTimeout(()=>quickInvite.textContent='Invite friends',2500)}catch{location.hash='group';memberTitle.parentElement.open=true;linkState.textContent=message;setTimeout(()=>linkState.scrollIntoView({block:'center'}),80)}
 }
 let entryKind='challenge',feedKind='challenge',feedRequest=0
 let editingRow=null
@@ -1057,7 +1242,8 @@ function add(kind='challenge',row=null){if(!busy){
  share.checked=row?!!row.shared:true;error.textContent='';edit.showModal()}}
 entry.onsubmit=async e=>{
  e.preventDefault();save.disabled=true;error.textContent=''
- try{await change(editingRow?(entryKind==='punishment'?'editPunishment':'editChallenge'):'add',{entryId:editingRow?.id,version:editingRow?.version,challengeType:challengeType.value,kind:entryKind,mission:task.value,shared:share.checked});entry.reset();edit.close()}
+ try{await change(editingRow?(entryKind==='punishment'?'editPunishment':'editChallenge'):'add',{entryId:editingRow?.id,version:editingRow?.version,challengeType:challengeType.value,kind:entryKind,mission:task.value,shared:share.checked});entry.reset();edit.close()
+ if(!playPage.hidden){notice.textContent=entryKind==='challenge'?'Challenge added to Wheels.':'Punishment added to Wheels.';setTimeout(()=>notice.textContent='',3000)}}
  catch(err){error.textContent=err.message}finally{save.disabled=false}
 }
 function selectFeed(kind){feedKind=kind;searchBox.value='';loadFeed()}

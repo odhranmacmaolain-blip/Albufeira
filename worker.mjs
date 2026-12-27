@@ -58,7 +58,7 @@ export default {async fetch(req,{DB}){
  return reply({ok:true},201)
  }
  if(path!='/api/club'||req.method!=='POST'||!req.headers.get('Content-Type')?.startsWith('application/json'))return reply({},404)
- let {teamCount,team,leaveToken,challengeType="both",entryId,seat,player,archiveId,kind,newKey,useDevice,remember,version,mode,completed,options,trip={},hostKey,action,code,name,title,mission,shared}=await req.json().catch(()=>null)||{}
+ let {openingId,teamCount,team,leaveToken,challengeType="both",entryId,seat,player,archiveId,kind,newKey,useDevice,remember,version,mode,completed,options,trip={},hostKey,action,code,name,title,mission,shared}=await req.json().catch(()=>null)||{}
  const q=(sql,...args)=>DB.prepare(sql).bind(...args)
  const publicTasks="SELECT json_extract(t.value,'$.text') AS mission FROM games g,json_each(g.state,'$.posts') t WHERE json_extract(t.value,'$.shared')=1"
  if(action==='feed'&&kind==='punishment')return reply((await DB.prepare(publicTasks+" GROUP BY mission ORDER BY MAX(json_extract(t.value,'$.time')) DESC").all()).results)
@@ -315,9 +315,11 @@ export default {async fetch(req,{DB}){
  }
  }
  if(action==='sit'){
+ if(openingId&&game.openLobby?.id!==openingId)return fail('That lobby has closed. Check Play for the latest game.')
  if(teams()&&locked()&&!game.teams.some(t=>t.includes(user)))return fail('Teams are locked until the next game.')
  if(!seatKey)return fail('Reload the page and join again.')
  if(seats.some(s=>s.name===user))return fail('This name is already in the lobby. The host can remove a disconnected player.')
+ if(!seats.length&&!locked())game.openLobby={id:crypto.randomUUID(),by:user}
  seats.push({name:user,key:seatKey})
  if(game.started&&!game.participants.includes(user))game.participants.push(user)
  }
@@ -450,6 +452,7 @@ export default {async fetch(req,{DB}){
  event(who+' · '+task)
  }else event(game.queue.shift()+' · Skipped punishment')
  }
+ if(!seats.length||locked()||game.ended)delete game.openLobby
  const state=JSON.stringify(game)
  const write=saved?q('UPDATE games SET state=?,revision=revision+1 WHERE club=? AND revision=?',state,key,revision):q('INSERT OR IGNORE INTO games(club,revision,state) VALUES(?,1,?)',key,state)
  // Only archive if the preceding revision-checked write succeeded in this transaction.

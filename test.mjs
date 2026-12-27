@@ -533,3 +533,27 @@ assert.ok(teamState.left)
 const successor=await call('join',{code:squad.code,name:'Leo',hostKey:'replacement host key'})
 assert.ok(successor.isHost&&!successor.names.includes('Sam'))
 console.log('Team selection, shuffle, scoring, membership, sign-in removal and host transfer passed')
+const editClub={code:'edits123',hostKey:'a private phrase',title:'Edits'}
+let edits=await call('create',editClub)
+const editStep=async(action,opts={},reject=false)=>{
+ const res=await call(action,{...editClub,version:edits.revision,...opts})
+ if(reject){assert.ok(res.error);return}
+ assert.ok(!res.error,res.error)
+ edits=res
+}
+await editStep('join',alex)
+await editStep('join',{name:'Kim',hostKey:''})
+await editStep('add',{...alex,kind:'punishment',mission:'Original',shared:true})
+await editStep('add',{kind:'punishment',mission:'Private'})
+const correction={entryId:'Original',mission:'Corrected',kind:'punishment'}
+await editStep('editPunishment',{...correction,name:'Kim',hostKey:''},true)
+await editStep('editPunishment',{...correction,mission:'Private'},true)
+await editStep('editPunishment',{...correction,mission:'   '},true)
+await editStep('editPunishment',{...correction,...alex})
+assert.deepEqual(edits.game.rules.tasks,['Corrected','Private'])
+await editStep('editPunishment',{...correction,entryId:'Corrected',mission:'Host edit'})
+assert.equal(edits.game.posts[0].author,'Alex')
+await editStep('editPunishment',{entryId:'Private',mission:'Still private',shared:true})
+const publicList=(await call('feed',{kind:'punishment'})).map(t=>t.mission)
+assert.ok(publicList.includes('Host edit')&&!publicList.includes('Original')&&!publicList.includes('Corrected')&&!publicList.includes('Still private'))
+console.log('Punishment edits, permissions, duplicates and community visibility passed')

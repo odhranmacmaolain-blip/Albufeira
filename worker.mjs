@@ -68,7 +68,7 @@ export default {async fetch(req,{DB}){
  return reply({ok:true},201)
  }
  if(path!='/api/club'||req.method!=='POST'||!req.headers.get('Content-Type')?.startsWith('application/json'))return reply({},404)
- let {openingId,teamCount,team,leaveToken,challengeType="both",entryId,seat,player,archiveId,kind,newKey,useDevice,remember,version,mode,completed,options,trip={},hostKey,action,code,name,title,mission,shared}=await req.json().catch(()=>null)||{}
+ let {outingId,openingId,teamCount,team,leaveToken,challengeType="both",entryId,seat,player,archiveId,kind,newKey,useDevice,remember,version,mode,completed,options,trip={},hostKey,action,code,name,title,mission,shared}=await req.json().catch(()=>null)||{}
  const q=(sql,...args)=>DB.prepare(sql).bind(...args)
  const publicTasks="SELECT json_extract(t.value,'$.text') AS mission FROM games g,json_each(g.state,'$.posts') t WHERE json_extract(t.value,'$.shared')=1"
  if(action==='feed'&&kind==='punishment')return reply((await DB.prepare(publicTasks+" GROUP BY mission ORDER BY MAX(json_extract(t.value,'$.time')) DESC").all()).results)
@@ -95,8 +95,8 @@ export default {async fetch(req,{DB}){
  if(typeof code!=='string'||!/^[a-zA-Z0-9_-]{6,40}$/.test(code))return fail('Use 6–40 letters, numbers, underscores or hyphens for the code.')
  const key=await digest(code)
  if(action==='pulse'){
- const row=await q('SELECT revision FROM games WHERE club=?',key).first()
- if(version===(row?.revision||0))return reply({unchanged:true,serverTime:Date.now()})
+ const row=await q('SELECT g.revision,t.outing FROM trips t LEFT JOIN games g ON t.club=g.club WHERE t.club=?',key).first()
+ if(version===(row?.revision||0)&&(!outingId&&!row?.outing||outingId===JSON.parse(row?.outing||'null')?.id))return reply({unchanged:true,serverTime:Date.now()})
  }
  const validKey=k=>typeof k==='string'&&k.length>=8&&k.length<=100&&k.trim()===k&&k.toLowerCase()!==code.toLowerCase()
  const makeProof=async (pass,salt=crypto.randomUUID())=>{
@@ -107,7 +107,7 @@ export default {async fetch(req,{DB}){
  }
  const keyError='Choose a private host key of 8–100 characters, different from the group code.'
 
- const fields=()=>[clean(trip?.destination,42),clean(trip?.timing,38),['beach','sunset','city','peaks','dunes','aurora','sail','canyon','stadium','island'].includes(trip?.scene)?trip.scene:'beach']
+ const fields=()=>[clean(trip?.destination,42),clean(trip?.timing,38),['beach','sunset','city','peaks','dunes','aurora','sail','canyon','stadium','island'].includes(trip?.scene)?trip.scene:'beach',clean(trip?.purpose,32)]
  const label=clean(name,26),nick=label.toLowerCase()
  if(!label)return fail('Enter your name.')
  const member=q('INSERT OR IGNORE INTO members(club,nick,label) VALUES(?,?,?)',key,nick,label)
@@ -116,7 +116,7 @@ export default {async fetch(req,{DB}){
  if(!group)return fail('Enter a group name.')
  if(!validKey(hostKey))return fail(keyError)
  const proof=await makeProof(hostKey)
- try{await DB.batch([q('INSERT INTO clubs(key,title) VALUES(?,?)',key,group),member,q('INSERT INTO trips(club,host,proof,destination,timing,scene) VALUES(?,?,?,?,?,?)',key,nick,proof,...fields())])}
+ try{await DB.batch([q('INSERT INTO clubs(key,title) VALUES(?,?)',key,group),member,q('INSERT INTO trips(club,host,proof,destination,timing,scene,purpose) VALUES(?,?,?,?,?,?,?)',key,nick,proof,...fields())])}
  catch(e){if(/unique/i.test(e.message))return fail('Code taken. Choose a different one.');throw e}
  }
  const club=await q('SELECT title FROM clubs WHERE key=?',key).first()
@@ -134,14 +134,25 @@ export default {async fetch(req,{DB}){
  if(newKey&&!validKey(newKey))return fail(keyError)
  const rotate=newKey?[q('UPDATE trips SET proof=? WHERE club=?',await makeProof(newKey),key),q('DELETE FROM devices WHERE club=? AND admin=1 AND id<>?',key,trusted?id:'')]:[]
  const values=fields()
- await DB.batch([q('UPDATE clubs SET title=? WHERE key=?',group,key),q('UPDATE trips SET destination=?,timing=?,scene=? WHERE club=?',...values,key),...rotate])
+ await DB.batch([q('UPDATE clubs SET title=? WHERE key=?',group,key),q('UPDATE trips SET destination=?,timing=?,scene=?,purpose=?,outing=CASE WHEN destination=? THEN outing END WHERE club=?',...values,values[0],key),...rotate])
  club.title=group
- ;[info.destination,info.timing,info.scene]=values
+ if(info.destination!==values[0])info.outing=null
+ ;[info.destination,info.timing,info.scene,info.purpose]=values
  }
  if(action==='join')await member.run()
  const people=(await q('SELECT label,nick FROM members WHERE club=? ORDER BY rowid',key).all()).results
  const user=people.find(p=>p.nick===nick)?.label
  if(!user)return action==='sync'||action==='pulse'?reply({error:'You are no longer in this group.'},401):fail('Join the group first.')
+ if(action==='outing'){
+ if(!info?.destination||trip?.destination!==info.destination||!Number.isInteger(kind)||kind<0||kind>3)return fail('Refresh your destination wheels.')
+ const byte=new Uint8Array(1)
+ do{crypto.getRandomValues(byte)}while(byte[0]>=252)
+ const now=Date.now()
+ const result=JSON.stringify({id:crypto.randomUUID(),kind,index:byte[0]%6,by:user,at:now})
+ const saved=await q("UPDATE trips SET outing=? WHERE club=? AND destination=? AND (outing IS NULL OR json_extract(outing,'$.at')<=?)",result,key,info.destination,now-3000).run()
+ if(!saved.meta.changes)return fail('Someone just spun. Check the latest pick.')
+ info.outing=result
+ }
  if(action==='invite'){
  const other=clean(title,26)
  if(!other)return fail('Enter a name.')
@@ -500,5 +511,5 @@ export default {async fetch(req,{DB}){
  const archives=(await q('SELECT id,saved_at,snapshot FROM archives WHERE club=? ORDER BY saved_at DESC,rowid DESC',key).all()).results.map(a=>({id:a.id,date:a.saved_at,...JSON.parse(a.snapshot)}))
  const lobby={players:roster(),joined:joined(),myTurn:hasTurn(),started:!!game.started,turn:game.turn||1}
  delete game.seats
- return reply({hostName:people.find(p=>p.nick===info?.host)?.label,leaveToken:info?.proof&&['join','create'].includes(action)?await digest(JSON.stringify([info.proof,key,nick,seat])):undefined,serverTime:Date.now(),lobby,totals:leaderboards(names,game,archives,Date.now()),archives,signedIn:true,inviteCode:restoring?code:undefined,game,revision,rows,names,isHost,trip:info?{destination:info.destination,timing:info.timing,scene:info.scene}:{},title:club.title,user})
+ return reply({hostName:people.find(p=>p.nick===info?.host)?.label,leaveToken:info?.proof&&['join','create'].includes(action)?await digest(JSON.stringify([info.proof,key,nick,seat])):undefined,serverTime:Date.now(),lobby,totals:leaderboards(names,game,archives,Date.now()),archives,signedIn:true,inviteCode:restoring?code:undefined,game,revision,rows,names,isHost,outing:JSON.parse(info?.outing||'null'),trip:info?{...(info.purpose?{purpose:info.purpose}:{}),destination:info.destination,timing:info.timing,scene:info.scene}:{},title:club.title,user})
 }}

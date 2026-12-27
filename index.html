@@ -351,6 +351,21 @@ header svg{width:165%;left:-32.5%}
 #intro h1{max-width:none;font-size:clamp(24px,7vw,32px)}
 #intro p{display:block;font-size:15px;margin-top:10px;line-height:1.45}
 }
+#wheelSwitch,#outingTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:18px;padding:5px;border-radius:16px;background:var(--wash)}
+#wheelSwitch button,#outingTabs button{background:transparent;color:var(--ink);border:0;box-shadow:none;padding:11px 5px;font-size:15px;line-height:1.2}
+#wheelSwitch [aria-pressed=true],#outingTabs [aria-pressed=true]{background:var(--ink);color:var(--surface)}
+#outingGrid{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:22px;margin-bottom:20px}
+#outingWheel{max-width:330px;margin:auto}
+#outingSpin{width:100%}
+#lastOuting{margin-top:14px;padding:16px;border-radius:14px;background:var(--wash);overflow-wrap:anywhere}
+#outingResult{display:block;font-size:24px;letter-spacing:-.03em;margin:8px 0}
+#outingOptions{line-height:1.7;padding-left:23px}
+#travelWheels small,.placeHint{display:block;font-size:14px;color:var(--muted);line-height:1.4;letter-spacing:normal;font-weight:400}
+#outingMap{font-weight:bold;text-decoration:underline;color:inherit}
+#outingError:not(:empty){margin-top:12px}
+.holidayChoices button{font-size:14px;padding:8px;margin:3px}
+@media(min-width:660px){#outingTabs{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:659px){#outingGrid{grid-template-columns:minmax(0,1fr);gap:10px}#outingWheel{max-width:235px}#outingTabs{margin-bottom:6px}}
 </style>
 </head>
 <body>
@@ -371,7 +386,7 @@ header svg{width:165%;left:-32.5%}
 <label id=titleBox hidden>Group name<input id=clubTitle maxlength=50 placeholder="e.g. Friday Night Crew"></label>
 <label>Your name<input id=person required maxlength=26 placeholder="Name on the wheel"></label>
 <label><span id=codeLabel>Group code</span><input id=code required minlength=6 maxlength=40 autocapitalize=none spellcheck=false placeholder="Enter your group's code"></label>
-<label id=chooseKey hidden>Choose a private host key<input id=customKey type=password minlength=8 maxlength=100 autocomplete=new-password placeholder="At least 8 characters"><em>Use a memorable phrase different from the group code. Keep it private.</em></label><details id=tripExtras hidden><summary>Event details · Optional</summary><div id=newTrip hidden></div></details><details id=hostLogin><summary>Returning host?</summary><label>Host key<input id=returnKey type=password autocomplete=off placeholder="Enter your private key"></label></details><p id=hint>Use the code from your group invite. Returning? Use the same name.</p>
+<label id=chooseKey hidden>Choose a private host key<input id=customKey type=password minlength=8 maxlength=100 autocomplete=new-password placeholder="At least 8 characters"><em>Use a memorable phrase different from the group code. Keep it private.</em></label><div id=newTrip hidden></div><datalist id=tripPlaces></datalist><details id=hostLogin><summary>Returning host?</summary><label>Host key<input id=returnKey type=password autocomplete=off placeholder="Enter your private key"></label></details><p id=hint>Use the code from your group invite. Returning? Use the same name.</p>
 <label style="display:flex;align-items:center;gap:10px;font-size:15px"><input id=remember type=checkbox checked style="width:19px;height:19px;margin:0;accent-color:var(--ink)">Keep me signed in on this device</label><button id=enter class=accent>Join group →</button><p role=alert id=loginError></p></form></div>
 <div id=tripGuide><h2>How to play Stitch Up</h2>
 <p>Create a group, drop the code in the chat and let everyone add challenges. The host opens the lobby, then you take turns spinning on your phones. No app to download.</p>
@@ -417,7 +432,23 @@ header svg{width:165%;left:-32.5%}
 <div id=activeRound hidden><p id=assignment></p><button id=cancelBtn hidden onclick="play('cancel')">Cancel draw</button> <button class=accent id=review onclick="ask()">Record result</button></div>
 <section id=playArea><article><h2>Who?</h2><canvas width=900 height=900 aria-label="Friends wheel"></canvas><button onclick="spin(0)">Spin names</button></article>
 <article><h2>What?</h2><canvas width=900 height=900 aria-label="Challenge wheel"></canvas><button onclick="spin(1)">Spin challenges</button></article><button id=both onclick="spin(2)">Spin both</button></section></div><a href="#scores" id=checkScores>View leaderboard →</a></div>
-<div data-view=wheels hidden><h2>Your wheels</h2><p>Add your own ideas or <a href="#community">browse Community</a>.</p><div id=uploads><button class=accent onclick="add()">＋ Add challenge</button><button onclick="add('punishment')">＋ Add punishment</button></div>
+<div data-view=wheels hidden><div id=wheelSwitch hidden role=group aria-label="Wheel collection"><button id=showGame aria-pressed=true onclick="switchWheels(false)">Game wheels</button><button id=showTravel aria-pressed=false onclick="switchWheels(true)"></button></div>
+<div id=travelWheels hidden>
+<h2 id=outingTitle></h2>
+<p>Pick something to do in or around town. Everyone sees the latest spin. No turns or points used.</p>
+<div id=outingTabs role=group aria-label="Destination wheel"></div>
+<div id=outingGrid>
+<canvas id=outingWheel width=900 height=900></canvas>
+<div>
+<button id=outingSpin class=accent>Spin</button>
+<div role=status id=outingError></div>
+<div id=lastOuting role=status hidden><small id=outingBy></small><strong id=outingResult></strong><a id=outingMap target=_blank rel="noopener noreferrer"></a></div>
+<details><summary>See all 6 options</summary><ol id=outingOptions></ol></details>
+</div></div>
+<small>Check travel time, opening hours and availability before setting off.</small>
+</div>
+<div id=gameWheels>
+<h2>Your wheels</h2><p>Add your own ideas or <a href="#community">browse Community</a>.</p><div id=uploads><button class=accent onclick="add()">＋ Add challenge</button><button onclick="add('punishment')">＋ Add punishment</button></div>
 <div id=wheelDemo>
 <h3 style="margin:0 0 12px">Wheel preview</h3>
 <div id=demoTabs role=group aria-label="Wheel to preview"><button data-wheel="1">Challenges</button><button data-wheel="2">Punishments</button><button data-wheel="0">Players</button></div>
@@ -428,7 +459,7 @@ header svg{width:165%;left:-32.5%}
 <div id=demoActions><button id=demoPrev aria-label="Previous entry">←</button><button id=demoSpin class=accent>Test spin</button><button id=demoNext aria-label="Next entry">→</button></div>
 <p id=demoHint>Preview only. No turns or points used.</p></div></div></div>
 <details open><summary><span>All challenges <span id=count></span></span></summary><p id=challengeFeedback class=deleteFeedback role=status></p><div id=list></div></details>
-<details open><summary id=punCount>Punishments</summary><p id=punishmentFeedback class=deleteFeedback role=status></p><div id=taskList></div></details></div>
+<details open><summary id=punCount>Punishments</summary><p id=punishmentFeedback class=deleteFeedback role=status></p><div id=taskList></div></details></div></div>
 <div data-view=scores hidden><div id=scoreBox>
 <div class=line><h2 id=boardTitle>Leaderboard</h2></div>
 <div id=viewWrap><select id=boardView aria-label="Leaderboard view" autocomplete=off>
@@ -540,6 +571,11 @@ function paintWheel(c,data,k,angle){
  c.fillStyle=(k?['#ff724e','#ffe1a1','#ffac54','#fff4d6']:['#ffce46','#ff795d','#97d8f2','#fff0c4','#70d4b8','#ffac55'])[i%(k?4:6)]
  c.fill();c.strokeStyle=ink;c.lineWidth=data.length>80?1:3;c.stroke()
  if(data.length<=60&&data.length!==1){c.fillStyle=ink;c.font='bold '+(k?Math.min(23,650/data.length):Math.min(31,650/data.length))+'px Arial';c.textAlign='center';c.textBaseline='middle'
+ if(c.canvas.id==='outingWheel'){
+ c.font='bold 22px Arial'
+ if(Math.cos(i*step-Math.PI/2)<-.01){c.rotate(Math.PI);c.fillText(v,-117,0,134)}else c.fillText(v,117,0,134)
+ c.restore();return
+ }
  let s=v;while(c.measureText(s).width>134)s=s.slice(0,-1)
  if(Math.cos(i*step-Math.PI/2)<-.01){c.rotate(Math.PI);c.fillText(s===v?s:s.trim().slice(0,-1)+'…',-117,0,136)}else c.fillText(s===v?s:s.trim().slice(0,-1)+'…',117,0,136)}
  c.restore()});c.restore()
@@ -1161,6 +1197,150 @@ const scenes={
  city:['City lights',`<rect width="1200" height="200" fill="#363576"/><circle cx="968" cy="58" r="35" fill="#ffdb8d"/><circle cx="982" cy="49" r="31" fill="#363576"/><path fill="#9660a4" d="M0 134L130 83L400 170L970 150L1200 56V200H0Z"/>`+Array.from({length:40},(_,i)=>{const y=i<9||i>31?50+i*37%99:156+i*23%39;return '<g transform="translate('+i*30+' '+y+')"><rect width="31" height="160" fill="'+(i%2?'#10234c':'#213464')+'"/><path stroke="#ffb996" stroke-width="5" stroke-dasharray="6 7" d="M9 10v75M21 21v95"/></g>'}).join('')+'<path stroke="#fff9d8" stroke-width="3" d="M86 29h14m-7-7v14m135 10h10m-5-5v10m858-18h12m-6-6v12"/>'],
  peaks:['Mountains',`<rect width="1200" height="200" fill="#b3ece3"/><circle cx="1000" cy="67" r="45" fill="#ffbb52"/><path fill="#568eae" d="M0 90L92 28L156 96L235 45L422 191L817 183L967 90L1010 115L1100 22L1200 80V200H0Z"/><path fill="#fff9e8" d="M49 57L92 28L132 71L88 49L79 62L71 51ZM183 79L235 45L290 88L237 68L226 82L213 69ZM1049 75L1100 22L1160 57L1103 45L1095 60L1083 49Z"/><path fill="#298e85" d="M0 94L410 192L770 177L1200 99V200H0Z"/><path fill="#71cbe6" d="M225 172H994L877 200H310Z"/>`+Array.from({length:30},(_,i)=>'<path fill="#153d48" transform="translate('+(i<15?i*22:1200-(i-15)*22)+' 200) scale(1 '+(1.3-(i%15)*.055)+')" d="M-25 0L-10 -25H-17L0 -'+(45+i*13%36)+'L17 -25H10L25 0Z"/>').join('')]
 }
+const mallorcaFood='Pa amb oli|Ensaimada|Tumbet|Coca de trampó|Gató de almendra|Frito mallorquín'
+const creteFood='Dakos|Kalitsounia|Cretan salad|Loukoumades|Bougatsa|Chaniotiko boureki'
+// Each destination has a map region, alternative names and six options per wheel.
+const destinations={
+ Albufeira:['Algarve, Portugal','albufeira',
+ 'Mini golf at Adventure Mini Golfe Park|Kayaking at São Rafael|Boat trip from Albufeira Marina|Surf lesson at Galé|Bowling in Albufeira|Padel in Albufeira',
+ 'Praia dos Pescadores|Praia da Oura|Praia do Peneco|Praia de São Rafael|Praia da Falésia|Praia de Santa Eulália',
+ 'Miradouro do Pau da Bandeira|Museu Municipal de Arqueologia|Torre do Relógio|Largo Engenheiro Duarte Pacheco|Igreja Matriz de Albufeira|Miradouro do Peneco',
+ 'Pastel de nata|Piri piri chicken|Cataplana|Bifana|Carob cake|Arroz de marisco'],
+ Zante:['Zakynthos, Greece','zante|zakynthos|laganas|kalamaki',
+ 'Boat tour from Agios Sostis|Mini golf in Kalamaki|Bowling in Tsilivi|Water park in Sarakinado|Pottery workshop in Zakynthos|Pedal boats in Tsilivi',
+ 'Laganas Beach|Kalamaki Beach|Agios Sostis Beach|Tsilivi Beach|Banana Beach|Argassi Beach',
+ 'Bochali viewpoint|Solomos Square|Agios Dionysios Church|Byzantine Museum of Zakynthos|Argassi Bridge|Venetian Castle of Zakynthos',
+ 'Mandolato|Pasteli|Gyros|Skordostoumpi|Souvlaki|Loukoumades'],
+ 'Ayia Napa':['Cyprus','ayia napa|agia napa|aya napa',
+ 'WaterWorld water park|Mini golf in Ayia Napa|Boat trip from Ayia Napa Harbour|Kayaking at Nissi Beach|Parko Paliatso funfair|Cycling in Ayia Napa',
+ 'Nissi Beach|Makronissos Beach|Landa Beach|Grecian Bay Beach|Vathia Gonia Beach|Konnos Bay',
+ 'Sculpture Park|THALASSA Museum|Ayia Napa Monastery|Love Bridge|Ayia Napa Aqueduct|Cape Greco visitor centre',
+ 'Halloumi|Loukoumades|Koupepia|Souvla|Tahini pie|Sheftalia'],
+ Malia:['Crete, Greece','malia',
+ 'Mini golf in Malia|Pedal boats in Stalis|Boat tours from Malia|Pottery workshop in Malia|Star Beach water park|Cycling in Malia',
+ 'Potamos Beach|Malia Beach|Stalis Beach|Ikaros Beach|Boufos Beach|Avlaki Beach Sissi',
+ 'Malia Palace|Malia Old Town|Sissi Harbour|Krasi plane tree|Selinari Monastery|Lychnostatis Open Air Museum',creteFood],
+ Hersonissos:['Crete, Greece','hersonissos|chersonissos',
+ 'Acqua Plus water park|Labyrinth Park|Aquaworld Aquarium|Boat trip from Hersonissos|Mini golf in Hersonissos|Horse riding in Hersonissos',
+ 'Sarandaris Beach|Anissaras Beach|Analipsi Beach|Stalis Beach|Limanakia Beach|Gouves Beach',
+ 'Roman Fountain of Hersonissos|Koutouloufari village|Piskopiano Museum of Rural Life|Lychnostatis Open Air Museum|Old Hersonissos square|Agios Georgios chapel Sarandaris',creteFood],
+ 'Santa Ponsa':['Mallorca, Spain','santa ponsa|santa ponca',
+ 'Jungle Parc|Boat trip from Santa Ponsa|Kayak rental in Santa Ponsa|Tennis in Santa Ponsa|Golf Santa Ponsa|Paddleboarding in Santa Ponsa',
+ 'Platja de Santa Ponça|Caló den Pellicer|Platja de la Romana|Platja de Palmira|Cala Fornells|Platja de Torà',
+ 'Creu del Rei en Jaume|Puig de sa Morisca|Port Adriano|Molí de Santa Ponça|Calvià village|Santa Ponsa marina',mallorcaFood],
+ Magaluf:['Mallorca, Spain','magaluf|magalluf',
+ 'Katmandu Park|Western Water Park|Golf Fantasia Palmanova|Karting Magaluf|Boat trip from Magaluf|Paddleboarding in Palmanova',
+ 'Magaluf Beach|Son Maties Beach|Palmanova Beach|Es Carregador Beach|Cala Viñas|Portals Vells Beach',
+ 'Torre de sa Porrassa|Puerto Portals|Castell de Bellver|Palma Cathedral|Palmanova marina|Calvià village',mallorcaFood],
+ Ibiza:['Ibiza, Spain','ibiza|eivissa|sant antoni de portmany|san antonio ibiza',
+ 'Boat tour from Ibiza Town|Kayaking in Figueretes|Paddleboarding in Talamanca|Cycling in Ibiza Town|Bowling in Ibiza|Snorkelling tour in Ibiza',
+ 'Platja de ses Figueretes|Talamanca Beach|Playa den Bossa|Platja de ses Salines|Cala Llonga|Cala Tarida',
+ 'Dalt Vila|Portal de ses Taules|Puig des Molins|Ibiza Cathedral|Museu d’Art Contemporani d’Eivissa|Baluard de Santa Llúcia',
+ 'Flaó|Greixonera|Bullit de peix|Sofrit pagès|Orelletes|Arroz de matanzas'],
+ Tenerife:['South Tenerife, Spain','tenerife|playa de las americas|las americas|costa adeje|los cristianos',
+ 'Siam Park|Surf school in Las Américas|Whale watching from Puerto Colón|Mini golf in Las Américas|Kayak tour from Los Cristianos|Karting in Arona',
+ 'Playa de Troya|Playa de las Vistas|Playa del Camisón|Playa de Fañabé|Playa del Duque|Playa de Los Cristianos',
+ 'Montaña de Guaza|Puerto Colón|Plaza de la Pescadora|La Caleta de Adeje|Faro de Punta Rasca|Plaza de España Adeje',
+ 'Papas arrugadas|Mojo verde|Gofio|Queso asado|Bienmesabe|Ropa vieja canaria'],
+ Hvar:['Hvar, Croatia','hvar',
+ 'Kayaking from Hvar town|Boat trip to Pakleni Islands|Cycling in Stari Grad|Paddleboarding in Hvar|Snorkelling tour in Hvar|Walking tour of Hvar town',
+ 'Pokonji Dol Beach|Bonj Beach|Mekićevica Beach|Milna Beach|Dubovica Beach|Zaraće Beach',
+ 'Fortica Fortress|St Stephen’s Square|Franciscan Monastery Hvar|Hvar Arsenal|Hvar Public Theatre|Hvar Loggia',
+ 'Hvarska gregada|Komiška pogača|Fritule|Black risotto|Pašticada|Lavender ice cream']
+}
+const outingTypes=['Activities','Beaches','Sights','Local food']
+function destinationFor(value){
+ const normalized=' '+(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]+/g,' ')+' '
+ return Object.keys(destinations).find(city=>destinations[city][1].split('|').some(alias=>normalized.includes(' '+alias+' ')))
+}
+let outingCity,outingKind=0,outingFrame,outingId
+function outingOptions(kind){return destinations[outingCity][2+kind].split('|')}
+function switchWheels(travel){
+ $('gameWheels').hidden=travel
+ $('travelWheels').hidden=!travel
+ $('showGame').setAttribute('aria-pressed',String(!travel))
+ $('showTravel').setAttribute('aria-pressed',String(travel))
+ if(!travel)updateDemo()
+}
+function drawOuting(angle){
+ const labels=outingOptions(outingKind).map(name=>name.replace(/^(Praia (d[aeo]s? )?|Platja (de |de la |de ses )?|Playa (de la |de las |de los |del |de )?)/i,'').replace(/ Beach$/i,'').split(/ (?:in|at|from) /)[0])
+ paintWheel($('outingWheel').getContext('2d'),labels,0,angle)
+}
+function selectOuting(kind){
+ outingKind=kind
+ Array.from($('outingTabs').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(i===kind)))
+ $('outingOptions').replaceChildren(...outingOptions(kind).map(option=>{
+ const li=document.createElement('li');li.textContent=option;return li
+ }))
+ $('outingSpin').textContent='Spin '+outingTypes[kind].toLowerCase()
+ $('outingWheel').setAttribute('aria-label',outingTypes[kind]+' wheel')
+ $('outingError').textContent=''
+ drawOuting(0)
+}
+outingTypes.forEach((type,i)=>{
+ const b=document.createElement('button');b.textContent=type;b.onclick=()=>selectOuting(i)
+ $('outingTabs').append(b)
+})
+function showOuting(data){
+ const city=destinationFor(data.trip.destination),pick=data.outing
+ const changed=city!==outingCity
+ if(changed){
+ outingCity=city
+ cancelAnimationFrame(outingFrame)
+ $('wheelSwitch').hidden=!city
+ switchWheels(false)
+ if(city){
+ $('showTravel').textContent=city+' wheels'
+ $('outingTitle').textContent='Explore '+city
+ selectOuting(0)
+ }
+ }
+ if(!changed&&outingId===pick?.id)return
+ cancelAnimationFrame(outingFrame)
+ outingId=pick?.id
+ $('lastOuting').hidden=true
+ $('outingSpin').disabled=false
+ if(!city||!pick)return
+ const answer=outingOptions(pick.kind)[pick.index]
+ const reveal=()=>{
+ $('outingResult').textContent=answer
+ $('outingBy').textContent='Latest group pick · '+outingTypes[pick.kind]+' · '+pick.by
+ const location=city+', '+destinations[city][0]
+ $('outingMap').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(answer+', '+location)
+ $('outingMap').textContent=pick.kind===3?'Find in the area on Maps':'Search Google Maps'
+ $('lastOuting').hidden=false
+ }
+ const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:2650
+ const age=Math.max(0,data.serverTime-pick.at)
+ if(age<3000){
+ $('outingSpin').disabled=true
+ setTimeout(()=>{if(outingId===pick.id)$('outingSpin').disabled=false},3000-age)
+ }
+ if(age>=duration||$('travelWheels').hidden||$('travelWheels').closest('[data-view]').hidden){
+ if(changed||!duration){selectOuting(pick.kind);drawOuting(-pick.index*Math.PI/3)}
+ reveal();return
+ }
+ selectOuting(pick.kind)
+ const start=performance.now()-age
+ const frame=now=>{
+ if(outingId!==pick.id)return
+ const t=Math.min(1,Math.max(0,(now-start)/duration))
+ if(outingKind===pick.kind)drawOuting((8*Math.PI-pick.index*Math.PI/3)*(1-(1-t)**4))
+ if(t<1)outingFrame=requestAnimationFrame(frame)
+ else reveal()
+ }
+ outingFrame=requestAnimationFrame(frame)
+}
+$('outingSpin').onclick=async()=>{
+ $('outingSpin').disabled=true
+ $('outingError').textContent=''
+ const before=outingId
+ try{await change('outing',{kind:outingKind,trip:{destination:currentTrip.destination}})}
+ catch(e){$('outingError').textContent=e.message;await sync()}
+ finally{if(before===outingId)$('outingSpin').disabled=false}
+}
+
+for(const city of Object.keys(destinations).sort())$('tripPlaces').append(new Option(city,city))
 let currentTrip={}
 function banner(trip={}){
  const scene=scenes[trip.scene]?trip.scene:'beach'
@@ -1169,18 +1349,32 @@ function banner(trip={}){
  const title=trip.destination||'Stitch Up'
  heroTitle.textContent=title
  heroTitle.style.fontSize='min('+Math.min(55,1640/title.length)+'px,'+Math.min(7,236/title.length)+'vw)'
- strap.textContent=trip.timing||(trip.destination?'STITCH UP':'LIVE GROUP CHALLENGES')
+ strap.textContent=trip.timing||trip.purpose||(trip.destination?'STITCH UP':'LIVE GROUP CHALLENGES')
  document.querySelector('header').classList.toggle('night',['city','aurora','stadium'].includes(scene))
 }
 function settings(container,prefix){
- container.innerHTML='<label>Where? <em>Optional</em><input maxlength="42" id="'+prefix+'Place" placeholder="Venue, town or destination"></label><label>When? <em>Optional</em><input maxlength="38" id="'+prefix+'Time" placeholder="Date or time"></label><label>Banner image<select id="'+prefix+'Scene">'+Object.entries(scenes).map(([v,[label]])=>'<option value="'+v+'">'+label+'</option>').join('')+'</select></label><div class="preview" aria-hidden="true"></div>'
- const update=()=>{const v=$(prefix+'Scene').value;container.lastChild.innerHTML='<svg viewBox="0 0 1200 200">'+scenes[v][1].replaceAll('palm',prefix+'Palm').replaceAll('dusk',prefix+'Dusk')+'</svg>';if(prefix==='new')banner(values(prefix))}
+ const purposes=['Lads’ holiday','Girls’ holiday','Group trip','Birthday','Game night','Sports team','Other']
+ container.innerHTML=`<label>What will you use this group for?<select id="${prefix}Purpose"><option value="">Choose an occasion</option>${purposes.map(p=>'<option>'+p+'</option>').join('')}</select></label>
+ <label>Where? <em>Optional</em><input maxlength="42" id="${prefix}Place" placeholder="Venue, town or destination" list="tripPlaces" autocomplete="off"></label>
+ <span class=placeHint id="${prefix}PlaceHint" role=status></span>
+ <details class=holidayChoices><summary>Places with extra wheels</summary><div></div></details>
+ <details><summary>Date and banner · Optional</summary><label>When?<input maxlength="38" id="${prefix}Time" placeholder="Date or time"></label><label>Banner image<select id="${prefix}Scene">${Object.entries(scenes).map(([v,[label]])=>'<option value="'+v+'">'+label+'</option>').join('')}</select></label><div class="preview" aria-hidden="true"></div></details>`
+ const choices=container.querySelector('.holidayChoices')
+ for(const city of Object.keys(destinations).sort()){
+ const b=document.createElement('button');b.type='button';b.textContent=city
+ b.onclick=()=>{$(prefix+'Place').value=city;choices.open=false;update()}
+ choices.lastChild.append(b)
+ }
+ const update=()=>{
+ const city=destinationFor($(prefix+'Place').value)
+ $(prefix+'PlaceHint').textContent=city?'✓ '+city+' unlocks activities, beaches, sights and local food wheels.':$(prefix+'Place').value.trim()?'Game wheels only for this location.':'Choose a supported destination to add four local wheels.'
+ const v=$(prefix+'Scene').value;container.querySelector('.preview').innerHTML='<svg viewBox="0 0 1200 200">'+scenes[v][1].replaceAll('palm',prefix+'Palm').replaceAll('dusk',prefix+'Dusk')+'</svg>';if(prefix==='new')banner(values(prefix))}
  container.oninput=update;update()
 }
-function values(prefix){return {destination:$(prefix+'Place').value.trim(),timing:$(prefix+'Time').value.trim(),scene:$(prefix+'Scene').value}}
+function values(prefix){return {purpose:$(prefix+'Purpose').value,destination:$(prefix+'Place').value.trim(),timing:$(prefix+'Time').value.trim(),scene:$(prefix+'Scene').value}}
 settings(newTrip,'new');settings(editFields,'edit');newScene.value='city';newTrip.oninput()
 editHoliday.onclick=()=>{
- replaceKey.value='';editName.value=groupName.textContent;editPlace.value=currentTrip.destination||'';editTime.value=currentTrip.timing||'';editScene.value=currentTrip.scene||'beach'
+ replaceKey.value='';editName.value=groupName.textContent;editPurpose.value=currentTrip.purpose||'';editPlace.value=currentTrip.destination||'';editTime.value=currentTrip.timing||'';editScene.value=currentTrip.scene||'beach'
  editFields.oninput();tripError.textContent='';holiday.showModal()
 }
 tripForm.onsubmit=async e=>{
@@ -1188,7 +1382,7 @@ tripForm.onsubmit=async e=>{
  try{const newKey=replaceKey.value.trim();await change('editTrip',{title:editName.value,trip:values('edit'),newKey});if(newKey&&!session.useDevice)session.hostKey=newKey;replaceKey.value='';holiday.close()}catch(err){tripError.textContent=err.message}
 }
 function mode(make){
- chooseKey.hidden=!make;customKey.disabled=!make;customKey.required=make;tripExtras.hidden=newTrip.hidden=!make;hostLogin.hidden=make;banner(make?values('new'):{})
+ chooseKey.hidden=!make;customKey.disabled=!make;customKey.required=make;newTrip.hidden=!make;newPurpose.required=make;newPurpose.disabled=!make;hostLogin.hidden=make;banner(make?values('new'):{})
  creatingGroup=make;titleBox.hidden=!make;clubTitle.required=make
  creating.classList.toggle('selected',make);joining.classList.toggle('selected',!make)
  codeLabel.textContent=make?'Choose a group code':'Group code'
@@ -1360,7 +1554,7 @@ handoffForm.onsubmit=e=>{
 function render(data){
  if(busy)return
  if(!data.lobby)throw Error('Refresh to reconnect to the game lobby.')
- currentTrip=data.trip;banner(currentTrip);editHoliday.hidden=!data.isHost
+ currentTrip=data.trip;showOuting(data);banner(currentTrip);editHoliday.hidden=!data.isHost
  names=data.names;rows=data.rows;groupName.textContent=data.title
  identity.textContent='Playing as '+data.user;showMembers(data)
  memberTitle.textContent='Members & invites ('+names.length+')'
@@ -1400,7 +1594,7 @@ login.onsubmit=async e=>{
 async function sync(fast=false){
  if(!session||busy||modeSave)return
  const id=++seq
- try{const data=await api(fast?'pulse':'sync',{version:revision});if(id===seq&&!data.unchanged)render(data)}
+ try{const data=await api(fast?'pulse':'sync',{version:revision,outingId});if(id===seq&&!data.unchanged)render(data)}
  catch{$('status').textContent='Couldn’t sync. Please refresh.'}
 }
 async function change(action,data){

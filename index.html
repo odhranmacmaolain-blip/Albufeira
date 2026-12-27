@@ -291,6 +291,19 @@ header svg{width:165%;left:-32.5%}
 #lobbyAlert #dismissAlert{background:none;color:white;font-size:24px;padding:0;width:36px}
 #routes{top:var(--alert-height,0px)}
 @media(max-width:500px){#lobbyAlert>div{padding:7px 8px 7px 14px;gap:5px}#lobbyMessage{font-size:14px}#lobbyAlert button{padding:8px 11px;font-size:14px}}
+#wheelDemo{background:var(--wash);padding:16px;border-radius:18px;margin:12px 0 24px}
+#demoTabs{display:flex;gap:6px;flex-wrap:wrap}
+#demoTabs button{flex:auto;font-size:14px;padding:8px 10px}
+#demoTabs button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+#demoBody{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);align-items:center;gap:22px;margin-top:12px}
+#demoWheel{cursor:pointer;max-width:276px;margin:auto}
+#demoResult{overflow-wrap:anywhere;font-weight:bold;font-size:18px;line-height:1.35;margin:10px 0}
+#demoHint,#demoCount{font-size:14px;color:var(--muted);margin:8px 0}
+#demoActions{display:flex;gap:6px;align-items:center}
+#demoActions button{padding:10px 14px}
+#demoSpin{flex:1}
+#demoMode{margin:0 0 10px;font-weight:600;padding:9px}
+@media(max-width:620px){#demoBody{display:block;text-align:center}#demoWheel{width:min(100%,225px);margin-bottom:10px}#wheelDemo{padding:12px}#demoTabs button{font-size:13px;padding:8px 6px}#demoResult{font-size:16px}}
 </style>
 </head>
 <body>
@@ -348,6 +361,15 @@ header svg{width:165%;left:-32.5%}
 <section id=playArea><article><h2>Who?</h2><canvas width=900 height=900 aria-label="Friends wheel"></canvas><button onclick="spin(0)">Spin names</button></article>
 <article><h2>What?</h2><canvas width=900 height=900 aria-label="Challenge wheel"></canvas><button onclick="spin(1)">Spin challenges</button></article><button id=both onclick="spin(2)">Spin both</button></section></div><div id=hostActions><button id=endBtn onclick="endGame()">End game</button><button id=cancelBtn onclick="play('cancel')">Cancel draw</button></div><a href="#scores" id=checkScores>View leaderboard →</a></div>
 <div data-view=wheels hidden><h2>Your wheels</h2><p>Add your own ideas or <a href="#community">browse Community</a>.</p><div id=uploads><button class=accent onclick="add()">＋ Add challenge</button><button onclick="add('punishment')">＋ Add punishment</button></div>
+<div id=wheelDemo>
+<h3 style="margin:0 0 12px">Wheel preview</h3>
+<div id=demoTabs role=group aria-label="Wheel to preview"><button data-wheel="1">Challenges</button><button data-wheel="2">Punishments</button><button data-wheel="0">Players</button></div>
+<div id=demoBody>
+<canvas id=demoWheel width=900 height=900 aria-label="Wheel preview. Use the arrow buttons to read each entry."></canvas>
+<div><select id=demoMode aria-label="Preview challenge mode"><option value=everyone>Everyone mode</option><option value=individual>Individual mode</option></select>
+<p id=demoCount></p><p id=demoResult aria-live=polite></p>
+<div id=demoActions><button id=demoPrev aria-label="Previous entry">←</button><button id=demoSpin class=accent>Test spin</button><button id=demoNext aria-label="Next entry">→</button></div>
+<p id=demoHint>Preview only. No turns or points used.</p></div></div></div>
 <details open><summary><span>All challenges <span id=count></span></span></summary><p id=challengeFeedback class=deleteFeedback role=status></p><div id=list></div></details>
 <details open><summary id=punCount>Punishments</summary><p id=punishmentFeedback class=deleteFeedback role=status></p><div id=taskList></div></details></div>
 <div data-view=scores hidden><div id=scoreBox>
@@ -448,21 +470,24 @@ function penaltyPool(){
 }
 function draw(k){
  const c=wheels[k].getContext('2d'),data=k===2?(busy&&game.spin?.kind==='punish'&&game.spin.tasks||penaltyPool()):k?(wheelRows.length?wheelRows.map(r=>wheelRows.length>14?String(rows.indexOf(r)+1):r.mission):Array(8).fill('?')):playerNames()
+ paintWheel(c,data,k,angles[k])
+}
+function paintWheel(c,data,k,angle){
  const step=2*Math.PI/data.length,ink='#132e58',cream='#fff8e6'
  c.setTransform(2,0,0,2,450,460);c.clearRect(-225,-230,450,450)
  function disc(r,color,y=0){c.beginPath();c.arc(0,y,r,0,7);c.fillStyle=color;c.fill()}
  disc(212,ink,6);disc(209,cream);disc(201,ink)
- c.save();c.rotate(angles[k]-Math.PI/2)
+ c.save();c.rotate(angle-Math.PI/2)
  data.forEach((v,i)=>{
  c.save();c.rotate(i*step);c.beginPath();if(data.length!==1)c.moveTo(0,0);c.arc(0,0,197,-step/2,step/2);c.closePath()
  c.fillStyle=(k?['#ff724e','#ffe1a1','#ffac54','#fff4d6']:['#ffce46','#ff795d','#97d8f2','#fff0c4','#70d4b8','#ffac55'])[i%(k?4:6)]
  c.fill();c.strokeStyle=ink;c.lineWidth=data.length>80?1:3;c.stroke()
- if(data.length<=60&&data.length!==1){c.fillStyle=ink;c.font='bold '+(k?(rows.length?Math.min(23,650/data.length):48):Math.min(31,650/data.length))+'px Arial';c.textAlign='center';c.textBaseline='middle'
+ if(data.length<=60&&data.length!==1){c.fillStyle=ink;c.font='bold '+(k?Math.min(23,650/data.length):Math.min(31,650/data.length))+'px Arial';c.textAlign='center';c.textBaseline='middle'
  let s=v;while(c.measureText(s).width>134)s=s.slice(0,-1)
  if(Math.cos(i*step-Math.PI/2)<-.01){c.rotate(Math.PI);c.fillText(s===v?s:s.trim().slice(0,-1)+'…',-117,0,136)}else c.fillText(s===v?s:s.trim().slice(0,-1)+'…',117,0,136)}
  c.restore()});c.restore()
  if(data.length===1){
- c.save();c.rotate(angles[k])
+ c.save();c.rotate(angle)
  c.fillStyle=ink;c.font='bold 24px Arial';c.textAlign='center'
  const text=String(data[0]).trim().replace(/\s+/g,' ')
  const lines=[]
@@ -1130,9 +1155,68 @@ contactForm.onsubmit=async e=>{
  finally{sendContact.disabled=false}
 }
 contactForm.oninput=()=>{if(!sendContact.disabled)contactState.textContent=''}
+let demoKind=1,demoIndex=0,demoFrame=0,demoItems=[],demoAngle=0,demoSignature='',demoGame=''
+const fullTurn=2*Math.PI
+function paintDemo(){
+ const labels=demoItems.map(item=>demoItems.length>14?String(item.number):item.text)
+ paintWheel(demoWheel.getContext('2d'),labels.length?labels:['Empty'],demoKind,demoAngle)
+}
+function readDemo(){
+ const item=demoItems[demoIndex]
+ demoCount.textContent=demoItems.length?(demoIndex+1)+' of '+demoItems.length+(demoKind===0?(tableState.players.length?' · Lobby players':' · Group members'):''):'No entries'
+ demoResult.textContent=item?item.text+(demoKind===1?' · '+item.points+(item.points===1?' pt':' pts'):''):['Join the lobby to add players.','No challenges available for this mode.','No punishments available.'][demoKind]
+ demoPrev.disabled=demoNext.disabled=demoItems.length<2
+ demoSpin.disabled=!demoItems.length
+ demoHint.textContent=demoKind===0?'Individual mode only. Test spins don’t affect the game.':'Preview only. No turns or points used.'
+}
+function updateDemo(){
+ if(!game||wheelDemo.closest('[data-view]').hidden)return
+ const id=[game.number,game.rules.gameMode].join('/')
+ if(id!==demoGame){demoGame=id;demoMode.value=game.rules.gameMode}
+ const used=new Set(game.rules.noRepeats?game.drawn:[])
+ const items=demoKind===1?rows.map((r,i)=>({text:r.mission,number:i+1,points:points(r.id),type:r.challengeType,id:r.id})).filter(r=>(r.type==='both'||r.type===demoMode.value)&&(!used.has(r.id)||r.id===game.round.item)):(demoKind===2?penaltyPool():playerNames()).map((text,i)=>({text,number:i+1}))
+ const signature=JSON.stringify([demoKind,demoMode.value,items,!!tableState.players.length])
+ if(signature===demoSignature)return
+ demoSignature=signature
+ cancelAnimationFrame(demoFrame);demoFrame=0
+ demoItems=items;demoIndex=0;demoAngle=0
+ demoMode.hidden=demoKind!==1
+ for(const button of demoTabs.children)button.setAttribute('aria-pressed',String(+button.dataset.wheel===demoKind))
+ paintDemo();readDemo()
+}
+function rotateDemo(index,spin=false){
+ const n=demoItems.length
+ if(!n)return
+ cancelAnimationFrame(demoFrame)
+ demoIndex=(index+n)%n
+ const start=demoAngle,target=-fullTurn*demoIndex/n
+ const delta=spin?fullTurn*4+(target-start)%fullTurn:Math.atan2(Math.sin(target-start),Math.cos(target-start))
+ const since=performance.now(),duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:spin?1750:200
+ if(spin)demoResult.textContent='Spinning…'
+ function frame(t){
+ const p=duration?Math.min(1,Math.max(0,(t-since)/duration)):1
+ demoAngle=p===1?target:start+delta*(1-(1-p)**3)
+ paintDemo()
+ if(p<1)demoFrame=requestAnimationFrame(frame)
+ else{demoFrame=0;readDemo()}
+ }
+ frame(since)
+}
+for(const btn of demoTabs.children)btn.onclick=()=>{demoKind=Number(btn.dataset.wheel);updateDemo()}
+demoMode.onchange=updateDemo
+demoPrev.onclick=()=>rotateDemo(demoIndex-1)
+demoNext.onclick=()=>rotateDemo(demoIndex+1)
+demoSpin.onclick=()=>rotateDemo(Math.floor(Math.random()*demoItems.length),true)
+demoWheel.onclick=e=>{
+ const rect=demoWheel.getBoundingClientRect()
+ const x=(e.clientX-rect.left)*450/rect.width-225,y=(e.clientY-rect.top)*450/rect.height-230
+ if(Math.hypot(x,y)<40){demoSpin.click();return}
+ if(Math.hypot(x,y)<=201)rotateDemo(Math.round((Math.atan2(x,-y)-demoAngle)*demoItems.length/fullTurn))
+}
 function switchView(view){
  if(!['play','wheels','scores','group'].includes(view))view='play'
  for(const panel of room.querySelectorAll('[data-view]'))panel.hidden=panel.dataset.view!==view
+ if(view==='wheels')updateDemo()
  for(const a of routes.children){
  if(a.hash==='#'+view)a.setAttribute('aria-current','page')
  else a.removeAttribute('aria-current')
@@ -1225,6 +1309,7 @@ function render(data){
  addDeleteControl(p,data,'challenge',r.mission,r.id);list.prepend(p)})
  lastRefresh=Date.now()
  game=data.game;tableState=data.lobby
+ updateDemo()
  if(displaySpin(data))return
  showGame(data);
  if(game.round.player)angles[0]=-2*Math.PI*playerNames().indexOf(game.round.player)/playerNames().length

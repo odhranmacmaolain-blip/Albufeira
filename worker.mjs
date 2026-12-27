@@ -213,7 +213,7 @@ export default {async fetch(req,{DB}){
  game.round={}
  }
  const deleting=action==='deleteEntry'
- const editing=action==='editChallenge'
+ const editing=action==='editChallenge'||action==='editPunishment'
  const departing=action==='leaveGroup'||action==='removeMember'
  let departureWrites
  let deleteMission
@@ -224,7 +224,19 @@ export default {async fetch(req,{DB}){
  if(!departing&&!editing&&!deleting&&!adding&&game.queue.length&&!['restart','punish','skip'].includes(action))return fail('Finish or skip the punishment first.')
  if(!departing&&!editing&&!deleting&&!adding&&game.ended&&!['restart','punish','skip'].includes(action))return fail('Game over.')
  if(spinning)return fail('Wait for the wheels to stop.')
- if(editing){
+ if(action==='editPunishment'){
+ const index=game.posts.findIndex(post=>post.text===entryId)
+ const post=game.posts[index]
+ if(!post||game.rules.tasks[index]!==entryId)return fail('That punishment is no longer on the wheel.')
+ if(!isHost&&post.author!==user)return fail('Only the author or host can edit this punishment.')
+ const text=clean(mission,120).replace(/[\r\n]+/g,' ')
+ if(!text)return fail('Enter a punishment of 1–120 characters.')
+ if(text!==entryId&&game.rules.tasks.includes(text))return fail('Already on your wheel.')
+ post.text=text
+ game.rules.tasks[index]=text
+ game.usedTasks=game.usedTasks.map(t=>t===entryId?text:t)
+ }
+ if(action==='editChallenge'){
  const row=rows.find(x=>x.id===entryId)
  if(!row||(!isHost&&row.author!==user))return fail('Only the author or host can edit this challenge.')
  if(r.item===entryId)return fail('Finish or cancel the current draw first.')

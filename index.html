@@ -365,6 +365,15 @@ function renderBoard(){
 boardView.value='live'
 boardView.onchange=()=>{gamePick.value='';renderBoard()}
 gamePick.onchange=renderBoard
+function addEditControl(p,data,kind,row){
+ if(!data.isHost&&row.author!==data.user)return
+ const btn=document.createElement('button')
+ btn.className='editMission';btn.textContent='Edit'
+ btn.setAttribute('aria-label','Edit '+kind+' '+row.mission)
+ btn.onclick=()=>add(kind,row)
+ btn.disabled=kind==='challenge'&&row.id===data.game.round.item
+ p.append(btn)
+}
 function addDeleteControl(p,data,kind,mission,entryId){
  if(!data.isHost)return
  const content=document.createElement('span'),del=document.createElement('button')
@@ -401,7 +410,9 @@ function showGame(data){
  }
  for(const item of game.posts){
  const p=document.createElement('p'),a=document.createElement('em')
- p.textContent=item.text;a.textContent='Added by '+item.author+(item.shared?' · Shared publicly':'');p.append(a);addDeleteControl(p,data,'punishment',item.text);taskList.append(p)
+ p.textContent=item.text;a.textContent='Added by '+item.author+(item.shared?' · Shared publicly':'');p.append(a)
+ addEditControl(p,data,'punishment',{...item,id:item.text,mission:item.text})
+ addDeleteControl(p,data,'punishment',item.text);taskList.append(p)
  }
  finalText.textContent=ended?'Winner'+(board.filter(s=>s.points===board[0].points).length>1?'s':'')+' • '+board.filter(s=>s.points===board[0].points).map(s=>s.name).join(', '):''
  finalText.hidden=!ended
@@ -986,10 +997,7 @@ function render(data){
  count.textContent='('+rows.length+')';list.replaceChildren()
  if(!rows.length)list.textContent='Add your first challenge or pick one from the community.'
  rows.forEach((r,i)=>{const p=document.createElement('p'),a=document.createElement('em');p.textContent=(i+1)+'. '+r.mission+' · '+(data.game.rules.weights[r.id]||1)+' pts';a.textContent=typeNames[r.challengeType]+' · Added by '+r.author+(r.shared?' · Shared publicly':'')+(used.has(r.id)&&data.game.round.item!==r.id?' · Drawn this game':'');p.append(a)
- if(data.isHost||r.author===data.user){
- const btn=document.createElement('button');btn.className='editMission';btn.textContent='Edit'
- btn.onclick=()=>add('challenge',r);btn.disabled=r.id===data.game.round.item;p.append(btn)
- }
+ addEditControl(p,data,'challenge',r)
  addDeleteControl(p,data,'challenge',r.mission,r.id);list.prepend(p)})
  lastRefresh=Date.now()
  game=data.game;tableState=data.lobby
@@ -1042,14 +1050,14 @@ function add(kind='challenge',row=null){if(!busy){
  task.value=row?.mission||''
  typeLabel.hidden=kind!=='challenge';challengeType.value=row?.challengeType||pendingMode||game.rules.gameMode
  share.parentElement.hidden=!!row
- sharingNote.textContent=row?(row.shared?'Changes will also appear in Community.':'This challenge stays in your group.'):'Tick to share the text publicly without your name or group. Leave out personal details.'
+ sharingNote.textContent=row?(row.shared?'Changes will also appear in Community.':'This '+kind+' stays in your group.'):'Tick to share the text publicly without your name or group. Leave out personal details.'
  save.textContent=row?'Save changes':'Add to wheel'
- if(row)entryTitle.textContent='Edit challenge'
+ if(row)entryTitle.textContent='Edit '+kind
  task.dataset.kind=kind;task.maxLength=kind==='challenge'?200:120;task.placeholder=kind==='challenge'?'What’s the mission?':'What’s the punishment?'
  share.checked=row?!!row.shared:true;error.textContent='';edit.showModal()}}
 entry.onsubmit=async e=>{
  e.preventDefault();save.disabled=true;error.textContent=''
- try{await change(editingRow?'editChallenge':'add',{entryId:editingRow?.id,version:editingRow?.version,challengeType:challengeType.value,kind:entryKind,mission:task.value,shared:share.checked});entry.reset();edit.close()}
+ try{await change(editingRow?(entryKind==='punishment'?'editPunishment':'editChallenge'):'add',{entryId:editingRow?.id,version:editingRow?.version,challengeType:challengeType.value,kind:entryKind,mission:task.value,shared:share.checked});entry.reset();edit.close()}
  catch(err){error.textContent=err.message}finally{save.disabled=false}
 }
 function selectFeed(kind){feedKind=kind;searchBox.value='';loadFeed()}

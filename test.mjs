@@ -557,3 +557,25 @@ await editStep('editPunishment',{entryId:'Private',mission:'Still private',share
 const publicList=(await call('feed',{kind:'punishment'})).map(t=>t.mission)
 assert.ok(publicList.includes('Host edit')&&!publicList.includes('Original')&&!publicList.includes('Corrected')&&!publicList.includes('Still private'))
 console.log('Punishment edits, permissions, duplicates and community visibility passed')
+const alertGroup={code:'notify77',title:'Notifications',hostKey:'a private phrase'}
+let noticeState=await call('create',alertGroup)
+const alertStep=async(action,opts={})=>{
+ noticeState=await call(action,{...alertGroup,version:noticeState.revision,...opts})
+ assert.ok(!noticeState.error,noticeState.error)
+}
+await alertStep('add',{mission:'Demo'})
+await alertStep('join',alex)
+await alertStep('sit')
+const firstOpen=noticeState.game.openLobby
+assert.equal(firstOpen.by,'Sam')
+await alertStep('leave')
+assert.ok(!noticeState.game.openLobby)
+await alertStep('sit')
+assert.notEqual(firstOpen.id,noticeState.game.openLobby.id)
+assert.ok((await call('sit',{...alertGroup,...alex,version:noticeState.revision,openingId:firstOpen.id})).error)
+const secondOpen=noticeState.game.openLobby.id
+await alertStep('sit',{...alex,openingId:secondOpen})
+assert.equal(noticeState.game.openLobby.id,secondOpen)
+await alertStep('start')
+assert.ok(!noticeState.game.openLobby)
+console.log('Lobby notification lifecycle and stale invites passed')

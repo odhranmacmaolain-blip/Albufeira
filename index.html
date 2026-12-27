@@ -283,9 +283,20 @@ header svg{width:165%;left:-32.5%}
 #room .tools .accent{min-height:44px}
 #lobby input::placeholder{font-weight:400}
 #playArea.soloWheel article button{font-size:18px}
+#lobbyAlert{position:sticky;top:0;z-index:8;background:#104947;color:white;box-shadow:0 2px 9px #10274822}
+#lobbyAlert>div{max-width:1070px;margin:auto;display:flex;align-items:center;gap:8px;padding:7px 14px;min-height:58px}
+#lobbyMessage{font-weight:700;line-height:1.3;flex:1;overflow-wrap:anywhere}
+#lobbyMessage:before{content:'';display:inline-block;width:9px;height:9px;margin:0 10px 1px 3px;border-radius:50%;background:#76f6bf;box-shadow:0 0 0 4px #76f6bf24}
+#lobbyAlert button{flex:none;padding:8px 14px;background:#ffcb43;color:#112f48;border:0;min-height:40px;font-size:15px}
+#lobbyAlert #dismissAlert{background:none;color:white;font-size:24px;padding:0;width:36px}
+#routes{top:var(--alert-height,0px)}
+@media(max-width:500px){#lobbyAlert>div{padding:7px 8px 7px 14px;gap:5px}#lobbyMessage{font-size:14px}#lobbyAlert button{padding:8px 11px;font-size:14px}}
 </style>
 </head>
 <body>
+<aside id=lobbyAlert hidden aria-label="Lobby notification">
+<div><span role=status id=lobbyMessage></span><button id=joinAlert>Join lobby</button><button id=dismissAlert aria-label="Dismiss lobby notification">×</button></div>
+</aside>
 <nav><a class=brand href="#"><span>✺</span> Mission Club</a><button id=themeBtn aria-label="Toggle dark mode">☾</button><button id=navBtn onclick="location.hash=community.hidden?'community':''">Community</button></nav>
 <header hidden><svg preserveAspectRatio="xMidYMax slice" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
 <circle cx="938" cy="121" r="63" fill="#ffcc47"/><path fill="#2393ce" d="M0 148H1200V200H0Z"/><path fill="#ffda91" d="M0 163Q220 152 485 193L820 200H0Z"/>
@@ -824,6 +835,31 @@ function showTeams(data,together,locked){
  })
  return ready
 }
+let dismissedLobby='',starterTimer
+new ResizeObserver(()=>document.body.style.setProperty('--alert-height',lobbyAlert.offsetHeight+'px')).observe(lobbyAlert)
+function showLobbyAlert(){
+ const opening=game?.openLobby
+ const seated=tableState?.joined
+ const startedHere=seated&&opening?.by===lobbyData?.user
+ lobbyAlert.hidden=room.hidden||!opening||opening.id===dismissedLobby||!tableState?.players.length||game.ended||tableState.started||(seated&&!startedHere)
+ if(lobbyAlert.hidden)return
+ joinAlert.hidden=startedHere
+ joinAlert.textContent=tableState.players.includes(lobbyData.user)?'View lobby':'Join lobby'
+ const text=startedHere?'You opened a lobby. Waiting for friends.':opening.by+' started a lobby.'
+ if(lobbyMessage.textContent!==text)lobbyMessage.textContent=text
+ if(startedHere&&starterTimer!==opening.id){
+ starterTimer=opening.id
+ setTimeout(()=>{if(game?.openLobby?.id===opening.id){dismissedLobby=opening.id;showLobbyAlert()}},4200)
+ }
+}
+dismissAlert.onclick=()=>{dismissedLobby=game.openLobby.id;showLobbyAlert()}
+joinAlert.onclick=async()=>{
+ if(busy)return
+ if(tableState.players.includes(lobbyData.user)){returnToPlay();gameLobby.scrollIntoView({block:'center'});return}
+ joinAlert.disabled=true
+ try{await play('sit',{openingId:game.openLobby.id})}
+ finally{joinAlert.disabled=false}
+}
 function showLobby(data){
  const playing=data.lobby.started||data.game.queue.length>0
  gameLobby.classList.toggle('playing',playing)
@@ -832,6 +868,7 @@ function showLobby(data){
  if(!playing&&gameLobby.previousElementSibling===drawArea)gameLobby.after(drawArea)
  lobbyData=data
  tableState=data.lobby
+ showLobbyAlert()
  const {players,joined,myTurn,started,turn}=tableState
  const {round,ended,queue}=game
  const active=!!(round.item||round.player)
@@ -1117,6 +1154,7 @@ function page(){
  document.querySelector('header').hidden=!!current
  if(current){
  community.hidden=lobby.hidden=room.hidden=true
+ lobbyAlert.hidden=true
  navBtn.textContent='Community'
  current.querySelector('h1').focus({preventScroll:true})
  window.scrollTo(0,0)
@@ -1126,6 +1164,7 @@ function page(){
  community.hidden=!publicPage;lobby.hidden=publicPage||!!session;room.hidden=publicPage||!session
  document.querySelector('header').hidden=publicPage||!session
  switchView(location.hash.slice(1))
+ showLobbyAlert()
  if(playPage.hidden)notice.textContent=''
  navBtn.textContent=publicPage?(session?'← Play':'← Join'):'Community'
  if(publicPage)loadFeed()

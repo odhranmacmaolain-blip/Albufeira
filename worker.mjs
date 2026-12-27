@@ -58,7 +58,7 @@ export default {async fetch(req,{DB}){
  return reply({ok:true},201)
  }
  if(path!='/api/club'||req.method!=='POST'||!req.headers.get('Content-Type')?.startsWith('application/json'))return reply({},404)
- let {challengeType="both",entryId,seat,player,archiveId,kind,newKey,useDevice,remember,version,mode,completed,options,trip={},hostKey,action,code,name,title,mission,shared}=await req.json().catch(()=>null)||{}
+ let {teamCount,team,leaveToken,challengeType="both",entryId,seat,player,archiveId,kind,newKey,useDevice,remember,version,mode,completed,options,trip={},hostKey,action,code,name,title,mission,shared}=await req.json().catch(()=>null)||{}
  const q=(sql,...args)=>DB.prepare(sql).bind(...args)
  const publicTasks="SELECT json_extract(t.value,'$.text') AS mission FROM games g,json_each(g.state,'$.posts') t WHERE json_extract(t.value,'$.shared')=1"
  if(action==='feed'&&kind==='punishment')return reply((await DB.prepare(publicTasks+" GROUP BY mission ORDER BY MAX(json_extract(t.value,'$.time')) DESC").all()).results)
@@ -131,7 +131,7 @@ export default {async fetch(req,{DB}){
  if(action==='join')await member.run()
  const people=(await q('SELECT label,nick FROM members WHERE club=? ORDER BY rowid',key).all()).results
  const user=people.find(p=>p.nick===nick)?.label
- if(!user)return fail('Join the group first.')
+ if(!user)return action==='sync'||action==='pulse'?reply({error:'You are no longer in this group.'},401):fail('Join the group first.')
  if(action==='invite'){
  const other=clean(title,26)
  if(!other)return fail('Enter a name.')
@@ -174,6 +174,10 @@ export default {async fetch(req,{DB}){
  const seatKey=trusted&&id?await digest('seat:'+id):typeof seat==='string'&&seat.length>=16?await digest('temporary:'+seat):null
  const joined=()=>!!seatKey&&seats.some(s=>s.name===user&&s.key===seatKey)
  const hasTurn=()=>joined()&&seats[0]?.name===user
+ const locked=()=>!!(game.started||game.participants?.length)
+ const teams=()=>game.rules.gameMode==='everyone'&&game.teams?.length>=2
+ const removeTeamMember=name=>{for(const t of game.teams||[]){const i=t.indexOf(name);if(i>=0)t.splice(i,1)}}
+ const teamReady=()=>game.teams.filter(t=>t.some(n=>roster().includes(n))).length>=2&&roster().every(n=>game.teams.some(t=>t.includes(n)))
  const advance=()=>{
  if(seats.length>1)seats.push(seats.shift())
  game.turn=(game.turn||1)+1
@@ -194,7 +198,7 @@ export default {async fetch(req,{DB}){
  game.final=participants().map(name=>({name,points:score(name)})).sort((a,b)=>b.points-a.points)
  const top=game.final[0].points
  if(game.rules.tasks.length&&['end','both'].includes(game.rules.when)){
- const losers=game.final.filter(s=>s.points<top&&!game.queue.includes(s.name))
+ const losers=game.final.filter(s=>s.points<top&&(!teams()||roster().includes(s.name))&&!game.queue.includes(s.name))
  while(losers.length&&game.queue.length<game.rules.count){
  const tied=losers.filter(s=>s.points===losers.at(-1).points)
  const next=pick(tied)
@@ -210,13 +214,15 @@ export default {async fetch(req,{DB}){
  }
  const deleting=action==='deleteEntry'
  const editing=action==='editChallenge'
+ const departing=action==='leaveGroup'||action==='removeMember'
+ let departureWrites
  let deleteMission
- if(editing||deleting||adding||['setMode','sit','leave','remove','start','pass','settings','draw','answer','end','punish','skip','restart','cancel'].includes(action)){
- if((deleting||['setMode','start','pass','remove','settings','end','restart','cancel'].includes(action))&&!isHost)return fail('Only the host can do this.')
+ if(departing||editing||deleting||adding||['setTeams','chooseTeam','randomTeams','setMode','sit','leave','remove','start','pass','settings','draw','answer','end','punish','skip','restart','cancel'].includes(action)){
+ if((deleting||['setTeams','randomTeams','removeMember','setMode','start','pass','remove','settings','end','restart','cancel'].includes(action))&&!isHost)return fail('Only the host can do this.')
  if(!adding&&version!==revision)return fail('The game changed. Refresh and try again.')
  const r=game.round
- if(!editing&&!deleting&&!adding&&game.queue.length&&!['restart','punish','skip'].includes(action))return fail('Finish or skip the punishment first.')
- if(!editing&&!deleting&&!adding&&game.ended&&!['restart','punish','skip'].includes(action))return fail('Game over.')
+ if(!departing&&!editing&&!deleting&&!adding&&game.queue.length&&!['restart','punish','skip'].includes(action))return fail('Finish or skip the punishment first.')
+ if(!departing&&!editing&&!deleting&&!adding&&game.ended&&!['restart','punish','skip'].includes(action))return fail('Game over.')
  if(spinning)return fail('Wait for the wheels to stop.')
  if(editing){
  const row=rows.find(x=>x.id===entryId)
@@ -245,7 +251,59 @@ export default {async fetch(req,{DB}){
  if(!game.rules.tasks.length)game.queue=[]
  }else return fail('Choose a wheel entry.')
  }
+ if(departing){
+ const leaving=action==='leaveGroup'
+ const who=leaving?user:player
+ const current=people.find(p=>p.label===who)
+ if(!current)return fail('That person is no longer a member.')
+ if(!leaving&&(who===user||current.nick===info?.host))return fail('Use Leave group to leave as host.')
+ if(leaving&&!isHost&&!trusted&&!joined()&&(!info?.proof||leaveToken!==await digest(JSON.stringify([info.proof,key,nick,seat]))))return fail('Sign in again before leaving this group.')
+ const transfer=current.nick===info?.host
+ if(transfer&&!isHost)return fail('Sign in with the host key to leave as host.')
+ let successor,proof
+ if(transfer&&names.length>1){
+ successor=people.find(p=>p.label===player&&p.label!==who)
+ if(!successor||!validKey(newKey))return fail('Choose another group member and an 8–100 character host key, different from the group code.')
+ proof=await makeProof(newKey)
+ }
+ const i=seats.findIndex(s=>s.name===who)
+ if(i>=0)seats.splice(i,1)
+ game.queue=game.queue.filter(n=>n!==who)
+ if(!game.ended){
+ if(i===0||r.player===who||r.players?.includes(who))game.round={}
+ game.participants=game.participants?.filter(n=>n!==who)||[]
+ game.scores=game.scores.filter(s=>s.name!==who)
+ removeTeamMember(who)
+ if(seats.length<2||teams()&&!teamReady()){game.started=false;game.round={}}
+ }
+ names.splice(names.indexOf(who),1)
+ departureWrites=[q('DELETE FROM members WHERE changes()=1 AND club=? AND nick=?',key,current.nick)]
+ if(successor)departureWrites.push(q('UPDATE trips SET host=?,proof=? WHERE changes()=1 AND club=?',successor.nick,proof,key))
+ departureWrites.push(q('DELETE FROM devices WHERE changes()=1 AND club=? AND (nick=? OR nick=? COLLATE NOCASE)',key,who,current.nick))
+ }
+ if(['setTeams','chooseTeam','randomTeams'].includes(action)){
+ if(locked()||game.rules.gameMode!=='everyone')return fail('Set up teams before starting Everyone mode.')
+ if(action==='setTeams'){
+ if(teamCount!==0&&(!Number.isInteger(teamCount)||teamCount<2||teamCount>Math.max(2,names.length)))return fail('Choose between two teams and the number of group members.')
+ game.teams=Array.from({length:teamCount},(_,i)=>game.teams?.[i]||[])
+ }else if(!teams())return fail('Enable teams first.')
+ else if(action==='chooseTeam'){
+ if(!joined()||!Number.isInteger(team)||team<0||team>=game.teams.length)return fail('Join the lobby and choose a team.')
+ removeTeamMember(user)
+ game.teams[team].push(user)
+ }else{
+ const shuffled=roster()
+ if(shuffled.length<game.teams.length)return fail('Join with at least one player per team.')
+ for(let i=shuffled.length-1;i>0;i--){
+ const j=Math.floor(Math.random()*(i+1))
+ ;[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]]
+ }
+ game.teams=game.teams.map(()=>[])
+ shuffled.forEach((name,i)=>game.teams[i%game.teams.length].push(name))
+ }
+ }
  if(action==='sit'){
+ if(teams()&&locked()&&!game.teams.some(t=>t.includes(user)))return fail('Teams are locked until the next game.')
  if(!seatKey)return fail('Reload the page and join again.')
  if(seats.some(s=>s.name===user))return fail('This name is already in the lobby. The host can remove a disconnected player.')
  seats.push({name:user,key:seatKey})
@@ -258,17 +316,19 @@ export default {async fetch(req,{DB}){
  if(index<0)return fail('That player has left.')
  if(game.started&&(r.item||r.player)&&(who===r.player||r.players?.includes(who)||index===0))return fail('Record or cancel the current draw first.')
  seats.splice(index,1)
- if(game.started&&seats.length<2)game.started=false
+ if(!locked())removeTeamMember(who)
+ if(game.started&&(seats.length<2||teams()&&!teamReady()))game.started=false
  }
  if(action==='start'){
  if(game.started)return fail('The game is already live.')
  if(seats.length<2)return fail('At least two players must join the lobby.')
+ if(teams()&&(!teamReady()||!locked()&&game.teams.some(t=>!t.length)))return fail('Everyone must pick a team and each team needs a player.')
  if(!rows.some(eligible))return fail('Add a challenge for this mode before starting.')
  game.started=true
  game.turn=game.turn||1
  game.participants=[...new Set([...(game.participants||[]),...game.scores.map(s=>s.name),...roster()])]
  }
- if(['draw','answer','pass','end'].includes(action)&&!game.started)return fail('The host needs to start the game first.')
+ if(['draw','answer','pass','end'].includes(action)&&!game.started&&!(action==='end'&&game.participants?.length))return fail('The host needs to start the game first.')
  if(action==='pass'){
  if(r.item||r.player)return fail('Finish or cancel the draw before passing.')
  advance()
@@ -289,6 +349,7 @@ export default {async fetch(req,{DB}){
  if(action==='setMode'){
  if(game.started||game.participants?.length)return fail('Choose the mode before starting the game.')
  if(!['everyone','individual'].includes(mode))return fail('Choose a game mode.')
+ if(mode==='individual')game.teams=[]
  game.rules.gameMode=mode
  }
  if(action==='settings'){
@@ -308,12 +369,14 @@ export default {async fetch(req,{DB}){
  if(auto&&names.some(n=>score(n)>=target))return fail('Choose a target above the leading score or end the game manually.')
  const unique=[...new Set(tasks.map(t=>clean(t,120)))]
  game.posts=unique.map(text=>game.posts.find(p=>p.text===text)||{text,author:user,shared:false,time:Date.now()})
+ if(gameMode==='individual')game.teams=[]
  game.rules={gameMode,samePunishment:count>=2&&samePunishment,noRepeats,target,auto,when,count,loss,weights:values,tasks:unique}
  }
  if(action==='draw'){
  if(game.rules.gameMode==='everyone'){
  if(mode!==1)return fail('Spin the challenge wheel only.')
- r.players=roster()
+ r.players=teams()?game.teams.flat():roster()
+ if(teams())r.teams=game.teams.map((members,i)=>({number:i+1,members:[...members]})).filter(t=>t.members.length)
  }
  if(![0,1,2].includes(mode)||r.player&&r.item||mode===2&&(r.player||r.item)||mode===0&&r.player||mode===1&&r.item)return fail('Finish the current draw first.')
  const used=new Set(game.drawn)
@@ -329,7 +392,11 @@ export default {async fetch(req,{DB}){
  if(action==='cancel')game.round={}
  if(action==='answer'){
  const players=r.players||(r.player?[r.player]:[])
- const results=r.players?completed:[completed]
+ let results=r.players?completed:[completed]
+ if(r.teams){
+ if(!Array.isArray(completed)||completed.length!==r.teams.length||!completed.every(v=>typeof v==='boolean'))return fail('Record one result per team.')
+ results=players.map(n=>completed[r.teams.findIndex(t=>t.members.includes(n))])
+ }
  if(!r.item||!players.length||!Array.isArray(results)||results.length!==players.length||!results.every(v=>typeof v==='boolean'))return fail('Record a result for each player.')
  const task=rows.find(x=>x.id===r.item).mission
  let reached=false
@@ -339,10 +406,11 @@ export default {async fetch(req,{DB}){
  const passed=results[i]
  const delta=passed?(game.rules.weights[r.item]||1):-Math.min(s.points,game.rules.loss)
  s.points+=delta
- event(name+' · '+(passed?'Completed +':'Failed ')+delta+' · '+task)
- if(!passed&&game.rules.tasks.length&&['fail','both'].includes(game.rules.when))game.queue.push(name)
+ if(!r.teams)event(name+' · '+(passed?'Completed +':'Failed ')+delta+' · '+task)
+ if(!passed&&roster().includes(name)&&game.rules.tasks.length&&['fail','both'].includes(game.rules.when))game.queue.push(name)
  if(passed&&game.rules.auto&&s.points>=game.rules.target)reached=true
  })
+ if(r.teams)r.teams.forEach((t,i)=>event('Team '+t.number+' · '+(completed[i]?'Completed':'Failed')+' · '+task))
  advance()
  if(reached)finish('target')
  }
@@ -351,8 +419,8 @@ export default {async fetch(req,{DB}){
  game.rules.gameMode='everyone'
  seats.length=0
  const board=game.final||participants().map(name=>({name,points:score(name)})).sort((a,b)=>b.points-a.points)
- snapshot=JSON.stringify({number:game.number||1,ended:game.ended===true,finishReason:game.finishReason,finishedAt:game.finishedAt,board,target:game.rules.target,history:game.history,player:r.player,mission:rows.find(m=>m.id===r.item)?.mission,queue:game.queue})
- Object.assign(game,{usedTasks:[],flip:null,drawn:[],started:false,seats,participants:[],spin:null,turn:1,number:(game.number||1)+1,scores:[],history:[],ended:false,finishReason:null,finishedAt:null,final:null,round:{},queue:[],last:null})
+ snapshot=JSON.stringify({teams:game.teams,number:game.number||1,ended:game.ended===true,finishReason:game.finishReason,finishedAt:game.finishedAt,board,target:game.rules.target,history:game.history,player:r.player,mission:rows.find(m=>m.id===r.item)?.mission,queue:game.queue})
+ Object.assign(game,{teams:[],usedTasks:[],flip:null,drawn:[],started:false,seats,participants:[],spin:null,turn:1,number:(game.number||1)+1,scores:[],history:[],ended:false,finishReason:null,finishedAt:null,final:null,round:{},queue:[],last:null})
  }
  if(['punish','skip'].includes(action)){
  if(!game.queue.length)return fail('No punishment due.')
@@ -373,9 +441,10 @@ export default {async fetch(req,{DB}){
  const state=JSON.stringify(game)
  const write=saved?q('UPDATE games SET state=?,revision=revision+1 WHERE club=? AND revision=?',state,key,revision):q('INSERT OR IGNORE INTO games(club,revision,state) VALUES(?,1,?)',key,state)
  // Only archive if the preceding revision-checked write succeeded in this transaction.
- const result=deleteMission?(await DB.batch([write,deleteMission]))[0]:snapshot?(await DB.batch([write,q('INSERT INTO archives(id,club,saved_at,snapshot) SELECT ?,?,?,? WHERE changes()=1',crypto.randomUUID(),key,Date.now(),snapshot)]))[0]:await write.run()
+ const result=departureWrites?(await DB.batch([write,...departureWrites]))[0]:deleteMission?(await DB.batch([write,deleteMission]))[0]:snapshot?(await DB.batch([write,q('INSERT INTO archives(id,club,saved_at,snapshot) SELECT ?,?,?,? WHERE changes()=1',crypto.randomUUID(),key,Date.now(),snapshot)]))[0]:await write.run()
  if(!result.meta.changes)return fail('The game changed. Refresh and try again.')
  revision++
+ if(action==='leaveGroup'){cookie('',0);return reply({left:true})}
  }
  if(action==='create'||action==='join'){
  const writes=[q('DELETE FROM devices WHERE expires<=? OR id=?',Date.now(),id||'')]
@@ -385,7 +454,7 @@ export default {async fetch(req,{DB}){
  const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},await inviteKey(secret),new TextEncoder().encode(code))
  const invite=btoa(String.fromCharCode(...iv,...new Uint8Array(encrypted)))
  const age=365*86400
- writes.push(q('INSERT INTO devices(id,club,nick,admin,expires,invite) VALUES(?,?,?,?,?,?)',await digest(secret),key,label,Number(isHost),Date.now()+age*1000,invite))
+ writes.push(q('INSERT INTO devices(id,club,nick,admin,expires,invite) VALUES(?,?,?,?,?,?)',await digest(secret),key,user,Number(isHost),Date.now()+age*1000,invite))
  cookie(secret,age)
  }else if(id)cookie('',0)
  if(remember===true||id)await DB.batch(writes)
@@ -393,5 +462,5 @@ export default {async fetch(req,{DB}){
  const archives=(await q('SELECT id,saved_at,snapshot FROM archives WHERE club=? ORDER BY saved_at DESC,rowid DESC',key).all()).results.map(a=>({id:a.id,date:a.saved_at,...JSON.parse(a.snapshot)}))
  const lobby={players:roster(),joined:joined(),myTurn:hasTurn(),started:!!game.started,turn:game.turn||1}
  delete game.seats
- return reply({serverTime:Date.now(),lobby,totals:leaderboards(names,game,archives,Date.now()),archives,signedIn:true,inviteCode:restoring?code:undefined,game,revision,rows,names,isHost,trip:info?{destination:info.destination,timing:info.timing,scene:info.scene}:{},title:club.title,user})
+ return reply({hostName:people.find(p=>p.nick===info?.host)?.label,leaveToken:info?.proof&&['join','create'].includes(action)?await digest(JSON.stringify([info.proof,key,nick,seat])):undefined,serverTime:Date.now(),lobby,totals:leaderboards(names,game,archives,Date.now()),archives,signedIn:true,inviteCode:restoring?code:undefined,game,revision,rows,names,isHost,trip:info?{destination:info.destination,timing:info.timing,scene:info.scene}:{},title:club.title,user})
 }}

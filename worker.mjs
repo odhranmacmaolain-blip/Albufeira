@@ -39,6 +39,16 @@ const clean=(v,n)=>typeof v==='string'&&v.trim().length<=n?v.trim().normalize('N
 export default {async fetch(req,{DB}){
  const path=new URL(req.url).pathname
  const headers={'Cache-Control':'no-store'}
+ if(path==='/favicon.svg')return new Response(`<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 96 96">
+ <circle cx="48" cy="50" r="46" fill="#112f48"/>
+ <g stroke="#112f48" stroke-width="3" stroke-linejoin="round">
+ <circle cx="48" cy="50" r="40" fill="#ffcc43"/>
+ <path fill="#38c9bc" d="M48 50 13.36 30A40 40 0 0 1 48 10ZM48 50 82.64 70A40 40 0 0 1 48 90Z"/>
+ <path fill="#ff7554" d="M48 50 48 10A40 40 0 0 1 82.64 30ZM48 50 48 90A40 40 0 0 1 13.36 70Z"/>
+ <circle cx="48" cy="50" r="12" fill="#fff8e6" stroke-width="5"/>
+ <path d="M35 3H61L48 26Z" fill="#fff8e6" stroke-width="5"/>
+ </g></svg>`,{headers:{'Content-Type':'image/svg+xml','Cache-Control':'public, max-age=86400'}})
+ if(path==='/robots.txt')return new Response('User-agent: *\nAllow: /\nDisallow: /api/\n',{headers:{'Content-Type':'text/plain'}})
  if(path==='/'||path==='/index.html')return new Response(HTML,{headers:{...headers,'Content-Type':'text/html;charset=utf-8'}})
  const reply=(v,status=200)=>Response.json(v,{status,headers})
  const fail=error=>reply({error},400)

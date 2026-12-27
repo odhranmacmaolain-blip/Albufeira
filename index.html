@@ -366,13 +366,22 @@ header svg{width:165%;left:-32.5%}
 .holidayChoices button{font-size:14px;padding:8px;margin:3px}
 @media(min-width:660px){#outingTabs{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:659px){#outingGrid{grid-template-columns:minmax(0,1fr);gap:10px}#outingWheel{max-width:235px}#outingTabs{margin-bottom:6px}}
+#intro{padding-block:30px}
+.introWheel{display:block;width:60%;max-width:275px;align-self:center;margin-top:18px}
+@media(max-width:760px){
+#intro{padding:18px 16px}
+#intro h1{font-size:clamp(18px,5.75vw,30px)}
+.introWheel{position:absolute;top:11px;right:4px;width:26%;margin:0;max-width:105px}
+#intro p{max-width:none}
+}
+@media(max-width:370px){.brand,.dark .brand{gap:3px;font-size:19px}nav{gap:5px}#navBtn{padding-inline:9px}}
 </style>
 </head>
 <body>
 <aside id=lobbyAlert hidden aria-label="Lobby notification">
 <div><span role=status id=lobbyMessage></span><button id=joinAlert>Join lobby</button><button id=dismissAlert aria-label="Dismiss lobby notification">×</button></div>
 </aside>
-<nav><a class=brand href="#"><span class=wordmark>Stitch <b>Up</b></span></a><button id=themeBtn aria-label="Toggle dark mode">☾</button><button id=navBtn onclick="location.hash=community.hidden?'community':''">Community</button></nav>
+<nav><a class=brand href="#"><img width="35" height="35" alt="" src="/favicon.svg"><span class=wordmark>Stitch <b>Up</b></span></a><button id=themeBtn aria-label="Toggle dark mode">☾</button><button id=navBtn onclick="location.hash=community.hidden?'community':''">Community</button></nav>
 <header hidden><svg preserveAspectRatio="xMidYMax slice" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
 <circle cx="938" cy="121" r="63" fill="#ffcc47"/><path fill="#2393ce" d="M0 148H1200V200H0Z"/><path fill="#ffda91" d="M0 163Q220 152 485 193L820 200H0Z"/>
 <g fill="#fff9dc" stroke="#fff9dc" stroke-width="3"><path d="M0 134H80V105H129V119H162V92H190V123H238V141H288V157H0Z"/><path d="M156 93L176 74L196 93M72 105L105 89L136 105" fill="#f35c31" stroke="none"/><path d="M340 161h67m39 12h82m140-13h104m44 19h93m-20-24h93m-71 9h48m-400 22h90"/></g>
@@ -380,7 +389,11 @@ header svg{width:165%;left:-32.5%}
 <g id="palm" fill="#132e58"><path d="M45 200Q83 134 76 57Q94 128 65 200M78 58Q22 28 -12 90Q31 63 78 58Q27 59 32 118Q48 83 78 58Q114 68 123 104Q133 56 78 58Q119 37 157 58Q125 17 78 58Q104 19 125 15Q91 9 78 58Q62 5 17 19Q58 29 78 58"/></g><use href="#palm" transform="translate(1190 3) scale(-.84 .86)"/>
 <path d="M240 44q13-3 19 7q6-12 21-12m-5 30q9-2 14 5q6-9 14-9M980 41q9-2 16 6q6-12 20-11" fill="none" stroke="#132e58" stroke-width="3"/></svg>
 <small id=strap>STITCH UP</small><h1 id=heroTitle>Stitch Up</h1></header>
-<main><div id=lobby><div id=intro><div class=kicker>Live group challenges</div><h1>Spin the wheel.<br><i>Take on your mates.</i></h1><p>Make up challenges and forfeits with your friends, watch the same spin on every phone and compete for the top spot. Play solo or in teams.</p></div><div id=access>
+<main><div id=lobby><div id=intro><div class=kicker>Live group challenges</div><h1>Spin the wheel.<br><i>Take on your mates.</i></h1><p>Make up challenges and forfeits with your friends, watch the same spin on every phone and compete for the top spot. Play solo or in teams.</p><svg class="introWheel" viewBox="-130 -112 260 224" aria-hidden="true" fill="none" stroke="#102741" stroke-width="4" stroke-linejoin="round">
+<g stroke-linecap="round"><path stroke="#64e3c4" d="M-104 -30l-16 -7m21 -7 -8 -9M101 37l16 7"/><path stroke="#ffce46" d="M-93 54l-14 10m211 -88 14 -6M99 -39l6 -7"/></g>
+<circle cy="8" r="95" fill="#37c7b1"/><circle cy="2" r="95" fill="#fff7df"/>
+<g transform="translate(0 2) rotate(12)"><g transform="rotate(0)"><path fill="#ffce46" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><g transform="rotate(45)"><path fill="#ff765a" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><g transform="rotate(90)"><path fill="#60dfbf" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><g transform="rotate(135)"><path fill="#fff4d7" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><g transform="rotate(180)"><path fill="#ffce46" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><g transform="rotate(225)"><path fill="#ff765a" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><g transform="rotate(270)"><path fill="#60dfbf" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><g transform="rotate(315)"><path fill="#fff4d7" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><circle r="24" fill="#102741"/><path fill="#ffce46" stroke="none" d="M2 -17 -12 3H-2L-4 17 12 -4H2Z"/></g>
+<path fill="#ff765a" d="M-17 -98Q0 -112 17 -98L0 -66Z"/><circle cy="-94" r="4" stroke="none" fill="#fff7df"/></svg></div><div id=access>
 <div class=tabs><button id=joining onclick="mode(false)">Join group</button><button id=creating onclick="mode(true)">Create group</button></div>
 <form id=login autocomplete=off>
 <label id=titleBox hidden>Group name<input id=clubTitle maxlength=50 placeholder="e.g. Friday Night Crew"></label>

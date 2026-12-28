@@ -644,3 +644,23 @@ const logo=await worker.fetch(new Request(markup['@graph'][1].logo),{DB})
 assert.equal(logo.headers.get('Content-Type'),'image/svg+xml')
 assert.match(await logo.text(),/width="192" height="192"/)
 console.log('Public homepage metadata, Google verification and logo passed')
+const publicGet=path=>worker.fetch(new Request('https://lads-holiday-wheel.live'+path),{DB})
+assert.match(await (await publicGet('/robots.txt')).text(),/Sitemap: https:\/\/lads-holiday-wheel.live\/sitemap.xml/)
+const xml=await (await publicGet('/sitemap.xml')).text()
+assert.equal(xml.match(/<loc>/g).length,4)
+for(const route of ['/6th-year-holidays','/challenge-wheel','/holiday-activity-picker']){
+ const url='https://lads-holiday-wheel.live'+route
+ assert.ok(xml.includes('<loc>'+url+'</loc>'))
+ assert.ok(homepage.includes('href="'+route+'"'))
+ const page=await (await publicGet(route)).text()
+ assert.ok(page.includes('rel="canonical" href="'+url+'"'))
+ assert.ok(page.includes('href="/#setup-'))
+ if(route.endsWith('picker')){
+ const script=page.split('<script>')[1].split('</script>')[0]
+ const controls={}
+ new Function('document','Option',script)({getElementById:id=>controls[id]??={value:id==='city'?'Albufeira':'0',add(){}}},function(){})
+ controls.pick.onclick()
+ assert.ok(controls.result.textContent)
+ }
+}
+console.log('Public guides, links, sitemap and destination preview passed')

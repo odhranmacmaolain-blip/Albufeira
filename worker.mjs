@@ -264,27 +264,37 @@ export default {async fetch(req,{DB,BUCKET}){
  if(action==='today'||action==='complete'){
  if(typeof seat!=='string'||seat.length<16)return fail('Reopen the group to access missions.')
  const tag=await deviceTag()
+ const match=JSON.parse((await q('SELECT state FROM games WHERE club=?',key).first())?.state||'{}')
+ const inGame=!match.ended&&(match.started||match.participants?.length)
+ const seatHash=await digest(trusted&&id?'seat:'+id:'temporary:'+seat)
+ const playing=!!inGame&&match.seats.some(s=>s.name===user&&s.key===seatHash)
+ const number=playing?(match.number||1):null
+ const gameKey=number?'game:'+String(number).padStart(12,'0'):''
+
  if(action==='complete'){
- if(!['daily','secret'].includes(kind)||options?.day!==day)return fail('Refresh for today’s mission.')
- const assigned=await q('SELECT * FROM assignments WHERE club=? AND day=? AND owner=?',key,day,kind==='daily'?'':user).first()
- if(!assigned||kind==='secret'&&assigned.device!==tag)return fail('Open your mission on the original device.')
- await q('INSERT OR IGNORE INTO completions VALUES(?,?,?,?)',key,day,user,kind).run()
+ const secret=kind==='secret'
+ if(secret?(!playing||options?.number!==number):(kind!=='daily'||options?.day!==day))return fail('This mission has changed. Reopen missions.')
+ const period=secret?gameKey:day
+ const assigned=await q('SELECT device FROM assignments WHERE club=? AND day=? AND owner=?',key,period,secret?user:'').first()
+ if(!assigned||secret&&assigned.device!==tag)return fail('Open your mission on the original device.')
+ await q('INSERT OR IGNORE INTO completions VALUES(?,?,?,?)',key,period,user,kind).run()
  }
- const assigned=async owner=>q('SELECT mission,device FROM assignments WHERE club=? AND day=? AND owner=?',key,day,owner).first()
- async function getTask(owner,avoid){
- let task=await assigned(owner)
- if(!task){
- const chosen=await q("SELECT mission FROM missions WHERE club=? AND mission<>? ORDER BY mission IN (SELECT mission FROM assignments WHERE club=? AND day=?),mission IN (SELECT mission FROM assignments WHERE club=? AND owner=? AND day<? ORDER BY day DESC LIMIT 1),(author=?),random() LIMIT 1",key,avoid,key,day,key,owner,day,owner).first()
+ async function getTask(owner,period,avoid){
+ const assigned=()=>q('SELECT mission,device FROM assignments WHERE club=? AND day=? AND owner=?',key,period,owner).first()
+ const task=await assigned()
+ if(task)return task
+ const chosen=await q(`SELECT mission FROM missions WHERE club=? AND mission<>?
+ ORDER BY mission IN (SELECT mission FROM assignments WHERE club=? AND owner=? AND day<? ORDER BY day DESC LIMIT 1),
+ mission IN (SELECT mission FROM assignments WHERE club=? AND day=?),
+ (author=?),random() LIMIT 1`,key,avoid,key,owner,period,key,owner?period:gameKey,owner).first()
  if(!chosen)return null
- await q('INSERT OR IGNORE INTO assignments VALUES(?,?,?,?,?)',key,day,owner,owner?tag:'',chosen.mission).run()
- task=await assigned(owner)
+ await q('INSERT OR IGNORE INTO assignments VALUES(?,?,?,?,?)',key,period,owner,owner?tag:'',chosen.mission).run()
+ return assigned()
  }
- return task
- }
- const daily=await getTask('','')
- const secret=await getTask(user,daily?.mission||'')
- const done=(await q('SELECT owner,kind FROM completions WHERE club=? AND day=? AND (kind=? OR owner=?)',key,day,'daily',user).all()).results
- return reply({day,daily:daily?.mission,secret:secret?.device===tag?secret.mission:null,other:!!secret&&secret.device!==tag,done})
+ const daily=await getTask('',day,'')
+ const secret=playing?await getTask(user,gameKey,daily?.mission||''):null
+ const done=(await q("SELECT owner,kind FROM completions WHERE club=? AND ((day=? AND kind='daily') OR (day=? AND kind='secret' AND owner=?))",key,day,gameKey,user).all()).results
+ return reply({day,number,daily:daily?.mission,secret:secret?.device===tag?secret.mission:null,other:!!secret&&secret.device!==tag,done})
  }
  if(action==='publishPack'){
  const ids=options?.ids

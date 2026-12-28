@@ -658,7 +658,20 @@ console.log('Public homepage metadata, Google verification and logo passed')
 const publicGet=path=>worker.fetch(new Request('https://lads-holiday-wheel.live'+path),{DB})
 assert.match(await (await publicGet('/robots.txt')).text(),/Sitemap: https:\/\/lads-holiday-wheel.live\/sitemap.xml/)
 const xml=await (await publicGet('/sitemap.xml')).text()
-assert.equal(xml.match(/<loc>/g).length,4)
+assert.equal(xml.match(/<loc>/g).length,34)
+const directory=await (await publicGet('/holiday-activity-picker')).text()
+for(const [,link] of [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].slice(4)){
+ const route=new URL(link).pathname
+ assert.ok(directory.includes('href="'+route+'"'))
+ const page=await (await publicGet(route)).text()
+ assert.ok(page.includes('rel="canonical" href="'+link+'"'))
+ assert.equal(page.match(/<li>/g).length,24)
+ assert.ok(page.includes('/#setup-trip?'))
+ const controls={}
+ new Function('document','Option',page.split('<script>')[1].split('</script>')[0])({getElementById:id=>controls[id]??={value:'0',add(){}}},function(){})
+ controls.pick.onclick()
+ assert.ok(controls.result.textContent)
+}
 for(const route of ['/6th-year-holidays','/challenge-wheel','/holiday-activity-picker']){
  const url='https://lads-holiday-wheel.live'+route
  assert.ok(xml.includes('<loc>'+url+'</loc>'))

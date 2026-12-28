@@ -123,7 +123,7 @@ body.dark{color-scheme:dark;--paper:#101a2b;--ink:#f3f5ff;background:#101a2b}
 .drawCredit{margin-top:9px;font:normal 14px/1.4 Arial,sans-serif;opacity:.82}
 #tieBreak{text-align:center;perspective:750px;padding:18px 0;scroll-margin:20px}
 #tieCoin{position:relative;width:160px;height:160px;margin:22px auto;transform-style:preserve-3d}
-#tieCoin span{position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;border-radius:50%;border:6px double #492d16;background:linear-gradient(140deg,#fff3a7,#ffb51d);color:#281c13;font-weight:900;padding:17px;overflow-wrap:anywhere;line-height:1.12;box-shadow:inset 0 0 0 5px #fff5}
+#tieCoin span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;height:100%;white-space:nowrap;word-break:normal;backface-visibility:hidden;border-radius:50%;border:6px double #492d16;background:linear-gradient(140deg,#fff3a7,#ffb51d);color:#281c13;font-weight:900;padding:0;overflow-wrap:normal;line-height:1.12;box-shadow:inset 0 0 0 5px #fff5}
 #tieCoin span+span{transform:rotateX(180deg);background:linear-gradient(140deg,#c3fff4,#35d2c5)}
 #playArea.soloWheel{padding-bottom:24px}
 #playArea.soloWheel article{width:min(94%,365px)}
@@ -463,6 +463,13 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 .rank1{border-color:#9eaaba}.rank0{border-color:#efb82c;box-shadow:0 0 22px #efb82c42;font-size:1.35em}
 @keyframes scoreUp{from{opacity:0;transform:translateY(16px) scale(.95)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.scoreRise{animation-name:scoreFade}@keyframes scoreFade{from{opacity:0}to{opacity:1}}}
+#missionBar,#readIntro{background:var(--wash);padding:12px;border-radius:16px;margin:12px 0}
+#missionBar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#missionBar[hidden]{display:none}
+#recapGallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#recapGallery img{width:100%;height:110px;object-fit:cover;border-radius:10px}
+#recapGallery button{font-size:13px;width:100%;padding:8px}
+#recapGallery [aria-pressed=true]{outline:3px solid var(--sea)}
 </style>
 </head>
 <body>
@@ -491,7 +498,7 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <label style="display:flex;align-items:center;gap:10px;font-size:15px"><input id=remember type=checkbox checked style="width:19px;height:19px;margin:0;accent-color:var(--ink)">Keep me signed in on this device</label><button id=enter class=accent>Join group →</button><p role=alert id=loginError></p></form></div>
 <div id=tripGuide><h2>Heading away after the Leaving Cert?</h2>
 <p><a href="/6th-year-holidays">Plan your 6th year holiday games</a> in the group chat. Send your mates the code and add challenges and forfeits before you fly. Keep the leaderboard going all week and settle who gets bragging rights on the flight home.</p>
-<p>Can’t agree on a plan for the day? Try the <a href="/holiday-activity-picker">holiday activity picker</a> without signing in. Choose Albufeira, Zante or one of eight other destinations when you create your group. Open Wheels to pick a beach, an activity, a sight or a local dish. Everyone sees the same pick.</p>
+<p>Can’t agree on a plan for the day? Try the <a href="/holiday-activity-picker">holiday activity picker</a> without signing in. Choose Albufeira, Zante or one of eighteen other destinations when you create your group. Open Wheels to pick a beach, an activity, a sight or a local dish. Everyone sees the same pick.</p>
 <h2>How to play Stitch Up</h2>
 <p>Create a group, drop the code in the chat and let everyone add challenges. The host opens the lobby, then you take turns spinning on your phones. No app to download.</p>
 <div class=guideColumns>
@@ -503,7 +510,7 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 </div></div>
 <div id=community hidden><h2>Community</h2><p>Discover ideas shared by other groups.</p>
 <details id=packShelf><summary>Challenge packs</summary><p>Preview a collection and add it to your wheel. Duplicate challenges are skipped.</p><button id=buildPack hidden onclick="openPackBuilder()">Create a pack</button><div id=packList></div></details><div class=tabs><button id=chTab onclick="selectFeed('challenge')">Challenges</button><button id=puTab onclick="selectFeed('punishment')">Punishments</button></div><select aria-label="Filter by game mode" id=feedType><option value=all>All game modes</option><option value=everyone>Everyone</option><option value=individual>Individual</option><option value=both>Both modes</option></select><details id=communityFilters><summary>Additional Filters</summary></details><label>Sort by<select id=feedSort><option value=trending>Trending this week</option><option value=new>Newest</option><option value=score>Highest rated</option></select></label><p id=feedHint></p><input type=search placeholder="Search challenges" aria-label="Search challenges" id=searchBox><div id=ideas></div></div>
-<div id=room hidden><div id=countdown hidden></div><div class="line groupTop"><div><h2 id=groupName></h2><span id=identity></span></div><button id=quickInvite>Invite friends</button></div><div id=routes role=navigation aria-label="Group pages"><a href="#play"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4L20 12 6 20Z"/></svg>Play</a><a href="#wheels"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/></svg>Wheels</a><a href="#scores"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v5a6 6 0 0 1-12 0ZM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 14v6M7 21h10"/></svg>Scores</a><a href="#group"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-2a6 5 0 0 1 12 0v2M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4q6 3 0 7M19 15q3 1 3 6"/></svg>Group</a></div><p id=notice role=status></p><p id=gameError role=alert></p><div id=playPage data-view=play><div id=dailyStrip><div><b>Today’s challenge</b><span id=dailySummary>Loading…</span></div><div class=featureActions><button onclick="openToday()">Daily &amp; secret</button><button onclick="openProof()">Group proof</button></div></div><div class="line tools"><button class=accent onclick="add()">＋ Add challenge</button><button id=rulesBtn onclick="openRules()">Game settings</button></div>
+<div id=room hidden><div id=countdown hidden></div><div class="line groupTop"><div><h2 id=groupName></h2><span id=identity></span></div><button id=quickInvite>Invite friends</button></div><div id=routes role=navigation aria-label="Group pages"><a href="#play"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4L20 12 6 20Z"/></svg>Play</a><a href="#wheels"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/></svg>Wheels</a><a href="#scores"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v5a6 6 0 0 1-12 0ZM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 14v6M7 21h10"/></svg>Scores</a><a href="#group"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-2a6 5 0 0 1 12 0v2M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4q6 3 0 7M19 15q3 1 3 6"/></svg>Group</a></div><div id=missionBar hidden><button class=accent onclick="openToday()">Secret missions</button><b id=readingTime></b></div><p id=notice role=status></p><p id=gameError role=alert></p><div id=playPage data-view=play><div id=dailyStrip><div><b>Today’s challenge</b><span id=dailySummary>Loading…</span></div><div class=featureActions><button onclick="openToday()">Daily challenge</button><button onclick="openProof()">Group proof</button></div></div><div class="line tools"><button class=accent onclick="add()">＋ Add challenge</button><button id=rulesBtn onclick="openRules()">Game settings</button></div>
 <div id=hostActions hidden><button id=endBtn onclick="endGame()">End game</button><button id=cancelGameBtn onclick="cancelGame()">Cancel game</button></div>
 <div id=finishedCallout hidden><b id=finishedNames></b> <a href="#scores">See final scores →</a></div><div id=liveHeading hidden><b id=liveTurn></b><a href="#scores">Scores →</a></div><div id="gameLobby" hidden>
 <div class="line"><h2 id=lobbyTitle>Game lobby</h2><b id="phase"></b></div>
@@ -619,7 +626,7 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <p>We store the group name, optional location and dates, banner choice, display names, challenges, punishments, rules, scores and game history. A friend may add your display name before you join. Use a nickname if you prefer.</p>
 <p>Anyone with the group code can join, see group details and submit ideas. Display names are self-selected and don’t verify identity. The host key controls access to settings and game management. Keep both codes private.</p>
 <p>Daily assignments and completions are saved with your group. Secret missions are drawn from a separate pool of 100 tasks. The assignment is only returned to the first device that requests it for that player in each game. Secret proof and task text are shown to players and the host during final voting only. Secret uploads are removed when the next game opens.</p>
-<p>Group reactions are linked to your display name and shared as counts. Round uploads show the submitter’s name and file type immediately. Players and the host can view the file only during the round vote. Other group proof uploads and verdicts are stored online until deleted. Anyone with your group code can join and view them. The uploader or host can remove a file and its votes. People can save copies. Only upload with permission and avoid identifying details. Recap images are made on your device and shared only if you choose.</p>
+<p>Group reactions are linked to your display name and shared as counts. Round uploads show the submitter’s name and file type immediately. Players and the host can view the file during the round vote. Photos you choose for the holiday recap are also visible to your group after the game until deleted. Other group proof uploads and verdicts are stored online until deleted. Anyone with your group code can join and view them. The uploader or host can remove a file and its votes. People can save copies. Only upload with permission and avoid identifying details. Recap images are made on your device and shared only if you choose.</p>
 <h2>What becomes public</h2><p>Published packs include a copy of the selected challenge texts and filters and remain public until the creator or host removes the pack. Community votes are saved against a group and name identifier. Only totals are shown publicly.</p>
 <p><b>“Add to community page” is ticked by default.</b> Untick it before submitting to keep a challenge or punishment in your group. Shared text is visible to anyone. The public feed omits author and group names, but anything you type into the text itself will be visible.</p>
 <p>Other groups can copy a public suggestion. Removing the original doesn’t remove copies already added to other groups.</p>
@@ -636,17 +643,17 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <p>You can raise a privacy concern with Ireland’s <a href="https://www.dataprotection.ie/" rel="noreferrer">Data Protection Commission</a> or your local data protection authority.</p>
 </div></div>
 </main>
-<dialog id=todayBox class=features><button class=close aria-label=Close onclick="todayBox.close()">×</button><h2>Daily &amp; secret missions</h2><p>The daily challenge changes at midnight in Ireland. Daily challenges are unscored. Secret missions last one game and earn points for you or your team.</p><div id=todayBody></div></dialog>
+<dialog id=todayBox class=features><button class=close aria-label=Close onclick="todayBox.close()">×</button><h2>Secret missions</h2><section id=readIntro hidden><strong>Read your missions privately</strong><p id=readClock></p><button class=accent id=readReady>I'm ready</button></section><p>The daily challenge changes at midnight in Ireland. Daily challenges are unscored. Secret missions last one game and earn points for you or your team.</p><div id=todayBody></div></dialog>
 <dialog id=finale class=features aria-label="Game finale"></dialog>
 <dialog id=proofBox class=features><button class=close aria-label=Close onclick="proofBox.close()">×</button><h2>Group proof</h2>
 <p>Vote on whether each attempt counts. The majority of votes decides the verdict. The host or spinner records the game result separately.</p>
 <details id=proofUpload><summary>Upload a photo or video</summary>
-<form id=proofForm><label>Challenge<input id=proofTask required maxlength=200></label><label>Photo or clip · up to 12 MB<input id=proofFile required type=file accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"></label>
+<form id=proofForm><label id=photoConsent hidden><input type=checkbox id=keepPhoto> Include this photo in the group’s holiday recap after the game. Everyone in the group can save it.</label><label>Challenge<input id=proofTask required maxlength=200></label><label>Photo or clip · up to 12 MB<input id=proofFile required type=file accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"></label>
 <p>Anyone with the group code can see this. Only upload with everyone’s permission. Avoid sensitive details and location data.</p><button class=accent id=proofSend>Share with group</button></form></details>
 <p id=proofStatus role=status></p><button onclick="listProofs().catch(e=>proofStatus.textContent=e.message)">Refresh votes</button><div id=proofList></div></dialog>
 <dialog id=packBox class=features><button class=close aria-label=Close onclick="packBox.close()">×</button><h2>Publish a challenge pack</h2><p>Choose 2–30 of your own shared challenges. The pack title, challenges, modes and filters will be public. This creates a separate copy that stays public until you or the host removes the pack.</p>
 <form id=packForm><label>Pack name<input id=packTitle required maxlength=60></label><div id=packItems></div><p role=status id=packStatus></p><button id=publishPack class=accent>Publish to Community</button></form></dialog>
-<dialog id=recapBox class=features><button class=close aria-label=Close onclick="recapBox.close()">×</button><h2>Holiday recap</h2><p id=recapNote></p>
+<dialog id=recapBox class=features><button class=close aria-label=Close onclick="recapBox.close()">×</button><h2>Holiday recap</h2><p id=recapNote></p><div id=recapStats class=featureCard></div><details id=galleryWrap><summary>Proof photos · choose up to three</summary><div id=recapGallery></div></details>
 <label>Highlight<select id=recapMoment></select></label><canvas width=1080 height=1440 id=recapImage aria-label="Group recap card"></canvas>
 <button class=accent id=recapShare>Share or save image</button><details><summary>All standings</summary><p id=recapText></p></details></dialog>
 <dialog id=invitePanel aria-labelledby=inviteHeading>
@@ -691,7 +698,7 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <p>Winners are exempt. Two players tied for the last punishment spot flip a coin. Larger ties are drawn at random. Each player who fails gets their own failure penalty.</p>
 <h2>Challenge points</h2><p>New challenges start at 1 point. Changes apply to unscored draws.</p><div id=weightsBox></div><p id=ruleError role=alert></p><button class=accent>Save settings</button>
 </form></dialog>
-<dialog id=win><button class=close aria-label=Close onclick="win.close()">×</button><small id=drawLabel>YOUR DRAW</small><p id=result></p><div class="reactionBar spinReactions" hidden></div><button id=winProof hidden onclick="openProof(rows.find(r=>r.id===game.round.item)?.mission,false,game.round.proofKey)">Submit round proof</button><form id=groupResults hidden><h3>How did everyone do?</h3><div id=playerMarks></div><button class=accent>Save results</button></form><div id=answerBtns><p>Was the challenge completed?</p><button class=accent id=yesBtn onclick="answer(true)">Yes</button> <button id=noBtn onclick="answer(false)">Failed</button></div><button id=doneBtn onclick="win.close()">Done</button></dialog>
+<dialog id=win><button class=close aria-label=Close onclick="win.close()">×</button><small id=drawLabel>YOUR DRAW</small><p id=result></p><div class="reactionBar spinReactions" hidden></div><button id=winSecrets hidden onclick="openToday()">Secret missions</button><button id=winProof hidden onclick="openProof(rows.find(r=>r.id===game.round.item)?.mission,false,game.round.proofKey)">Submit round proof</button><form id=groupResults hidden><h3>How did everyone do?</h3><div id=playerMarks></div><button class=accent>Save results</button></form><div id=answerBtns><p>Was the challenge completed?</p><button class=accent id=yesBtn onclick="answer(true)">Yes</button> <button id=noBtn onclick="answer(false)">Failed</button></div><button id=doneBtn onclick="win.close()">Done</button></dialog>
 <script>
 function theme(dark){
  document.body.classList.toggle('dark',dark);themeBtn.textContent=dark?'☀':'☾';themeBtn.title=dark?'Light mode':'Dark mode';themeBtn.setAttribute('aria-pressed',String(dark))
@@ -848,6 +855,39 @@ function addDeleteControl(p,data,kind,mission,entryId){
  if(editBtn)buttons.append(editBtn)
  buttons.append(del);p.append(content,buttons)
 }
+let introShown,readingActive=false
+function readTimer(){
+ if(!game||!tableState)return
+ const intro=game.reading,active=game.started&&!game.jury&&game.rules.secretCount>0
+ const seconds=active&&intro?Math.max(0,Math.ceil((intro.until-Date.now()-serverOffset)/1000)):0
+ $('missionBar').hidden=!active||!tableState.joined
+ $('readIntro').hidden=!seconds
+ $('readingTime').textContent=seconds?'First spin in '+seconds+'s':''
+ if(seconds){
+ const ready=intro.ready.includes(lobbyData.user)
+ $('readClock').textContent=seconds+'s until the first spin · '+intro.ready.length+' of '+tableState.players.length+' ready. Start sooner if everyone is ready.'
+ $('readReady').hidden=ready
+ playArea.hidden=true;passBtn.hidden=true
+ readingActive=true
+ if(!ready&&tableState.joined&&introShown!==intro.until&&!document.querySelector('dialog[open]')){
+ introShown=intro.until;openToday()
+ }
+ }else if(readingActive){
+ readingActive=false
+ showLobby(lobbyData)
+ }
+}
+$('readReady').onclick=async()=>{
+ $('readReady').disabled=true
+ try{
+ for(let i=0;i<8;i++){
+ try{await change('ready',{version:revision});break}
+ catch(e){if(!e.message.includes('game changed')||i===7)throw e;await sync();if(!game.reading)break}
+ }
+ $('todayBox').close()
+ }catch(e){alert(e.message)}finally{$('readReady').disabled=false}
+}
+setInterval(()=>{if(session&&!room.hidden&&game?.reading)readTimer()},300)
 function roundNotices(){
  const r=game.round,clips=r.clips||[]
  for(const id of ['roundProof','winProof']){
@@ -916,7 +956,7 @@ function showGame(data){
  logBox.hidden=!game.history.length
  filterGroup()
  showLobby(data)
- roundNotices()
+ roundNotices();readTimer()
 }
 function punishmentText(who,task){
  const content=document.createDocumentFragment()
@@ -944,6 +984,7 @@ function description(){
  return content
 }
 function message(title,text,question=false){
+ $('winSecrets').hidden=!game.started||!game.rules.secretCount||!tableState.joined
  $('winProof').hidden=!game.round.item;groupResults.hidden=true;drawLabel.textContent=title;result.replaceChildren(text);answerBtns.hidden=!question;doneBtn.hidden=question
  if(!win.open)win.showModal()
  tickTimer()
@@ -1070,7 +1111,7 @@ function openRules(){
 ruleForm.onsubmit=e=>{
  e.preventDefault()
  const weights=Object.fromEntries([...weightsBox.querySelectorAll('input')].map(i=>[i.dataset.id,+i.value]))
- play('settings',{options:{...timerOptions(),secretCount:+$('secretCount').value,secretPoints:+$('secretPoints').value,gameMode:gameMode.value,noRepeats:noRepeats.checked,target:+targetScore.value,auto:ending.value==='auto',loss:+lossSetting.value,when:triggerSetting.value,count:+loserCount.value,samePunishment:+loserCount.value>=2&&punishmentMode.value==='same',weights}},ruleVersion)
+ play('settings',{options:{...timerOptions(),secretCount:+$('secretCount').value,secretPoints:+$('secretPoints').value,gameMode:gameMode.value,noRepeats:noRepeats.checked,target:+targetScore.value,auto:ending.value==='auto',loss:+lossSetting.value,when:triggerSetting.value,count:+loserCount.value,samePunishment:punishmentMode.value==='same',weights}},ruleVersion)
 }
 function spin(mode){
  if(mode&&!rows.length)return add()
@@ -1350,8 +1391,11 @@ function showFlip(flip,rolling=false){
  tieNames.textContent=flip.faces.join(' vs ')+' · One punishment spot'
  flip.faces.forEach((name,i)=>{
  const face=tieCoin.children[i]
- face.textContent=name
- face.style.fontSize=(name.length>16?14:name.length>8?18:24)+'px'
+ const label=makeNode('b',name)
+ label.style.cssText='display:block;flex:none;width:max-content;white-space:nowrap;font-size:24px'
+ face.replaceChildren(label)
+ const fit=()=>{if(label.offsetWidth)label.style.transform='scale('+Math.min(1,132/label.offsetWidth)+')'}
+ fit();requestAnimationFrame(fit)
  })
  tieCoin.style.transform='rotateX('+(rolling?0:flip.side*180)+'deg)'
  tieResult.replaceChildren(rolling?'Flipping…':punishmentText(flip.faces[flip.side],'Gets the punishment.'))
@@ -1531,7 +1575,17 @@ const destinations={
  'Kayaking from Hvar town|Boat trip to Pakleni Islands|Cycling in Stari Grad|Paddleboarding in Hvar|Snorkelling tour in Hvar|Walking tour of Hvar town',
  'Pokonji Dol Beach|Bonj Beach|Mekićevica Beach|Milna Beach|Dubovica Beach|Zaraće Beach',
  'Fortica Fortress|St Stephen’s Square|Franciscan Monastery Hvar|Hvar Arsenal|Hvar Public Theatre|Hvar Loggia',
- 'Hvarska gregada|Komiška pogača|Fritule|Black risotto|Pašticada|Lavender ice cream']
+ 'Hvarska gregada|Komiška pogača|Fritule|Black risotto|Pašticada|Lavender ice cream'],
+ "Lagos":["Algarve, Portugal", "lagos|praia da luz", "Ponta da Piedade kayak tour|Marina dolphin cruise|Luz coastal walk|Surf lesson at Porto de Mós|Lagos market food hunt|Sunset photos at the lighthouse", "Meia Praia|Praia Dona Ana|Praia do Camilo|Praia da Batata|Praia dos Estudantes|Praia do Porto de Mós", "Ponta da Piedade|Forte da Ponta da Bandeira|Igreja de Santo António|Lagos Marina|Praça Gil Eanes|Lagos city walls", "Dom Rodrigo|Grilled sardines|Carob cake|Algarve orange salad|Seafood cataplana|Figos cheios"],
+ "Faro":["Algarve, Portugal", "faro", "Ria Formosa birdwatching|Ilha Deserta boat trip|Old Town photo walk|Ludo trail cycle|Faro market tasting|Lagoon kayak tour", "Praia de Faro|Praia da Barrinha|Praia da Ilha Deserta|Praia da Culatra|Praia do Farol|Praia da Ilha de Faro Oeste", "Arco da Vila|Faro Cathedral|Igreja do Carmo|Faro Marina|Museu Municipal de Faro|Jardim Manuel Bivar", "Arroz de lingueirão|Carob tart|Xarém|Almond pastries|Clams à Bulhão Pato|Orange cake"],
+ "Cascais":["Lisbon Coast, Portugal", "cascais|estoril", "Cycle to Guincho|Walk the Estoril promenade|Surf lesson at Carcavelos|Marina sailing trip|Picnic in Parque Marechal Carmona|Old Town photo trail", "Praia da Rainha|Praia da Conceição|Praia da Duquesa|Praia da Ribeira|Praia do Guincho|Praia do Tamariz", "Boca do Inferno|Santa Marta Lighthouse|Cascais Citadel|Casa das Histórias Paula Rego|Museu Condes de Castro Guimarães|Cascais Marina", "Areias de Cascais|Santini gelato|Travesseiros de Sintra|Octopus rice|Sopa de peixe|Pastel de nata"],
+ "Barcelona":["Catalonia, Spain", "barcelona", "Montjuïc cable car|Cycle the waterfront|Boqueria tasting trail|Row a boat in Ciutadella|Gothic Quarter photo hunt|Mosaic workshop", "Barceloneta|Bogatell|Nova Icària|Mar Bella|Somorrostro|Sant Sebastià", "Sagrada Família|Park Güell|Casa Batlló|Arc de Triomf|La Pedrera|Barcelona Cathedral", "Pa amb tomàquet|Patatas bravas|Escalivada|Crema catalana|Bombas de la Barceloneta|Coca de recapte"],
+ "Málaga":["Andalusia, Spain", "malaga|torremolinos", "Cycle to El Palo|Atarazanas market tasting|Street art hunt in Soho|Harbour boat trip|Flamenco show|Walk up to Gibralfaro", "La Malagueta|La Caleta|Pedregalejo|El Palo|Misericordia|Huelin", "Alcazaba|Roman Theatre|Picasso Museum|Gibralfaro Castle|Málaga Cathedral|Centre Pompidou Málaga", "Espetos|Ajoblanco|Ensalada malagueña|Porra antequerana|Torta loca|Churros"],
+ "Alicante":["Costa Blanca, Spain", "alicante|alacant", "Boat trip to Tabarca|Tram ride to El Campello|Mercado Central tasting|Old town mural walk|Paddleboarding at San Juan|Explanada photo challenge", "El Postiguet|San Juan|La Albufereta|La Almadraba|Urbanova|Playa de Tabarca", "Santa Bárbara Castle|Explanada de España|Basílica de Santa María|MARQ museum|Parque El Palmeral|Barrio de Santa Cruz", "Arroz a banda|Turrón de Alicante|Coca de mollitas|Pericana|Olleta alicantina|Granizado de limón"],
+ "Valencia":["Spain", "valencia", "Cycle Turia Gardens|Albufera boat ride|Paella workshop|Central Market tasting|Climb the Miguelete|Explore El Cabanyal", "Malvarrosa|Las Arenas|Patacona|El Saler|La Devesa|Pinedo", "City of Arts and Sciences|La Lonja de la Seda|Valencia Cathedral|Torres de Serranos|Plaza de la Virgen|Mercado de Colón", "Paella valenciana|Horchata and fartons|Esgarraet|Arroz al horno|Buñuelos de calabaza|Fideuà"],
+ "Nice":["French Riviera, France", "nice", "Cycle the Promenade|Cours Saleya market walk|Castle Hill picnic|Old Town food tour|Train to Villefranche-sur-Mer|Port photo challenge", "Plage de la Réserve|Plage du Centenaire|Plage Beau Rivage|Plage de Carras|Plage du Voilier|Plage des Ponchettes", "Place Masséna|Castle Hill|Matisse Museum|Saint Nicholas Cathedral|Place Garibaldi|Port Lympia", "Socca|Pan bagnat|Salade niçoise|Pissaladière|Ratatouille|Tourte de blettes"],
+ "Split":["Dalmatia, Croatia", "split", "Marjan cycle ride|Bačvice picigin game|Ferry to Šolta|Kayak around Marjan|Green Market food hunt|Riva sunset stroll", "Bačvice|Kašjuni|Žnjan|Firule|Bene|Ovčice", "Diocletian’s Palace|Saint Domnius Cathedral|Peristyle|Golden Gate|Gregory of Nin statue|Meštrović Gallery", "Soparnik|Pašticada|Fritule|Black risotto|Rožata|Dalmatian chard and potatoes"],
+ "Dubrovnik":["Dalmatia, Croatia", "dubrovnik|lapad", "Walk the city walls|Cable car to Mount Srđ|Sea kayak tour|Ferry to Lokrum|Gruž market walk|Stradun photo challenge", "Banje|Sveti Jakov|Copacabana|Lapad Bay|Šulići|Bellevue", "Fort Lovrijenac|Rector’s Palace|Pile Gate|Sponza Palace|Orlando’s Column|Onofrio’s Fountain", "Dubrovačka rožata|Šporki makaruli|Arancini|Ston cake|Zelena menestra|Black risotto"]
 }
 const outingTypes=['Activities','Beaches','Sights','Local food']
 function destinationFor(value){
@@ -1996,7 +2050,7 @@ function render(data){
  todayState=null
  if($('todayBox').open)$('todayBox').close()
  }
- if(!todayState||!todayState.daily||todayState.count!==game.rules.secretCount)refreshDay()
+ if((!game.reading||game.reading.until<=Date.now()+serverOffset)&&(!todayState||!todayState.daily||todayState.count!==game.rules.secretCount))refreshDay()
  updateDemo()
  if(game.jury||game.ended&&game.regular&&Date.now()+serverOffset<game.finishedAt+finaleDuration(game)){
  showGame(data);finaleSequence(data);return
@@ -2280,7 +2334,7 @@ async function getToday(){
  box.append(makeNode('strong','Proof required for every secret mission'),makeNode('p','Submit a photo or video before the game ends. Only the final vote reveals your task and proof. Ask permission before recording.'))
  for(const m of d.secrets){
  const item=makeNode('details')
- item.open=false
+ item.open=!!(game.reading&&game.reading.until>Date.now()+serverOffset)
  item.append(makeNode('summary','Mission '+(m.slot+1)+(m.completed?' · ✓ Completed':m.upload?' · ✓ Submitted':' · Reveal')),makeNode('p',m.text,'featureMission'))
  const actions=makeNode('div',null,'featureActions')
  if(!m.completed){
@@ -2325,12 +2379,15 @@ async function openProof(caption='',secret=false,roundId=''){
  caption=rows.find(row=>row.id===game.round.item)?.mission||'Round proof'
  }
  $('proofTask').dataset.round=roundId
+ $('keepPhoto').checked=false
+ $('photoConsent').hidden=true
+ $('proofFile').onchange=()=>{$('photoConsent').hidden=!roundId||!$('proofFile').files[0]?.type.startsWith('image/')}
  const privateUpload=secret||!!roundId
  $('proofTask').readOnly=privateUpload
  $('proofSend').textContent=privateUpload?'Submit privately':'Share with group'
  $('proofBox').querySelector('h2').textContent=roundId?'Round proof':secret?'Secret mission proof':'Group proof'
  $('proofBox').querySelector('p').hidden=privateUpload
- $('proofForm').querySelector('p').textContent=(roundId?'Players see who submitted proof. The file opens only during the round vote before the next spin. ':secret?'Only revealed during final voting. Players and the host will see your task and upload. ':'Anyone with the group code can see this. ')+'Only upload with everyone’s permission. Avoid sensitive details and location data.'
+ $('proofForm').querySelector('p').textContent=(roundId?'Players see who submitted proof. The file opens during the round vote. Photos stay private afterwards unless you include them in the recap. ':secret?'Only revealed during final voting. Players and the host will see your task and upload. ':'Anyone with the group code can see this. ')+'Only upload with everyone’s permission. Avoid sensitive details and location data.'
  $('proofStatus').nextElementSibling.hidden=privateUpload
  $('proofList').hidden=privateUpload
  $('proofTask').value=caption
@@ -2388,7 +2445,7 @@ $('proofForm').onsubmit=async event=>{
  const file=$('proofFile').files[0],status=$('proofStatus')
  if(!file||file.size>12*1024*1024){status.textContent='Select a file up to 12 MB.';return}
  const form=new FormData()
- form.append('data',sessionPayload('uploadProof',{mission:$('proofTask').value,options:{roundId:$('proofTask').dataset.round}}))
+ form.append('data',sessionPayload('uploadProof',{mission:$('proofTask').value,options:{roundId:$('proofTask').dataset.round,recap:$('keepPhoto').checked}}))
  form.append('file',file)
  $('proofSend').disabled=true;status.textContent='Uploading…'
  try{
@@ -2469,6 +2526,22 @@ function openRecap(){
  const games=finishedBoards.filter(g=>g.ended)
  if(game.ended)games.unshift({board:game.final,history:game.history,recap:game.recap})
  const card=$('recapImage'),ctx=card.getContext('2d')
+ const photos=games.flatMap(g=>g.recap?.photos||[])
+ const selected=new Map()
+ const records=games.flatMap(g=>g.recap?.records||[])
+ const attempts=records.reduce((n,r)=>n+r.attempts,0)
+ const won=records.reduce((n,r)=>n+r.passed,0)
+ const streak=records.slice().sort((a,b)=>b.best-a.best)[0]
+ const secrets=games.reduce((n,g)=>n+(g.recap?.secrets||0),0)
+ const statLine=attempts?Math.round(won*100/attempts)+'% passed · '+secrets+' secret missions won':''
+ const stats=$('recapStats')
+ stats.replaceChildren(makeNode('strong',statLine||'Game statistics'))
+ if(games.some(g=>!g.recap?.records))stats.append(makeNode('p','Pass rates, secret missions and streaks cover games with detailed tracking.'))
+ if(streak?.best)stats.append(makeNode('p','Longest streak · '+streak.name+' · '+streak.best))
+ for(const m of totalsData.members.filter(m=>m.games>0)){
+ const rows=records.filter(r=>r.name===m.name)
+ if(rows.length)stats.append(makeNode('div',m.name+' · '+rows.reduce((n,r)=>n+r.passed,0)+' / '+rows.reduce((n,r)=>n+r.attempts,0)+' passed'))
+ }
  const board=totalsData.members.filter(m=>m.games>0).sort((a,b)=>b.wins-a.wins||b.points-a.points)
  const rounds=games.reduce((n,g)=>n+(g.recap?.rounds||0),0)
  const passes=games.reduce((n,g)=>n+(g.recap?.passes||0),0)
@@ -2484,7 +2557,8 @@ function openRecap(){
  $('recapText').textContent=totals+'\n'+textSummary
  $('recapNote').textContent=old?'Older games count towards wins and points. Round and forfeit totals only cover games with tracking.':'Only finished games count. Pick a moment to add to the card.'
  function paint(){
- ctx.fillStyle='#102741';ctx.fillRect(0,0,1080,1440)
+ card.height=1440+(selected.size?350:0)
+ ctx.fillStyle='#102741';ctx.fillRect(0,0,1080,card.height)
  function line(text,x,y,size,color='#fff',max=900){
  ctx.fillStyle=color;ctx.font='800 '+size+'px system-ui';ctx.fillText(text,x,y,max)
  }
@@ -2499,10 +2573,55 @@ function openRecap(){
  })
  if(board.length>8)line('Top 8 of '+board.length,76,1170,30)
  if(pick.value)line(pick.value,76,1240,38,'#ffcf49',925)
- line(old?'Some activity totals are partial':'lads-holiday-wheel.live',76,1360,32,'#65e8c8')
+ line(statLine||'lads-holiday-wheel.live',76,1360,35,'#65e8c8')
+ const w=(948-20*(selected.size-1))/selected.size
+ let index=0
+ for(const {img,photo} of selected.values()){
+ const x=66+index++*(w+20),scale=Math.max(w/img.naturalWidth,270/img.naturalHeight)
+ ctx.drawImage(img,(img.naturalWidth-w/scale)/2,(img.naturalHeight-270/scale)/2,w/scale,270/scale,x,1420,w,270)
+ line(photo.owner,x,1745,32,'#fff',w)
+ }
  }
  pick.onchange=paint;paint()
  $('recapBox').showModal()
+ const gallery=$('recapGallery'),urls=[]
+ gallery.replaceChildren()
+ $('galleryWrap').hidden=!photos.length
+ $('galleryWrap').open=!!photos.length
+ let closed=false
+ $('recapBox').onclose=()=>{closed=true;urls.forEach(url=>URL.revokeObjectURL(url));gallery.replaceChildren()}
+ async function loadPhoto(photo,auto){
+ const res=await fetch('/api/club',{method:'POST',headers:{'Content-Type':'application/json'},body:sessionPayload('readProof',{entryId:photo.id})})
+ if(!res.ok||closed)return
+ const blob=await res.blob()
+ if(closed)return
+ const img=new Image()
+ img.src=URL.createObjectURL(blob);urls.push(img.src)
+ await img.decode()
+ if(closed)return
+ const wrap=makeNode('div')
+ const choose=actionButton(photo.owner+' · Round '+photo.round,()=>{
+ if(selected.has(photo.id))selected.delete(photo.id)
+ else if(selected.size<3)selected.set(photo.id,{img,photo})
+ else return alert('Deselect a photo first.')
+ choose.setAttribute('aria-pressed',selected.has(photo.id));paint()
+ })
+ choose.setAttribute('aria-pressed','false')
+ choose.prepend(img);wrap.append(choose);gallery.append(wrap)
+ if(auto&&selected.size<3)choose.click()
+ if(lobbyData.isHost||lobbyData.user===photo.owner)wrap.append(actionButton('Delete photo',async()=>{
+ if(!confirm('Delete this proof photo from the group?'))return
+ await api('deleteProof',{entryId:photo.id});selected.delete(photo.id);wrap.remove();paint()
+ }))
+ }
+ let cursor=0
+ async function more(){
+ const limit=Math.min(cursor+6,photos.length)
+ while(!closed&&cursor<limit){const i=cursor++;await loadPhoto(photos[i],i<3).catch(()=>{})}
+ if(!closed&&cursor<photos.length)gallery.append(actionButton('More photos',b=>{b.remove();return more()}))
+ if(!closed&&!gallery.childElementCount)$('galleryWrap').hidden=true
+ }
+ more()
 }
 $('recapShare').onclick=async()=>{
  const blob=await new Promise(resolve=>$('recapImage').toBlob(resolve))

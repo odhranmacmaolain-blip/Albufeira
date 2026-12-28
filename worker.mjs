@@ -36,6 +36,68 @@ function leaderboards(names,game,archives,now){
  return {members:[...totals.values()],counts}
 }
 const clean=(v,n)=>typeof v==='string'&&v.trim().length<=n?v.trim().normalize('NFC'):''
+const siteRoot='https://lads-holiday-wheel.live'
+const guides={
+ '/6th-year-holidays':{
+ title:'6th Year Holiday Games After the Leaving Cert',label:'6th year holiday games',purpose:'holiday',
+ description:'Plan a week of challenges with your mates after the Leaving Cert. Set up teams, share a live wheel and track scores from the first day to the last.',
+ heading:'One leaderboard for your 6th year holiday',
+ intro:'Six mates, seven days and a group chat full of half-made plans. Here’s how to run a holiday competition without spending the week keeping score.',
+ body:`<h2>Before the last exam</h2><p>Create a group, choose <b>6th year holiday</b> and add your destination. Send the invite link in the group chat. Each friend enters their own name and adds two challenges. With six people, that gives you twelve rounds before anyone has to come up with another idea.</p>
+ <h2>On day one</h2><p>Open a new game and wait for everyone to join the lobby. For six friends, try three teams of two in <b>Everyone</b> mode. Each spin gives all three pairs the same task. Turn off repeats if you want to get through the whole wheel.</p>
+ <h2>For the rest of the week</h2><p>Play two rounds a day for six days. For a single leaderboard, keep the same game open and set the target above the points available. If each round is worth one point, a target of 13 leaves the host in control of when to finish.</p>
+ <p>Prefer a fresh start each day? Use <b>End game</b> after the last round. Compare finished games under Scores using Total Wins or Total Points. Unfinished games don’t count.</p>
+ <h2>What if nobody can agree on a plan?</h2><p>Try the <a href="/holiday-activity-picker">holiday activity picker</a> for Albufeira, Zante and eight more destinations. Inside a group, everyone can see the latest pick without spending a turn.</p>`
+ },
+ '/challenge-wheel':{
+ title:'Challenge Wheel and Forfeit Game for Friends',label:'Challenge and forfeit wheels',purpose:'night',
+ description:'Make a custom challenge wheel for a party or game night. Spin together on separate phones, pick teams, set points and add optional forfeits.',
+ heading:'How to play a live challenge wheel with friends',
+ intro:'One person hosts. Everyone joins from a link and sees the wheel spin on their own phone. You can play in the same room or from different places.',
+ body:`<h2>Which game mode fits your group?</h2><p><b>Everyone</b> is the quickest way to get a big group involved. One wheel picks the task. Everyone attempts it, either solo or in teams. The host or spinner records the results.</p>
+ <p><b>Individual</b> puts one person in the spotlight. The first wheel picks a player and the second picks their challenge. The player who presses Spin can be different from the one who gets picked.</p>
+ <h2>Set up a quick game night</h2><ol><li>Create a group, share the invite and ask each person to add a challenge under Wheels. Choose <b>Both</b> if you want to use it in either mode.</li><li>For a short game, make each success worth one point and set the target to three. Leave repeats on if your wheel is small.</li><li>Open a new game. Once at least two people join the lobby and a challenge is available, the host can start. Take turns spinning.</li></ol>
+ <h2>How does the forfeit wheel work?</h2><p>Agree on forfeits before you start. Add them separately under Wheels, then use Game settings to decide whether to spin after a failed challenge or at the end. You can also play for points alone.</p>
+ <h2>Can we keep our entries private?</h2><p>Untick the Community box before submitting each challenge or forfeit. Keep the invite link in your group chat because it contains your join code.</p>`
+ },
+ '/holiday-activity-picker':{
+ title:'Holiday Activity Picker for Albufeira, Zante and More',label:'Holiday activity picker',purpose:'trip',
+ description:'Choose a destination and randomly pick a beach, local dish, activity or sight. Try ten holiday destinations with no sign-in.',
+ heading:'What should we do today?',
+ intro:'Choose a holiday destination and a category for a random pick. Try it here without signing in.',
+ body:`<div id="picker" hidden><label>Destination<select id="city"></select></label><label>Category<select id="kind"></select></label><button id="pick">Pick a plan</button><output aria-live="polite" id="result"></output></div>
+ <h2>Where can we use it?</h2><p>Choose Albufeira in Portugal, Ayia Napa in Cyprus, Hvar in Croatia, Zante, Malia or Hersonissos in Greece, or Santa Ponsa, Magaluf, Ibiza or Tenerife in Spain.</p>
+ <h2>Four ways to narrow it down</h2><p>Choose <b>Beaches</b> for a day by the water, <b>Activities</b> for things to book, <b>Sights</b> for a place to explore or <b>Local food</b> for a dish to look for. Each category has six picks per destination.</p><p>Picks cover the surrounding area. Check travel time, availability and opening hours before setting off.</p>
+ <h2>Want the whole group to see the pick?</h2><p>Set your destination when you create a group. Open Wheels and choose your destination tab. Spins there are shared with your friends and don’t affect game scores.</p>`
+ }
+}
+const pickerScript=HTML.slice(HTML.indexOf('const mallorcaFood='),HTML.indexOf('function destinationFor('))+`
+const get=id=>document.getElementById(id)
+const city=get('city'),kind=get('kind'),result=get('result')
+Object.keys(destinations).forEach(name=>city.add(new Option(name,name)))
+outingTypes.forEach((name,i)=>kind.add(new Option(name,i)))
+city.onchange=kind.onchange=()=>result.textContent=''
+get('pick').onclick=()=>{
+ const items=destinations[city.value][2+Number(kind.value)].split('|')
+ result.textContent=items[Math.floor(Math.random()*items.length)]
+ get('pick').textContent='Pick again'
+}
+const applyCity=()=>document.getElementById('setupLink').href='/#setup-trip?'+encodeURIComponent(city.value)
+city.onchange=()=>{result.textContent='';applyCity()}
+applyCity()
+get('picker').hidden=false
+`
+function guidePage(path){
+ const g=guides[path],url=siteRoot+path,title=g.title+' | Stitch Up'
+ return `<!doctype html><html lang="en-IE"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>${title}</title><meta name="description" content="${g.description}"><link rel="canonical" href="${url}"><link rel="icon" href="/favicon.svg">
+ <meta property="og:title" content="${title}"><meta property="og:description" content="${g.description}"><meta property="og:url" content="${url}"><meta property="og:site_name" content="Stitch Up"><meta property="og:type" content="website">
+ <style>*{box-sizing:border-box}body{margin:auto;max-width:760px;padding:20px;color:#102741;background:#f8f8f2;font:17px/1.6 system-ui,sans-serif}a{color:#00675e;text-underline-offset:3px}nav,nav a{display:flex;align-items:center;gap:8px}nav{justify-content:space-between;margin-bottom:32px}nav a:first-child{color:#102741;font:italic 950 25px system-ui;letter-spacing:-.06em;text-decoration:none}header{background:#102741;color:white;padding:clamp(20px,5vw,36px);border-radius:24px}h1,h2{letter-spacing:-.045em;line-height:1.12}h1{font-size:clamp(30px,6vw,48px);margin:0;color:#ffcf49}h2{margin-top:36px}header p{margin-bottom:0}li{margin:12px 0}button,.start,select{display:block;font:700 16px system-ui;border:0;border-radius:12px;padding:14px 18px;background:#ffcf49;color:#102741;text-decoration:none;cursor:pointer;text-align:center}select{background:white;border:1px solid #879eaa;width:100%;margin:5px 0 16px}#picker{padding:22px;background:#dfefeb;margin-top:20px;border-radius:20px}output{display:block;font-weight:bold;font-size:22px}output:not(:empty){margin-top:18px}footer{margin:32px 0}footer a{display:block;margin:10px 0}</style></head>
+ <body><nav><a href="/"><img src="/favicon.svg" width="36" height="36" alt="">Stitch Up</a><a href="/">Join game</a></nav>
+ <main><header><h1>${g.heading}</h1><p>${g.intro}</p></header>${g.body}<a id="setupLink" class="start" href="/#setup-${g.purpose}">Set up your group</a></main>
+ <footer><b>More from Stitch Up</b>${Object.entries(guides).filter(([key])=>key!==path).map(([key,v])=>'<a href="'+key+'">'+v.label+'</a>').join('')}<a href="/#privacy">Privacy policy</a></footer>
+ ${g.purpose==='trip'?'<script>'+pickerScript+'</script>':''}</body></html>`
+}
 export default {async fetch(req,{DB}){
  const path=new URL(req.url).pathname
  const headers={'Cache-Control':'no-store'}
@@ -48,7 +110,10 @@ export default {async fetch(req,{DB}){
  <circle cx="48" cy="50" r="12" fill="#fff8e6" stroke-width="5"/>
  <path d="M35 3H61L48 26Z" fill="#fff8e6" stroke-width="5"/>
  </g></svg>`,{headers:{'Content-Type':'image/svg+xml','Cache-Control':'public, max-age=86400'}})
- if(path==='/robots.txt')return new Response('User-agent: *\nAllow: /\nDisallow: /api/\n',{headers:{'Content-Type':'text/plain'}})
+ const publicPage=(body,type)=>new Response(req.method==='HEAD'?null:body,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'public, max-age=300'}})
+ if(path==='/sitemap.xml')return publicPage('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+['/',...Object.keys(guides)].map(key=>'<url><loc>'+siteRoot+key+'</loc></url>').join('')+'</urlset>','application/xml')
+ if(Object.hasOwn(guides,path))return publicPage(guidePage(path),'text/html')
+ if(path==='/robots.txt')return new Response('User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: '+siteRoot+'/sitemap.xml\n',{headers:{'Content-Type':'text/plain'}})
  if(path==='/'||path==='/index.html')return new Response(HTML,{headers:{...headers,'Content-Type':'text/html;charset=utf-8'}})
  const reply=(v,status=200)=>Response.json(v,{status,headers})
  const fail=error=>reply({error},400)

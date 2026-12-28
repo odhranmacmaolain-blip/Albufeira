@@ -1,5 +1,10 @@
 <!doctype html><html lang="en-IE">
 <head>
+<link rel=manifest href="/app.webmanifest">
+<meta name="theme-color" content="#102741">
+<link rel="apple-touch-icon" href="/app-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script defer src="/qr.js"></script>
 <meta charset=utf-8>
 <meta name="google-site-verification" content="jGGRG9iQ5XPMnh4Fiq0M2yG-aooPwf0A041LnaTflXI" />
 <meta name=viewport content="width=device-width,initial-scale=1">
@@ -424,6 +429,30 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 #ideas .line>p{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
 .votes button{padding:8px 10px}
 #recapBtn{width:100%;margin:12px 0}
+#inviteQR svg{display:block;width:min(100%,210px);height:auto;margin:8px auto;background:white;border-radius:12px}
+#inviteQR{text-align:center}
+#countdown{background:var(--ink);color:var(--surface);padding:11px 16px;border-radius:12px;font-weight:bold;text-align:center;margin:8px 0 16px}
+#timerInputs label{display:grid;grid-template-columns:1fr 90px;align-items:center;gap:12px;overflow-wrap:anywhere}
+#timerInputs input{margin:0}
+#presetNote,#timerNote{font-size:14px;line-height:1.45;color:var(--muted)}
+.roundClock{display:block;font:800 34px/1.2 system-ui;font-variant-numeric:tabular-nums;color:var(--sea);margin:12px auto}
+.roundClock.urgent{color:#e3563b}
+.reactionBar{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:12px 0}
+.reactionBar button{font:600 16px system-ui;min-width:40px;padding:7px 8px;border:1px solid var(--line);background:var(--wash);color:var(--ink);box-shadow:none}
+.reactionBar button[aria-pressed=true]{background:#ffcf49;color:#102741}
+#installApp{background:transparent;color:inherit;font-size:14px;text-decoration:underline;border:0;box-shadow:none;padding:8px}
+@media(display-mode:standalone){.installGroup,#installApp{display:none}}
+#intro{touch-action:pan-y}
+#intro h1{font-size:clamp(28px,3.55vw,43px)}
+#intro p{min-height:4.7em}
+.slideControls{display:flex;align-items:center;justify-content:space-between;margin:12px 8% 0}
+#slideDots{display:flex;align-items:center}
+#intro .slideControls button{padding:0;min-width:30px;height:36px;border:0;background:transparent;box-shadow:none;color:white;font-size:14px}
+#slideDots button:after{content:'';display:block;width:9px;height:9px;background:#95adc7;border-radius:9px;margin:auto}
+#slideDots button[aria-pressed=true]:after{background:#ffcf49;width:23px}
+#intro .introWheel{max-width:215px;margin-top:8px}
+@media(max-width:760px){#intro h1{font-size:clamp(18px,5.75vw,30px)}#intro p{min-height:4.5em}#intro .introWheel{margin:0;max-width:104px}.slideControls{margin:0}}
+@media(max-width:365px){#intro p{min-height:5.8em}#intro h1{font-size:5.45vw}}
 </style>
 </head>
 <body>
@@ -438,11 +467,11 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <g id="palm" fill="#132e58"><path d="M45 200Q83 134 76 57Q94 128 65 200M78 58Q22 28 -12 90Q31 63 78 58Q27 59 32 118Q48 83 78 58Q114 68 123 104Q133 56 78 58Q119 37 157 58Q125 17 78 58Q104 19 125 15Q91 9 78 58Q62 5 17 19Q58 29 78 58"/></g><use href="#palm" transform="translate(1190 3) scale(-.84 .86)"/>
 <path d="M240 44q13-3 19 7q6-12 21-12m-5 30q9-2 14 5q6-9 14-9M980 41q9-2 16 6q6-12 20-11" fill="none" stroke="#132e58" stroke-width="3"/></svg>
 <small id=strap>STITCH UP</small><h1 id=heroTitle>Stitch Up</h1></header>
-<main><div id=lobby><div id=intro><div class=kicker>Live group challenges</div><h1>Spin the wheel.<br><i>Take on your mates.</i></h1><p>Make up challenges and forfeits with your friends, watch the same spin on every phone and compete for the top spot. Play solo or in teams.</p><button id=holidayStart type=button>Start a 6th year holiday group →</button><svg class="introWheel" viewBox="-130 -112 260 224" aria-hidden="true" fill="none" stroke="#102741" stroke-width="4" stroke-linejoin="round">
+<main><div id=lobby><div id=intro role=region aria-roledescription="carousel" aria-label="Stitch Up features"><div class=kicker>Live group challenges</div><h1>Spin together.<br><i>Play to win.</i></h1><p>Make up challenges and forfeits with your friends, watch the same spin on every phone and compete for the top spot. Play solo or in teams.</p><button id=holidayStart type=button>Start a 6th year holiday group →</button><svg class="introWheel" viewBox="-130 -112 260 224" aria-hidden="true" fill="none" stroke="#102741" stroke-width="4" stroke-linejoin="round">
 <g stroke-linecap="round"><path stroke="#64e3c4" d="M-104 -30l-16 -7m21 -7 -8 -9M101 37l16 7"/><path stroke="#ffce46" d="M-93 54l-14 10m211 -88 14 -6M99 -39l6 -7"/></g>
 <circle cy="8" r="95" fill="#37c7b1"/><circle cy="2" r="95" fill="#fff7df"/>
 <g transform="translate(0 2) rotate(12)"><g transform="rotate(0)"><path fill="#ffce46" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><g transform="rotate(45)"><path fill="#ff765a" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><g transform="rotate(90)"><path fill="#60dfbf" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><g transform="rotate(135)"><path fill="#fff4d7" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><g transform="rotate(180)"><path fill="#ffce46" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><g transform="rotate(225)"><path fill="#ff765a" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><g transform="rotate(270)"><path fill="#60dfbf" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><g transform="rotate(315)"><path fill="#fff4d7" d="M0 0L-32.53 -78.53A85 85 0 0 1 32.53 -78.53Z"/><circle cy="-84" r="4" fill="#fff7df" stroke-width="3" transform="rotate(22.5)"/></g><circle r="24" fill="#102741"/><path fill="#ffce46" stroke="none" d="M2 -17 -12 3H-2L-4 17 12 -4H2Z"/></g>
-<path fill="#ff765a" d="M-17 -98Q0 -112 17 -98L0 -66Z"/><circle cy="-94" r="4" stroke="none" fill="#fff7df"/></svg></div><div id=access>
+<path fill="#ff765a" d="M-17 -98Q0 -112 17 -98L0 -66Z"/><circle cy="-94" r="4" stroke="none" fill="#fff7df"/></svg><div class=slideControls><div id=slideDots></div><button id=slidePause type=button>Pause</button></div></div><div id=access>
 <div class=tabs><button id=joining onclick="mode(false)">Join group</button><button id=creating onclick="mode(true)">Create group</button></div>
 <form id=login autocomplete=off><div id=inviteNote hidden><b>You’re invited!</b> Your group code is filled in. Enter your name to join.</div>
 <label id=titleBox hidden>Group name<input id=clubTitle maxlength=50 placeholder="e.g. Friday Night Crew"></label>
@@ -464,7 +493,7 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 </div></div>
 <div id=community hidden><h2>Community</h2><p>Discover ideas shared by other groups.</p>
 <details id=packShelf><summary>Challenge packs</summary><p>Preview a collection and add it to your wheel. Duplicate challenges are skipped.</p><button id=buildPack hidden onclick="openPackBuilder()">Create a pack</button><div id=packList></div></details><div class=tabs><button id=chTab onclick="selectFeed('challenge')">Challenges</button><button id=puTab onclick="selectFeed('punishment')">Punishments</button></div><select aria-label="Filter by game mode" id=feedType><option value=all>All game modes</option><option value=everyone>Everyone</option><option value=individual>Individual</option><option value=both>Both modes</option></select><details id=communityFilters><summary>Additional Filters</summary></details><label>Sort by<select id=feedSort><option value=trending>Trending this week</option><option value=new>Newest</option><option value=score>Highest rated</option></select></label><p id=feedHint></p><input type=search placeholder="Search challenges" aria-label="Search challenges" id=searchBox><div id=ideas></div></div>
-<div id=room hidden><div class="line groupTop"><div><h2 id=groupName></h2><span id=identity></span></div><button id=quickInvite>Invite friends</button></div><div id=routes role=navigation aria-label="Group pages"><a href="#play"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4L20 12 6 20Z"/></svg>Play</a><a href="#wheels"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/></svg>Wheels</a><a href="#scores"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v5a6 6 0 0 1-12 0ZM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 14v6M7 21h10"/></svg>Scores</a><a href="#group"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-2a6 5 0 0 1 12 0v2M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4q6 3 0 7M19 15q3 1 3 6"/></svg>Group</a></div><p id=notice role=status></p><p id=gameError role=alert></p><div id=playPage data-view=play><div id=dailyStrip><div><b>Today’s challenge</b><span id=dailySummary>Loading…</span></div><div class=featureActions><button onclick="openToday()">Daily &amp; secret</button><button onclick="openProof()">Group proof</button></div></div><div class="line tools"><button class=accent onclick="add()">＋ Add challenge</button><button id=rulesBtn onclick="openRules()">Game settings</button></div>
+<div id=room hidden><div id=countdown hidden></div><div class="line groupTop"><div><h2 id=groupName></h2><span id=identity></span></div><button id=quickInvite>Invite friends</button></div><div id=routes role=navigation aria-label="Group pages"><a href="#play"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4L20 12 6 20Z"/></svg>Play</a><a href="#wheels"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/></svg>Wheels</a><a href="#scores"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v5a6 6 0 0 1-12 0ZM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 14v6M7 21h10"/></svg>Scores</a><a href="#group"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-2a6 5 0 0 1 12 0v2M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4q6 3 0 7M19 15q3 1 3 6"/></svg>Group</a></div><p id=notice role=status></p><p id=gameError role=alert></p><div id=playPage data-view=play><div id=dailyStrip><div><b>Today’s challenge</b><span id=dailySummary>Loading…</span></div><div class=featureActions><button onclick="openToday()">Daily &amp; secret</button><button onclick="openProof()">Group proof</button></div></div><div class="line tools"><button class=accent onclick="add()">＋ Add challenge</button><button id=rulesBtn onclick="openRules()">Game settings</button></div>
 <div id=hostActions hidden><button id=endBtn onclick="endGame()">End game</button><button id=cancelGameBtn onclick="cancelGame()">Cancel game</button></div>
 <div id=finishedCallout hidden><b id=finishedNames></b> <a href="#scores">See final scores →</a></div><div id=liveHeading hidden><b id=liveTurn></b><a href="#scores">Scores →</a></div><div id="gameLobby" hidden>
 <div class="line"><h2 id=lobbyTitle>Game lobby</h2><b id="phase"></b></div>
@@ -497,7 +526,7 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <button id=newGameBtn class=accent hidden onclick="newGame()">＋ New game</button>
 </div>
 
-<div id=drawArea><div id="spinStatus" hidden role="status"></div>
+<div id=drawArea><div class="reactionBar spinReactions" hidden></div><div id="spinStatus" hidden role="status"></div>
 <section id=tieBreak hidden><h2>Punishment tie-break</h2><p id=tieNames></p><div id=tieCoin aria-hidden=true><span></span><span></span></div><strong id=tieResult aria-live=polite></strong></section>
 <div id=penalties hidden><h2>Punishment wheel</h2><p id=due></p><canvas width=900 height=900 aria-label="Punishment wheel"></canvas><button id=punishSpin class=accent onclick="play('punish')">Spin punishment</button> <button id=punishSkip onclick="play('skip')">Skip</button></div>
 <div id=activeRound hidden><p id=assignment></p><button id=roundProof onclick="openProof(rows.find(r=>r.id===game.round.item)?.mission)">Add or view proof</button> <button id=cancelBtn hidden onclick="play('cancel')">Cancel draw</button> <button class=accent id=review onclick="ask()">Record result</button></div>
@@ -546,7 +575,7 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <details id=logBox><summary>Recent results</summary><div id=recent></div></details><div id=previousGames><h2>Previous games</h2><p id=archiveFeedback role=status></p><div id=archiveList></div></div></div>
 <div data-view=group hidden><h2>Manage group</h2><button hidden id=editHoliday>Edit group details</button><details open><summary id=memberTitle>Members</summary><div id=members></div><p id=memberError role=alert></p><form id=invite class=line autocomplete=off><input required maxlength=26 placeholder="Friend’s name" aria-label="Friend’s name" id=friend><button>Add person</button></form>
 <p>Send your friends this site link and your group code. They can join with their own name.</p><button id=copyLink>Copy link & code</button><p id=linkState></p></details>
-<div class=account><button id=logOut>Sign out / switch group</button><button id=leaveGroupBtn>Leave group</button></div></div><footer><span id=status></span><button onclick="sync()">Refresh</button></footer></div><div id="siteInfo" hidden>
+<div class=account><button onclick="document.getElementById('installApp').click()" class=installGroup>Install Stitch Up</button><button id=logOut>Sign out / switch group</button><button id=leaveGroupBtn>Leave group</button></div></div><footer><span id=status></span><button onclick="sync()">Refresh</button></footer></div><div id="siteInfo" hidden>
 <a class="backHome" href="#">← Back to Stitch Up</a>
 <div id="about" hidden>
 <h1 tabindex="-1">About Us</h1>
@@ -580,7 +609,7 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <p>We store the group name, optional location and dates, banner choice, display names, challenges, punishments, rules, scores and game history. A friend may add your display name before you join. Use a nickname if you prefer.</p>
 <p>Anyone with the group code can join, see group details and submit ideas. Display names are self-selected and don’t verify identity. The host key controls access to settings and game management. Keep both codes private.</p>
 <p>Daily assignments and completions are saved with your group. Secret missions are drawn from existing group challenges. The assignment is only returned to the first device that requests it for that player in each game. With a small challenge list, others may guess the task.</p>
-<p>Proof uploads and verdicts are stored online until deleted. Anyone with your group code can join and view them. The uploader or host can remove a file and its votes. People can save copies. Only upload with permission and avoid identifying details. Recap images are made on your device and shared only if you choose.</p>
+<p>Group reactions are linked to your display name and shared as counts. Proof uploads and verdicts are stored online until deleted. Anyone with your group code can join and view them. The uploader or host can remove a file and its votes. People can save copies. Only upload with permission and avoid identifying details. Recap images are made on your device and shared only if you choose.</p>
 <h2>What becomes public</h2><p>Published packs include a copy of the selected challenge texts and filters and remain public until the creator or host removes the pack. Community votes are saved against a group and name identifier. Only totals are shown publicly.</p>
 <p><b>“Add to community page” is ticked by default.</b> Untick it before submitting to keep a challenge or punishment in your group. Shared text is visible to anyone. The public feed omits author and group names, but anything you type into the text itself will be visible.</p>
 <p>Other groups can copy a public suggestion. Removing the original doesn’t remove copies already added to other groups.</p>
@@ -610,7 +639,7 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <label>Highlight<select id=recapMoment></select></label><canvas width=1080 height=1440 id=recapImage aria-label="Group recap card"></canvas>
 <button class=accent id=recapShare>Share or save image</button><details><summary>All standings</summary><p id=recapText></p></details></dialog>
 <dialog id=invitePanel aria-labelledby=inviteHeading>
-<h2 id=inviteHeading>Invite friends</h2><p id=inviteGroup></p>
+<h2 id=inviteHeading>Invite friends</h2><p id=inviteGroup></p><div id=inviteQR role=img aria-label="Scan to open the group invitation"></div>
 <div>Group code <strong id=inviteNumber></strong></div>
 <label>Invite link<input readonly id=inviteAddress onclick="this.select()"></label>
 <p>Anyone with this link can join. Share it only with your group.</p>
@@ -624,13 +653,18 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <p id=switchText></p>
 <button class=accent id=switchConfirm>Sign out and open invite</button>
 <button class=quiet onclick="switchPanel.close()">Stay in this group</button>
-</dialog><footer id="infoLinks"><a href="#about">About Us</a><a href="#contact">Contact Us</a><a href="#privacy">Privacy Policy</a></footer><dialog id=holiday><button class=close aria-label=Close onclick="holiday.close()">×</button><h2>Edit group details</h2><form autocomplete=off id=tripForm><label>Group name<input required maxlength=50 id=editName></label><label>Change host key <em>Optional</em><input id=replaceKey type=password autocomplete=new-password minlength=8 maxlength=100 placeholder="Leave blank to keep current key"><em>Changing the key signs out your other host devices.</em></label><div id=editFields></div><button class=accent>Save changes</button><p id=tripError role=alert></p></form></dialog>
+</dialog><dialog id=installHelp class=features><button class=close aria-label=Close onclick="installHelp.close()">×</button><h2>Install Stitch Up</h2><p>Open this site in your phone’s browser. You’ll still need internet to play.</p><p><b>iPhone or iPad</b><br>In Safari, tap Share, choose Add to Home Screen and tap Add.</p><p><b>Android or desktop</b><br>In Chrome or Edge, open the browser menu and look for Install app or Add to Home screen.</p></dialog>
+<footer id="infoLinks"><button id=installApp>Install Stitch Up</button><a href="#about">About Us</a><a href="#contact">Contact Us</a><a href="#privacy">Privacy Policy</a></footer><dialog id=holiday><button class=close aria-label=Close onclick="holiday.close()">×</button><h2>Edit group details</h2><form autocomplete=off id=tripForm><label>Group name<input required maxlength=50 id=editName></label><label>Change host key <em>Optional</em><input id=replaceKey type=password autocomplete=new-password minlength=8 maxlength=100 placeholder="Leave blank to keep current key"><em>Changing the key signs out your other host devices.</em></label><div id=editFields></div><button class=accent>Save changes</button><p id=tripError role=alert></p></form></dialog>
 <dialog id=handoff><button class=close aria-label=Close onclick="handoff.close()">×</button><h2>Pass on hosting</h2><form id=handoffForm><label>New host<select id=nextHost required></select></label><label>New host key<input id=nextKey type=password required minlength=8 maxlength=100 autocomplete=new-password></label><p>Share the new key privately with your replacement. They’ll need to sign in again with their name and this key.</p><button>Transfer hosting and leave</button></form></dialog>
-<dialog id=edit><button class=close aria-label=Close onclick="edit.close()">×</button><h2 id=entryTitle>Add a challenge</h2><form id=entry autocomplete=off><label><span id=entryLabel>Challenge</span><textarea id=task required maxlength=200 placeholder="What’s the challenge?"></textarea></label><label id=typeLabel>Game mode<select id=challengeType><option value=everyone>Everyone</option><option value=individual>Individual</option><option value=both>Both modes</option></select></label><details id=entryFilters><summary>Additional Filters</summary></details><label><input id=share type=checkbox checked> Add to community page</label><p id=sharingNote>Anyone can see and reuse the text if checked. Your name and group stay private. Leave out personal details.</p><button id=save>Add to wheel</button><p id=error role=alert></p></form></dialog>
+<dialog id=edit><button class=close aria-label=Close onclick="edit.close()">×</button><h2 id=entryTitle>Add a challenge</h2><form id=entry autocomplete=off><label><span id=entryLabel>Challenge</span><textarea id=task required maxlength=200 placeholder="What’s the challenge?"></textarea></label><label id=typeLabel>Game mode<select id=challengeType><option value=everyone>Everyone</option><option value=individual>Individual</option><option value=both>Both modes</option></select></label><label id=suggestionLabel>Suggested time <em>Optional · seconds</em><input id=suggestTime type=number min=1 max=3600 placeholder="No suggested time"></label><details id=entryFilters><summary>Additional Filters</summary></details><label><input id=share type=checkbox checked> Add to community page</label><p id=sharingNote>Anyone can see and reuse the text if checked. Your name and group stay private. Leave out personal details.</p><button id=save>Add to wheel</button><p id=error role=alert></p></form></dialog>
 <dialog id=rulesBox><button class=close aria-label=Close onclick="rulesBox.close()">×</button><h2>Game settings</h2>
 <form id=ruleForm>
+<label id=presetLabel>Game preset<select id=preset><option value="">Current settings</option><option value=classic>Classic</option><option value=quick>Quick Game</option><option value=teams>Team Tournament</option><option value=week>Week-Long Holiday</option></select></label><p id=presetNote></p>
 <label>Game mode<select id=gameMode><option value=everyone>Everyone · One shared challenge</option><option value=individual>Individual · Pick one player</option></select></label>
 <p id=modeHelp></p>
+<label>Challenge timer<select id=timerStyle><option value=off>Off</option><option value=suggested>Use suggested times</option><option value=fixed>Set a default time</option></select></label>
+<label id=fixedLabel>Default seconds<input type=number required min=1 max=3600 id=timerSeconds></label>
+<details id=timerOverrides><summary>Adjust individual timers</summary><p id=timerNote>Enter 1–3600 seconds, 0 to switch off or leave blank for the default. Suggestions without a time stay untimed. Changes apply from the next draw.</p><div id=timerInputs></div></details>
 <label>Points to win<input id=targetScore type=number min=1 max=9999 required></label>
 <label>End game<select id=ending><option value="auto">When someone reaches the target</option><option value="manual">Only when the host ends it</option></select></label>
 <label><input id=noRepeats type=checkbox style="display:inline;width:18px;height:18px;vertical-align:bottom;accent-color:var(--ink)"> Remove challenges after drawing<em style="display:block;margin-top:6px;line-height:1.4">Each challenge can appear once per game, even if failed or cancelled. A new game restores the full wheel.</em></label>
@@ -642,7 +676,7 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <p>Winners are exempt. Two players tied for the last punishment spot flip a coin. Larger ties are drawn at random. Each player who fails gets their own failure penalty.</p>
 <h2>Challenge points</h2><p>New challenges start at 1 point. Changes apply to unscored draws.</p><div id=weightsBox></div><p id=ruleError role=alert></p><button class=accent>Save settings</button>
 </form></dialog>
-<dialog id=win><button class=close aria-label=Close onclick="win.close()">×</button><small id=drawLabel>YOUR DRAW</small><p id=result></p><button id=winProof hidden onclick="openProof(rows.find(r=>r.id===game.round.item)?.mission)">Add or view proof</button><form id=groupResults hidden><h3>How did everyone do?</h3><div id=playerMarks></div><button class=accent>Save results</button></form><div id=answerBtns><p>Was the challenge completed?</p><button class=accent id=yesBtn onclick="answer(true)">Yes</button> <button id=noBtn onclick="answer(false)">Failed</button></div><button id=doneBtn onclick="win.close()">Done</button></dialog>
+<dialog id=win><button class=close aria-label=Close onclick="win.close()">×</button><small id=drawLabel>YOUR DRAW</small><p id=result></p><div class="reactionBar spinReactions" hidden></div><button id=winProof hidden onclick="openProof(rows.find(r=>r.id===game.round.item)?.mission)">Add or view proof</button><form id=groupResults hidden><h3>How did everyone do?</h3><div id=playerMarks></div><button class=accent>Save results</button></form><div id=answerBtns><p>Was the challenge completed?</p><button class=accent id=yesBtn onclick="answer(true)">Yes</button> <button id=noBtn onclick="answer(false)">Failed</button></div><button id=doneBtn onclick="win.close()">Done</button></dialog>
 <script>
 function theme(dark){
  document.body.classList.toggle('dark',dark);themeBtn.textContent=dark?'☀':'☾';themeBtn.title=dark?'Light mode':'Dark mode';themeBtn.setAttribute('aria-pressed',String(dark))
@@ -876,12 +910,14 @@ function description(){
  const value=points(item.id)
  line('drawTask',item.mission+' · '+value+(value===1?' pt':' pts'))
  line('drawCredit','Added by '+item.author)
+ if(r.deadline)line('roundClock','…')
  }else line('drawTask','Spin challenges next')
  return content
 }
 function message(title,text,question=false){
  $('winProof').hidden=!game.round.item;groupResults.hidden=true;drawLabel.textContent=title;result.replaceChildren(text);answerBtns.hidden=!question;doneBtn.hidden=question
  if(!win.open)win.showModal()
+ tickTimer()
 }
 function ask(){
  const r=game.round
@@ -973,6 +1009,10 @@ gameMode.onchange=()=>{
 }
 function openRules(){
  const r=game.rules
+ $('preset').value=''
+ $('presetLabel').hidden=!!(game.started||game.participants?.length)
+ $('presetNote').textContent=$('presetLabel').hidden?'Choose a preset before starting a game.':'Presets reset teams and timer overrides. Keep Current settings to preserve them.'
+ timerFields(r)
  gameMode.value=r.gameMode;gameMode.disabled=!!(game.started||game.participants?.length);gameMode.onchange()
  ruleVersion=revision;targetScore.value=r.target;ending.value=r.auto?'auto':'manual';lossSetting.value=r.loss;noRepeats.checked=!!r.noRepeats
  triggerSetting.value=r.when;loserCount.value=r.count;punishmentMode.value=r.samePunishment?'same':'different';updateMode()
@@ -981,12 +1021,12 @@ function openRules(){
  const label=document.createElement('label'),input=document.createElement('input')
  label.textContent=row.mission;input.type='number';input.required=true;input.min=1;input.max=100;input.value=points(row.id);input.dataset.id=row.id;label.append(input);weightsBox.append(label)
  }
- ruleError.textContent='';rulesBox.showModal()
+ ruleError.textContent='';if(!rulesBox.open)rulesBox.showModal()
 }
 ruleForm.onsubmit=e=>{
  e.preventDefault()
  const weights=Object.fromEntries([...weightsBox.querySelectorAll('input')].map(i=>[i.dataset.id,+i.value]))
- play('settings',{options:{gameMode:gameMode.value,noRepeats:noRepeats.checked,target:+targetScore.value,auto:ending.value==='auto',loss:+lossSetting.value,when:triggerSetting.value,count:+loserCount.value,samePunishment:+loserCount.value>=2&&punishmentMode.value==='same',weights}},ruleVersion)
+ play('settings',{options:{...timerOptions(),gameMode:gameMode.value,noRepeats:noRepeats.checked,target:+targetScore.value,auto:ending.value==='auto',loss:+lossSetting.value,when:triggerSetting.value,count:+loserCount.value,samePunishment:+loserCount.value>=2&&punishmentMode.value==='same',weights}},ruleVersion)
 }
 function spin(mode){
  if(mode&&!rows.length)return add()
@@ -1276,7 +1316,7 @@ function displaySpin(data){
  const event=data.game.spin
  if(!event||event.id===lastEvent)return false
  lastEvent=event.id
- const remaining=event.end-data.serverTime-data.transit
+ const remaining=event.end-Date.now()-serverOffset
  if(remaining<=0||document.hidden||room.hidden)return false
  if(!document.querySelector('dialog[open]'))returnToPlay()
  busy=true;room.inert=true
@@ -1550,7 +1590,7 @@ function banner(trip={}){
  const title=trip.destination||'Stitch Up'
  heroTitle.textContent=title
  heroTitle.style.fontSize='min('+Math.min(55,1640/title.length)+'px,'+Math.min(7,236/title.length)+'vw)'
- strap.textContent=trip.timing||trip.purpose||(trip.destination?'STITCH UP':'LIVE GROUP CHALLENGES')
+ strap.textContent=trip.timing||trip.starts||trip.purpose||(trip.destination?'STITCH UP':'LIVE GROUP CHALLENGES')
  document.querySelector('header').classList.toggle('night',['city','aurora','stadium'].includes(scene))
 }
 function settings(container,prefix){
@@ -1559,7 +1599,8 @@ function settings(container,prefix){
  <label>Where? <em>Optional</em><input maxlength="42" id="${prefix}Place" placeholder="Venue, town or destination" list="tripPlaces" autocomplete="off"></label>
  <span class=placeHint id="${prefix}PlaceHint" role=status></span>
  <details class=holidayChoices><summary>Places with extra wheels</summary><div></div></details>
- <details><summary>Date and banner · Optional</summary><label>When?<input maxlength="38" id="${prefix}Time" placeholder="Date or time"></label><label>Banner image<select id="${prefix}Scene">${Object.entries(scenes).map(([v,[label]])=>'<option value="'+v+'">'+label+'</option>').join('')}</select></label><div class="preview" aria-hidden="true"></div></details>`
+ <label>Start date <em>Optional · show a countdown</em><input type=date id="${prefix}Start"></label>
+ <details><summary>Dates and banner · Optional</summary><label>Display dates<input maxlength="38" id="${prefix}Time" placeholder="Date or time"></label><label>Banner image<select id="${prefix}Scene">${Object.entries(scenes).map(([v,[label]])=>'<option value="'+v+'">'+label+'</option>').join('')}</select></label><div class="preview" aria-hidden="true"></div></details>`
  const choices=container.querySelector('.holidayChoices')
  for(const city of Object.keys(destinations).sort()){
  const b=document.createElement('button');b.type='button';b.textContent=city
@@ -1572,10 +1613,10 @@ function settings(container,prefix){
  const v=$(prefix+'Scene').value;container.querySelector('.preview').innerHTML='<svg viewBox="0 0 1200 200">'+scenes[v][1].replaceAll('palm',prefix+'Palm').replaceAll('dusk',prefix+'Dusk')+'</svg>';if(prefix==='new')banner(values(prefix))}
  container.oninput=update;update()
 }
-function values(prefix){return {purpose:$(prefix+'Purpose').value,destination:$(prefix+'Place').value.trim(),timing:$(prefix+'Time').value.trim(),scene:$(prefix+'Scene').value}}
+function values(prefix){return {starts:$(prefix+'Start').value,purpose:$(prefix+'Purpose').value,destination:$(prefix+'Place').value.trim(),timing:$(prefix+'Time').value.trim(),scene:$(prefix+'Scene').value}}
 settings(newTrip,'new');settings(editFields,'edit');newScene.value='city';newTrip.oninput()
 editHoliday.onclick=()=>{
- replaceKey.value='';editName.value=groupName.textContent;editPurpose.value=currentTrip.purpose||'';editPlace.value=currentTrip.destination||'';editTime.value=currentTrip.timing||'';editScene.value=currentTrip.scene||'beach'
+ replaceKey.value='';editName.value=groupName.textContent;editPurpose.value=currentTrip.purpose||'';editPlace.value=currentTrip.destination||'';editStart.value=currentTrip.starts||'';editTime.value=currentTrip.timing||'';editScene.value=currentTrip.scene||'beach'
  editFields.oninput();tripError.textContent='';holiday.showModal()
 }
 tripForm.onsubmit=async e=>{
@@ -1605,6 +1646,7 @@ async function api(action,values={}){
  const res=await fetch('/api/club',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({...(session||{}),seat:seatToken,action,...values})})
  const data=await res.json().catch(()=>({}))
  data.transit=Math.min(1500,(performance.now()-sent)/2)
+ if(data.serverTime)serverOffset=data.serverTime+data.transit-Date.now()
  if(res.status===401){location.replace(location.pathname);throw Error('Please sign in again.')}
  if(!res.ok)throw Error(data.error||'Couldn’t connect. Please try again.')
  return data
@@ -1763,7 +1805,7 @@ handoffForm.onsubmit=e=>{
 function render(data){
  if(busy)return
  if(!data.lobby)throw Error('Refresh to reconnect to the game lobby.')
- currentTrip=data.trip;showOuting(data);banner(currentTrip);editHoliday.hidden=!data.isHost
+ currentTrip=data.trip;countdown();showOuting(data);banner(currentTrip);editHoliday.hidden=!data.isHost
  names=data.names;rows=data.rows;groupName.textContent=data.title
  identity.textContent='Playing as '+data.user;showMembers(data)
  memberTitle.textContent='Members & invites ('+names.length+')'
@@ -1787,7 +1829,7 @@ function render(data){
  if(!todayState||!todayState.daily||!todayState.secret&&rows.length>1&&!todayState.other)refreshDay()
  updateDemo()
  if(displaySpin(data))return
- showGame(data);
+ showGame(data);tickTimer();syncReactions()
  if(game.round.player)angles[0]=-2*Math.PI*playerNames().indexOf(game.round.player)/playerNames().length
  if(game.round.item&&wheelRows.length)angles[1]=-2*Math.PI*wheelRows.findIndex(x=>x.id===game.round.item)/wheelRows.length
  $('status').textContent='● Group up to date';if(!playArea.hidden){if(!together)draw(0);draw(1)}
@@ -1809,8 +1851,10 @@ login.onsubmit=async e=>{
 }
 async function sync(fast=false){
  if(!session||busy||modeSave||teamSave||savingChange)return
- const id=++seq
- try{const data=await api(fast?'pulse':'sync',{version:revision,outingId});if(id===seq&&!data.unchanged){
+ const id=++seq,serial=reactionSerial
+ try{const data=await api(fast?'pulse':'sync',{version:revision,outingId,entryId:reactionSubject})
+ if(id===seq&&serial===reactionSerial&&data.reactions)renderReactions(data.reactions)
+ if(id===seq&&!data.unchanged){
  // Full refreshes include non-game changes (membership, profile, archives).
  // Keep focused controls intact if the server only updated its clock.
  const {serverTime,transit,inviteCode,leaveToken,...snapshot}=data
@@ -1843,6 +1887,7 @@ function openInvite(){
  inviteGroup.textContent=groupName.textContent
  inviteNumber.textContent=session.code
  inviteAddress.value=inviteURL()
+ drawQR()
  inviteFeedback.textContent=''
  shareInvite.hidden=typeof navigator.share!=='function'
  invitePanel.showModal()
@@ -1889,6 +1934,8 @@ function add(kind='challenge',row=null){if(!busy){
  editingRow=row?{id:row.id,version:revision}:null
  entryKind=kind;entryTitle.textContent='Add a '+kind;entryLabel.textContent=kind==='challenge'?'Challenge':'Punishment'
  task.value=row?.mission||''
+ $('suggestionLabel').hidden=$('suggestTime').disabled=kind!=='challenge'
+ $('suggestTime').value=row?.filters?.seconds??''
  $('entryFilters').open=false
  fillFilters($('entryFilters'),row?.filters)
  challengeType.value=row?.challengeType||(kind==='punishment'?'both':pendingMode||game.rules.gameMode)
@@ -1900,7 +1947,7 @@ function add(kind='challenge',row=null){if(!busy){
  share.checked=row?!!row.shared:true;error.textContent='';edit.showModal()}}
 entry.onsubmit=async e=>{
  e.preventDefault();save.disabled=true;error.textContent=''
- try{await change(editingRow?(entryKind==='punishment'?'editPunishment':'editChallenge'):'add',{entryId:editingRow?.id,version:editingRow?.version,challengeType:challengeType.value,filters:filterValues($('entryFilters')),kind:entryKind,mission:task.value,shared:share.checked});entry.reset();edit.close()
+ try{await change(editingRow?(entryKind==='punishment'?'editPunishment':'editChallenge'):'add',{entryId:editingRow?.id,version:editingRow?.version,challengeType:challengeType.value,filters:{...filterValues($('entryFilters')),seconds:$('suggestTime').value},kind:entryKind,mission:task.value,shared:share.checked});entry.reset();edit.close()
  if(!playPage.hidden){notice.textContent=entryKind==='challenge'?'Challenge added to Wheels.':'Punishment added to Wheels.';setTimeout(()=>notice.textContent='',3000)}}
  catch(err){error.textContent=err.message}finally{save.disabled=false}
 }
@@ -1970,6 +2017,7 @@ function matchesFilters(row,query){
 function tagEntry(p,row){
  p.filterRow=row
  const tags=filterFields.map(([key])=>key==='players'&&row.filters?.players?row.filters.players+' player'+(row.filters.players===1?'':'s'):row.filters?.[key]).filter(Boolean)
+ if(row.filters?.seconds)tags.push(row.filters.seconds+'s suggested')
  if(tags.length){
  const line=document.createElement('span');line.className='filterTags';line.textContent=tags.join(' · ');p.append(line)
  }
@@ -2132,6 +2180,7 @@ async function listProofs(){
  if(!confirm('Delete this upload and its votes?'))return
  await api('deleteProof',{entryId:item.id});await listProofs()
  },'removeProof'))
+ const bar=makeNode('div',null,'reactionBar');article.append(bar);reactionBar(bar,item.id,item.reactions||[])
  update();list.append(article)
  }
 }
@@ -2317,6 +2366,174 @@ async function resume(){
  }
  }
 }
+// Home screen and group invitations
+let installEvent
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
+window.addEventListener('appinstalled',()=>{$('installHelp').close();$('installApp').hidden=true;installEvent=null})
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
+$('installApp').onclick=async()=>{
+ if(!installEvent)return $('installHelp').showModal()
+ const prompt=installEvent;installEvent=null
+ await prompt.prompt()
+}
+function drawQR(){
+ const container=$('inviteQR')
+ if(!window.qrcode){container.textContent='Use the invite link below.';return}
+ const qr=window.qrcode(0,'M')
+ qr.addData(inviteURL());qr.make()
+ container.innerHTML=qr.createSvgTag(6,24)
+}
+function countdown(){
+ const start=currentTrip.starts||(/^\d{4}-\d{2}-\d{2}$/.test(currentTrip.timing)?currentTrip.timing:null)
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Dublin'}).format(Date.now())
+ const days=(Date.parse(start)-Date.parse(today))/86400000
+ $('countdown').hidden=!(days>=0)
+ if(days>=0)$('countdown').textContent=(days===0?'Starts today':days===1?'Starts tomorrow':days+' days to go')+' · '+new Date(start).toLocaleDateString('en-IE',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})
+}
+setInterval(countdown,60000)
+// Shared deadline, measured from the server's spin end.
+let serverOffset=0
+function tickTimer(){
+ const end=game?.round?.deadline
+ if(!end||document.hidden)return
+ const seconds=Math.max(0,Math.ceil((end-Date.now()-serverOffset)/1000))
+ const remaining=seconds?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'Time’s up'
+ for(const el of document.querySelectorAll('.roundClock')){
+ if(el.textContent!==remaining)el.textContent=remaining
+ el.classList.toggle('urgent',seconds<=10)
+ }
+}
+setInterval(tickTimer,250)
+function timerSettings(){
+ const mode=$('timerStyle').value
+ $('fixedLabel').hidden=mode!=='fixed'
+ $('timerSeconds').disabled=mode!=='fixed'
+ $('timerOverrides').hidden=mode==='off'
+ for(const input of $('timerOverrides').querySelectorAll('input')){
+ input.disabled=mode==='off'
+ input.placeholder=mode==='fixed'?$('timerSeconds').value:input.dataset.suggestion||'Off'
+ }
+}
+$('timerStyle').onchange=$('timerSeconds').oninput=timerSettings
+function timerFields(r){
+ $('timerStyle').value=r.timer||'off'
+ $('timerSeconds').value=r.seconds||60
+ const group=$('timerInputs')
+ group.replaceChildren()
+ for(const row of rows){
+ const label=makeNode('label',row.mission)
+ const input=makeNode('input')
+ input.type='number';input.min=0;input.max=3600;input.dataset.id=row.id
+ input.dataset.suggestion=row.filters?.seconds||''
+ input.value=r.overrides?.[row.id]??''
+ label.append(input);group.append(label)
+ }
+ timerSettings()
+}
+function timerOptions(){
+ const overrides={}
+ for(const input of $('timerInputs').querySelectorAll('input'))if(input.value!=='')overrides[input.dataset.id]=+input.value
+ return {preset:$('preset').value,timer:$('timerStyle').value,seconds:+$('timerSeconds').value||60,overrides}
+}
+const presetRules={
+ classic:[10,'off',60,'Classic · First to 10. Solo scoring with no timer.'],
+ quick:[3,'fixed',30,'Quick Game · First to 3 with 30-second rounds.'],
+ teams:[15,'fixed',60,'Team Tournament · Two teams, first to 15. Pick teams in the lobby after saving.'],
+ week:[50,'suggested',60,'Week-Long Holiday · No repeats. Use suggested timers and finish manually on the last day.']
+}
+$('preset').onchange=()=>{
+ const preset=presetRules[$('preset').value]
+ if(!preset)return openRules()
+ const [target,timer,seconds,note]=preset
+ $('presetNote').textContent=note
+ gameMode.value='everyone';gameMode.onchange()
+ ending.value=$('preset').value==='week'?'manual':'auto'
+ targetScore.value=target;noRepeats.checked=$('preset').value==='week'
+ lossSetting.value=0
+ timerFields({timer,seconds})
+}
+// One reaction per member per spin or upload. These do not change game revisions.
+const emojis=['👏','😂','🔥','😮','💀']
+let reactionSubject='',reactionSerial=0
+function reactionBar(box,subject,values){
+ if(!subject){box.replaceChildren();box.hidden=true;return}
+ box.hidden=false
+ const signature=JSON.stringify([subject,values])
+ if(box.dataset.signature===signature&&box.childElementCount)return
+ box.dataset.signature=signature
+ box.replaceChildren()
+ for(const emoji of emojis){
+ const vote=values.find(v=>v.emoji===emoji)
+ const button=actionButton(emoji+(vote?' '+vote.total:''),async()=>{
+ const {reactions}=await api('react',{entryId:subject,mode:vote?.mine?'':emoji})
+ if(box.classList.contains('spinReactions')){
+ if(reactionSubject===subject){reactionSerial++;renderReactions(reactions)}
+ }else reactionBar(box,subject,reactions)
+ })
+ button.setAttribute('aria-pressed',String(!!vote?.mine))
+ button.setAttribute('aria-label','React '+emoji+' · '+(vote?.total||0))
+ box.append(button)
+ }
+}
+function renderReactions(values){
+ for(const box of document.querySelectorAll('.spinReactions'))reactionBar(box,reactionSubject,values)
+}
+function syncReactions(){
+ const subject=game.spin?.id||''
+ if(subject===reactionSubject)return
+ reactionSubject=subject
+ const serial=++reactionSerial
+ renderReactions([])
+ if(subject)api('reactionList',{entryId:subject}).then(data=>{
+ if(serial===reactionSerial)renderReactions(data.reactions)
+ }).catch(()=>{})
+}
+
+const slides=[
+ ['Live group challenges','Spin together.','Play to win.','Add challenges and forfeits. Spin live on every phone and compete solo or in teams.'],
+ ['6th year holidays','Pick a beach.','Settle the plans.','Count down to your trip. Spin for beaches, food and activities in Albufeira, Zante and more.'],
+ ['Secret missions','Keep it quiet.','Pull it off.','Get one private mission per game and a fresh challenge for the whole group each day.'],
+ ['Timed challenges','Beat the clock.','Take the lead.','Try a 30-second sprint or time each challenge separately. Everyone sees the same clock.'],
+ ['Group proof','Show the proof.','Let mates vote.','Post a photo or clip. Vote on attempts, react to results and save your holiday recap.']
+]
+const slideIcons=[
+ '',
+ '<path fill="#ffce46" d="M0 -83a47 47 0 1 1-1 0"/><path fill="#65e8c8" d="M-104 24Q-76 2-52 24T0 24T52 24T104 24V52Q78 30 52 52T0 52T-52 52T-104 52Z"/><path fill="#ff795d" d="M-99 81Q-64 61-30 81T38 81T99 81Q0 117-99 81Z"/>',
+ '<rect x="-84" y="-55" width="168" height="130" rx="14" fill="#ffce46" transform="rotate(-9)"/><rect x="-76" y="-64" width="152" height="124" rx="14" fill="#65e8c8" transform="rotate(8)"/><path fill="#102741" d="M-66 -5Q0 -68 66 -5Q0 63 -66 -5Z"/><circle cy="-4" r="22" fill="#fff7df"/><circle cy="-4" r="10" fill="#102741"/>',
+ '<rect x="-24" y="-102" width="48" height="28" rx="7" fill="#ff795d"/><circle cy="8" r="88" fill="#65e8c8"/><circle cy="8" r="74" fill="#fff7df"/><path fill="#ffce46" d="M0 8V-66A74 74 0 0 1 64 45Z"/><path stroke-width="9" stroke-linecap="round" d="M0 8L42 -25"/><circle cy="8" r="11" fill="#ff795d"/>',
+ '<path fill="#ffce46" d="M-99 -50H-45L-30 -76H30L45 -50H99V68H-99Z"/><circle cy="8" r="48" fill="#fff7df"/><circle cy="8" r="34" fill="#65e8c8"/><circle cx="72" cy="-27" r="10" fill="#ff795d"/><path fill="#fff7df" d="M-12 9L-2 19L18 -6L25 1L-2 34L-20 15Z"/>'
+]
+const splash=$('intro'),art=splash.querySelector('svg'),originalArt=art.innerHTML
+let slide=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,touchX
+function pauseSlides(value){
+ paused=value
+ $('slidePause').textContent=paused?'Play':'Pause'
+}
+function showSlide(index){
+ slide=(index+slides.length)%slides.length
+ const [kicker,title,accent,summary]=slides[slide]
+ splash.querySelector('.kicker').textContent=kicker
+ splash.querySelector('h1').replaceChildren(title,document.createElement('br'),makeNode('i',accent))
+ splash.querySelector('p').textContent=summary
+ art.innerHTML=slideIcons[slide]||originalArt
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)for(const el of splash.querySelectorAll('h1,p,svg'))el.animate([{opacity:.8,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:260})
+ Array.from($('slideDots').children).forEach((el,i)=>el.setAttribute('aria-pressed',String(i===slide)))
+}
+slides.forEach(([label],i)=>{
+ const b=makeNode('button')
+ b.type='button';b.setAttribute('aria-label',label)
+ b.onclick=()=>{pauseSlides(true);showSlide(i)}
+ $('slideDots').append(b)
+})
+$('slidePause').onclick=()=>pauseSlides(!paused)
+splash.addEventListener('touchstart',e=>touchX=e.touches[0].clientX,{passive:true})
+splash.addEventListener('touchend',e=>{
+ const dx=e.changedTouches[0].clientX-touchX
+ if(Math.abs(dx)>50){pauseSlides(true);showSlide(slide+(dx<0?1:-1))}
+})
+showSlide(0);pauseSlides(paused)
+setInterval(()=>{if(!paused&&!document.hidden&&!lobby.hidden&&!$('holidayStart').matches(':focus'))showSlide(slide+1)},6500)
+
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 if(['#about','#contact','#privacy'].includes(location.hash))page()
 resume()

@@ -49,7 +49,7 @@ const guides={
  <h2>On day one</h2><p>Open a new game and wait for everyone to join the lobby. For six friends, try three teams of two in <b>Everyone</b> mode. Each spin gives all three pairs the same task. Turn off repeats if you want to get through the whole wheel.</p>
  <h2>For the rest of the week</h2><p>Play two rounds a day for six days. For a single leaderboard, keep the same game open and set the target above the points available. If each round is worth one point, a target of 13 leaves the host in control of when to finish.</p>
  <p>Prefer a fresh start each day? Use <b>End game</b> after the last round. Compare finished games under Scores using Total Wins or Total Points. Unfinished games don’t count.</p>
- <h2>What if nobody can agree on a plan?</h2><p>Try the <a href="/holiday-activity-picker">holiday activity picker</a> for Albufeira, Zante and eight more destinations. Inside a group, everyone can see the latest pick without spending a turn.</p>`
+ <h2>What if nobody can agree on a plan?</h2><p>Try the <a href="/holiday-activity-picker">holiday activity picker</a> for Albufeira, Zante and eighteen more destinations. Inside a group, everyone can see the latest pick without spending a turn.</p>`
  },
  '/challenge-wheel':{
  title:'Challenge Wheel and Forfeit Game for Friends',label:'Challenge and forfeit wheels',purpose:'night',
@@ -64,11 +64,11 @@ const guides={
  },
  '/holiday-activity-picker':{
  title:'Holiday Activity Picker for Albufeira, Zante and More',label:'Holiday activity picker',purpose:'trip',
- description:'Choose a destination and randomly pick a beach, local dish, activity or sight. Try ten holiday destinations with no sign-in.',
+ description:'Choose a destination and randomly pick a beach, local dish, activity or sight. Try twenty holiday destinations with no sign-in.',
  heading:'What should we do today?',
  intro:'Choose a holiday destination and a category for a random pick. Try it here without signing in.',
  body:`<div id="picker" hidden><label>Destination<select id="city"></select></label><label>Category<select id="kind"></select></label><button id="pick">Pick a plan</button><output aria-live="polite" id="result"></output></div>
- <h2>Where can we use it?</h2><p>Choose Albufeira in Portugal, Ayia Napa in Cyprus, Hvar in Croatia, Zante, Malia or Hersonissos in Greece, or Santa Ponsa, Magaluf, Ibiza or Tenerife in Spain.</p>
+ <h2>Where can we use it?</h2><p>Choose Albufeira in Portugal, Ayia Napa in Cyprus, Hvar in Croatia, Zante, Malia or Hersonissos in Greece, or Santa Ponsa, Magaluf, Ibiza or Tenerife in Spain. Also available in Lagos, Faro, Cascais, Barcelona, Málaga, Alicante, Valencia, Nice, Split and Dubrovnik.</p>
  <h2>Four ways to narrow it down</h2><p>Choose <b>Beaches</b> for a day by the water, <b>Activities</b> for things to book, <b>Sights</b> for a place to explore or <b>Local food</b> for a dish to look for. Each category has six picks per destination.</p><p>Picks cover the surrounding area. Check travel time, availability and opening hours before setting off.</p>
  <h2>Want the whole group to see the pick?</h2><p>Set your destination when you create a group. Open Wheels and choose your destination tab. Spins there are shared with your friends and don’t affect game scores.</p>`
  }
@@ -412,7 +412,7 @@ export default {async fetch(req,{DB,BUCKET}){
  const players=r.teams?.find(t=>t.members.includes(target))?.members||[target]
  r.clips??=[]
  if(r.clips.some(c=>c.players.includes(target)))break
- r.clips.push({owner:user,players,media,id:proof})
+ r.clips.push({owner:user,players,media,id:proof,keep:options?.recap===true&&media.startsWith('image/')})
  const result=await DB.batch([
  q('UPDATE games SET state=?,revision=revision+1 WHERE club=? AND revision=?',JSON.stringify(match),key,current.revision),
  q('INSERT INTO evidence SELECT ?,?,?,?,?,? WHERE changes()=1',proof,key,user,caption,media,hubNow)
@@ -422,7 +422,7 @@ export default {async fetch(req,{DB,BUCKET}){
  await BUCKET.delete(path)
  return fail('This round has closed, or proof was already submitted for this attempt.')
  }
- const inserted=await q(`INSERT INTO evidence SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM evidence WHERE club=?)<100
+ const inserted=await q(`INSERT INTO evidence SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM evidence WHERE club=? AND id NOT LIKE 'R%')<100
  AND (?=0 OR (NOT EXISTS(SELECT 1 FROM evidence WHERE club=? AND owner=? AND mission=?)
  AND EXISTS(SELECT 1 FROM games WHERE club=? AND json_extract(state,'$.started')=1 AND json_extract(state,'$.jury') IS NULL AND coalesce(json_extract(state,'$.number'),1)=?)))`,proof,key,user,caption,media,hubNow,key,Number(!!secret),key,user,caption,key,Number(secret?.[1]||0)).run()
  if(!inserted.meta.changes){await BUCKET.delete(path);return fail('Check the game is live, the mission has no proof yet and the group has fewer than 100 uploads.')}
@@ -436,8 +436,11 @@ export default {async fetch(req,{DB,BUCKET}){
  const jury=match.jury
  const seatKeyForProof=await digest(trusted&&id?'seat:'+id:'temporary:'+seat)
  const present=match.seats?.some(s=>s.name===user&&s.key===seatKeyForProof)
- const visible=jury&&hubNow>=jury.opens&&jury.items.some(i=>i.id===proof.id)&&(present||isHost)
- if(action==='voteProof'||action==='readProof'&&!visible||action==='deleteProof'&&!isHost&&!(proof.owner===user&&present))return fail('Proof can only be viewed during its vote.')
+ const published=proof.id.startsWith('R')&&proof.media.startsWith('image/')&&(
+ match.ended&&match.recap?.photos?.some(p=>p.id===proof.id)||
+ await q("SELECT 1 FROM archives a,json_each(a.snapshot,'$.recap.photos') p WHERE a.club=? AND json_extract(a.snapshot,'$.ended')=1 AND json_extract(p.value,'$.id')=? LIMIT 1",key,proof.id).first())
+ const visible=published||jury&&hubNow>=jury.opens&&jury.items.some(i=>i.id===proof.id)&&(present||isHost)
+ if(action==='voteProof'||action==='readProof'&&!visible||action==='deleteProof'&&!isHost&&!(proof.owner===user&&(present||published)))return fail('Proof can only be viewed during its vote.')
  }
  const path='proof/'+key+'/'+proof.id
  if(action==='readProof'){
@@ -479,9 +482,16 @@ export default {async fetch(req,{DB,BUCKET}){
  if(!(await q('INSERT OR IGNORE INTO missions(club,author,mission,shared,challengeType,filters) VALUES(?,?,?,?,?,?)',key,user,text,Number(action==='add'&&shared===true),challengeType,encoded).run()).meta.changes)return fail('Already on your wheel.')
  }
  const names=people.map(p=>p.label)
+ async function removePhotos(list){
+ for(const photo of list||[]){
+ try{await BUCKET.delete('proof/'+key+'/'+photo.id);await q('DELETE FROM evidence WHERE club=? AND id=?',key,photo.id).run()}catch{}
+ }
+ }
  if(action==='deleteArchive'){
  if(!isHost)return fail('Only the host can delete previous games.')
- if(typeof archiveId!=='string'||!(await q('DELETE FROM archives WHERE club=? AND id=?',key,archiveId).run()).meta.changes)return fail('That game is no longer available.')
+ const old=typeof archiveId==='string'&&await q('SELECT snapshot FROM archives WHERE club=? AND id=?',key,archiveId).first()
+ if(!old||!(await q('DELETE FROM archives WHERE club=? AND id=?',key,archiveId).run()).meta.changes)return fail('That game is no longer available.')
+ await removePhotos(JSON.parse(old.snapshot).recap?.photos)
  }
  let snapshot
  const [saved,{results:rows}]=await Promise.all([
@@ -490,7 +500,7 @@ export default {async fetch(req,{DB,BUCKET}){
  ])
  for(const row of rows)row.filters=JSON.parse(row.filters)
  let revision=saved?.revision||0
- const defaults={noRepeats:false,target:10,auto:true,when:'fail',count:1,loss:0,weights:{},tasks:[]}
+ const defaults={noRepeats:false,target:10,auto:true,when:'end',samePunishment:true,count:1,loss:0,weights:{},tasks:[]}
  const legacy=['Do a robot dance','Speak in rhyme for one turn','Give a 20-second weather report','Do your best celebrity impression','Narrate the next spin like a commentator','Pose like a statue for 15 seconds']
  const game=saved?JSON.parse(saved.state):{rules:defaults,scores:[],round:{},queue:[],history:[],ended:false}
  game.rules.secretCount??=3
@@ -541,6 +551,11 @@ export default {async fetch(req,{DB,BUCKET}){
  let s=game.scores.find(s=>s.name===name)
  if(!s){s={name,points:0};game.scores.push(s)}
  const passed=results[i]
+ game.recap.attempts=(game.recap.attempts||0)+1
+ game.recap.records??=[]
+ let stat=game.recap.records.find(s=>s.name===name)
+ if(!stat){stat={name,attempts:0,passed:0,streak:0,best:0};game.recap.records.push(stat)}
+ stat.attempts++;stat.passed+=Number(passed);stat.streak=passed?stat.streak+1:0;stat.best=Math.max(stat.best,stat.streak)
  if(passed)game.recap.passes++
  const delta=passed?(game.rules.weights[r.item]||1):-Math.min(s.points,game.rules.loss)
  s.points+=delta
@@ -553,6 +568,7 @@ export default {async fetch(req,{DB,BUCKET}){
  if(reached||end)await endRounds(reached?'target':'host')
  }
  async function endRounds(reason){
+ delete game.reading
  const number=game.number||1
  const proofs=(await q('SELECT e.id,e.media,e.owner,e.mission,a.mission AS deck FROM evidence e JOIN assignments a ON a.club=e.club AND a.owner=e.owner AND a.day=? WHERE e.club=? ORDER BY e.created', 'deck:'+number,key).all()).results
  const items=[]
@@ -571,6 +587,9 @@ export default {async fetch(req,{DB,BUCKET}){
  const j=game.jury
  const valid=new Set((await q('SELECT id FROM evidence WHERE club=?',key).all()).results.map(e=>e.id))
  if(j.normal){
+ game.recap??={rounds:0,passes:0,forfeits:0}
+ game.recap.photos??=[]
+ for(const item of j.items)if(item.keep&&valid.has(item.id))game.recap.photos.push({id:item.id,owner:item.owner,round:game.recap.rounds+1})
  const r=game.round,players=r.players||[r.player]
  for(const item of j.items){
  const passed=valid.has(item.id)&&item.votes.filter(v=>v.yes).length>item.votes.length/2
@@ -581,11 +600,14 @@ export default {async fetch(req,{DB,BUCKET}){
  return
  }
  game.bonuses=[]
+ game.recap??={rounds:0,passes:0,forfeits:0}
+ game.recap.secrets=0
  for(const item of j.items){
  const yes=item.votes.filter(v=>v.yes).length,no=item.votes.length-yes
  const points=valid.has(item.id)&&yes>no?game.rules.secretPoints:0
  game.bonuses.push({name:item.owner,slot:item.slot,yes,no,points})
  if(!points)continue
+ game.recap.secrets++
  for(const name of (teams()?game.teams.find(t=>t.includes(item.owner))||[]:[item.owner])){
  let row=game.scores.find(r=>r.name===name)
  if(!row){row={name,points:0};game.scores.push(row)}
@@ -623,7 +645,7 @@ export default {async fetch(req,{DB,BUCKET}){
  const previousClips=game.round.clips
  const ballot=['secretVote','roundVote','closeVoting'].includes(action)
  if(action==='claimSecret')return fail('Proof is scored by vote at the end.')
- if(departing||editing||deleting||adding||ballot||['setTeams','chooseTeam','randomTeams','setMode','sit','leave','remove','start','pass','settings','draw','answer','end','punish','skip','restart','newGame','cancelGame','cancel'].includes(action)){
+ if(departing||editing||deleting||adding||ballot||['ready','setTeams','chooseTeam','randomTeams','setMode','sit','leave','remove','start','pass','settings','draw','answer','end','punish','skip','restart','newGame','cancelGame','cancel'].includes(action)){
  if((deleting||['setTeams','randomTeams','removeMember','setMode','start','pass','remove','settings','end','restart','newGame','cancelGame','cancel'].includes(action))&&!isHost)return fail('Only the host can do this.')
  // A team pick only moves the requesting seat. Reapply it to the latest roster
  // in the same open lobby, retaining the revision check on the database write.
@@ -632,6 +654,13 @@ export default {async fetch(req,{DB,BUCKET}){
  const enablingTeams=action==='setTeams'&&teamCount===2&&!game.teams?.length
  const canMerge=sameLobby&&!locked()&&(enablingTeams||action==='chooseTeam'&&joined())
  if(!adding&&!canMerge&&version!==revision)return fail('The game changed. Refresh and try again.')
+ if(game.reading&&Date.now()>=game.reading.until)delete game.reading
+ if(action==='ready'){
+ if(!joined()||!game.started)return fail('Join the live game first.')
+ if(game.reading&&!game.reading.ready.includes(user))game.reading.ready.push(user)
+ }
+ if(game.reading&&roster().every(n=>game.reading.ready.includes(n)))delete game.reading
+ if(game.reading&&['draw','pass'].includes(action))return fail('Give everyone time to read their secret missions.')
  const r=game.round
  if(!departing&&!editing&&!deleting&&!adding&&game.queue.length&&!['restart','cancelGame','punish','skip'].includes(action))return fail('Finish or skip the punishment first.')
  if(!departing&&!editing&&!deleting&&!adding&&game.ended&&!['restart','newGame','punish','skip'].includes(action))return fail('Game over.')
@@ -764,6 +793,7 @@ export default {async fetch(req,{DB,BUCKET}){
  if(seats.length<2)return fail('At least two players must join the lobby.')
  if(teams()&&(!teamReady()||!locked()&&game.teams.some(t=>!t.length)))return fail('Everyone must pick a team and each team needs a player.')
  if(!rows.some(eligible))return fail('Add a challenge for this mode before starting.')
+ if(!locked()&&game.rules.secretCount)game.reading={until:Date.now()+45000,ready:[]}
  game.started=true
  game.turn=game.turn||1
  game.participants=[...new Set([...(game.participants||[]),...game.scores.map(s=>s.name),...roster()])]
@@ -829,7 +859,7 @@ export default {async fetch(req,{DB,BUCKET}){
  const unique=[...new Set(tasks.map(t=>clean(t,120)))]
  game.posts=unique.map(text=>game.posts.find(p=>p.text===text)||{text,author:user,shared:false,time:Date.now()})
  if(gameMode==='individual')game.teams=[]
- game.rules={gameMode,secretCount,secretPoints,timer,seconds,overrides,samePunishment:count>=2&&samePunishment,noRepeats,target,auto,when,count,loss,weights:values,tasks:unique}
+ game.rules={gameMode,secretCount,secretPoints,timer,seconds,overrides,samePunishment,noRepeats,target,auto,when,count,loss,weights:values,tasks:unique}
  }
  if(action==='draw'){
  if(game.rules.gameMode==='everyone'){
@@ -882,7 +912,7 @@ export default {async fetch(req,{DB,BUCKET}){
  seats.length=0
  const board=game.final||participants().map(name=>({name,points:score(name)})).sort((a,b)=>b.points-a.points)
  if(archive)snapshot=JSON.stringify({recap:game.recap,cancelled:cancelling,teams:game.teams,number:game.number||1,ended:game.ended===true,finishReason:game.finishReason,finishedAt:game.finishedAt,board,target:game.rules.target,history:game.history,player:r.player,mission:rows.find(m=>m.id===r.item)?.mission,queue:game.queue})
- Object.assign(game,{regular:null,bonuses:null,secretDone:[],recap:null,teams:[],usedTasks:[],flip:null,drawn:[],started:false,seats,participants:[],spin:null,turn:1,number:(game.number||1)+(archive?1:0),scores:[],history:[],ended:false,finishReason:null,finishedAt:null,final:null,round:{},queue:[],last:null})
+ Object.assign(game,{reading:null,regular:null,bonuses:null,secretDone:[],recap:null,teams:[],usedTasks:[],flip:null,drawn:[],started:false,seats,participants:[],spin:null,turn:1,number:(game.number||1)+(archive?1:0),scores:[],history:[],ended:false,finishReason:null,finishedAt:null,final:null,round:{},queue:[],last:null})
  delete game.openLobby
  }
  if(opening){
@@ -908,6 +938,7 @@ export default {async fetch(req,{DB,BUCKET}){
  }else event(game.queue.shift()+' · Skipped punishment')
  }
  if((!seats.length&&!game.openLobby?.persistent)||locked()||game.ended)delete game.openLobby
+ if(game.reading&&roster().every(n=>game.reading.ready.includes(n)))delete game.reading
  const state=JSON.stringify(game)
  const write=saved?q('UPDATE games SET state=?,revision=revision+1 WHERE club=? AND revision=?',state,key,revision):q('INSERT OR IGNORE INTO games(club,revision,state) VALUES(?,1,?)',key,state)
  // Only archive if the preceding revision-checked write succeeded in this transaction.
@@ -916,10 +947,13 @@ export default {async fetch(req,{DB,BUCKET}){
  revision++
  if(previousClips&&game.round.clips!==previousClips){
  for(const clip of previousClips){
+ if(game.recap?.photos?.some(p=>p.id===clip.id))continue
  try{await BUCKET.delete('proof/'+key+'/'+clip.id);await q('DELETE FROM evidence WHERE club=? AND id=?',key,clip.id).run()}catch{}
  }
  }
  if(snapshot){
+ const archived=JSON.parse(snapshot)
+ if(!archived.ended)await removePhotos(archived.recap?.photos)
  const expired=(await q('SELECT id,mission FROM evidence WHERE club=?',key).all()).results.filter(e=>Number(privateTask.exec(e.mission)?.[1])<game.number)
  for(const e of expired){
  try{await BUCKET.delete('proof/'+key+'/'+e.id);await q('DELETE FROM evidence WHERE club=? AND id=?',key,e.id).run()}catch{}

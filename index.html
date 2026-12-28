@@ -470,6 +470,12 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 #recapGallery img{width:100%;height:110px;object-fit:cover;border-radius:10px}
 #recapGallery button{font-size:13px;width:100%;padding:8px}
 #recapGallery [aria-pressed=true]{outline:3px solid var(--sea)}
+#installCard{display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;align-items:center;width:min(94%,900px);margin:12px auto;padding:14px 16px;border-radius:18px;background:#102741;color:white;text-align:left;box-sizing:border-box}
+#installCard strong,#installCard span{display:block;line-height:1.35}
+#installCard span{color:#d9e7fa;font-size:14px}
+#installNow{background:#ffcf49;color:#102741;padding:12px 16px;font-weight:850}
+#installLater{font-size:24px;padding:4px 8px;box-shadow:none;background:transparent;color:white;border:0}
+@media(max-width:620px){#installCard{grid-template-columns:auto 1fr auto;gap:10px;padding:12px}#installNow{grid-row:2;grid-column:1/-1}#installLater{grid-column:3;grid-row:1}}
 </style>
 </head>
 <body>
@@ -477,6 +483,12 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <div><span role=status id=lobbyMessage></span><button id=joinAlert>Join lobby</button><button id=dismissAlert aria-label="Dismiss lobby notification">×</button></div>
 </aside>
 <nav><a class=brand href="#"><img width="35" height="35" alt="" src="/favicon.svg"><span class=wordmark>Stitch <b>Up</b></span></a><button id=themeBtn aria-label="Toggle dark mode">☾</button><button id=navBtn onclick="location.hash=community.hidden?'community':''">Community</button></nav>
+<aside id=installCard hidden aria-label="Install Stitch Up">
+<img src="/favicon.svg" width=42 height=42 alt="">
+<div><strong>One tap back to the game</strong><span>Keep Stitch Up on your home screen.</span></div>
+<button id=installNow>Add to home screen</button>
+<button id=installLater aria-label="Hide install suggestion for a week">×</button>
+</aside>
 <header hidden><svg preserveAspectRatio="xMidYMax slice" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true">
 <circle cx="938" cy="121" r="63" fill="#ffcc47"/><path fill="#2393ce" d="M0 148H1200V200H0Z"/><path fill="#ffda91" d="M0 163Q220 152 485 193L820 200H0Z"/>
 <g fill="#fff9dc" stroke="#fff9dc" stroke-width="3"><path d="M0 134H80V105H129V119H162V92H190V123H238V141H288V157H0Z"/><path d="M156 93L176 74L196 93M72 105L105 89L136 105" fill="#f35c31" stroke="none"/><path d="M340 161h67m39 12h82m140-13h104m44 19h93m-20-24h93m-71 9h48m-400 22h90"/></g>
@@ -498,7 +510,7 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <label style="display:flex;align-items:center;gap:10px;font-size:15px"><input id=remember type=checkbox checked style="width:19px;height:19px;margin:0;accent-color:var(--ink)">Keep me signed in on this device</label><button id=enter class=accent>Join group →</button><p role=alert id=loginError></p></form></div>
 <div id=tripGuide><h2>Heading away after the Leaving Cert?</h2>
 <p><a href="/6th-year-holidays">Plan your 6th year holiday games</a> in the group chat. Send your mates the code and add challenges and forfeits before you fly. Keep the leaderboard going all week and settle who gets bragging rights on the flight home.</p>
-<p>Can’t agree on a plan for the day? Try the <a href="/holiday-activity-picker">holiday activity picker</a> without signing in. Choose Albufeira, Zante or one of eighteen other destinations when you create your group. Open Wheels to pick a beach, an activity, a sight or a local dish. Everyone sees the same pick.</p>
+<p>Can’t agree on a plan for the day? Try the <a href="/holiday-activity-picker">holiday activity picker</a> without signing in. Choose Albufeira, Zante or one of 28 other destinations when you create your group. Open Wheels to pick a beach, an activity, a sight or a local dish. Everyone sees the same pick.</p>
 <h2>How to play Stitch Up</h2>
 <p>Create a group, drop the code in the chat and let everyone add challenges. The host opens the lobby, then you take turns spinning on your phones. No app to download.</p>
 <div class=guideColumns>
@@ -1585,7 +1597,17 @@ const destinations={
  "Valencia":["Spain", "valencia", "Cycle Turia Gardens|Albufera boat ride|Paella workshop|Central Market tasting|Climb the Miguelete|Explore El Cabanyal", "Malvarrosa|Las Arenas|Patacona|El Saler|La Devesa|Pinedo", "City of Arts and Sciences|La Lonja de la Seda|Valencia Cathedral|Torres de Serranos|Plaza de la Virgen|Mercado de Colón", "Paella valenciana|Horchata and fartons|Esgarraet|Arroz al horno|Buñuelos de calabaza|Fideuà"],
  "Nice":["French Riviera, France", "nice", "Cycle the Promenade|Cours Saleya market walk|Castle Hill picnic|Old Town food tour|Train to Villefranche-sur-Mer|Port photo challenge", "Plage de la Réserve|Plage du Centenaire|Plage Beau Rivage|Plage de Carras|Plage du Voilier|Plage des Ponchettes", "Place Masséna|Castle Hill|Matisse Museum|Saint Nicholas Cathedral|Place Garibaldi|Port Lympia", "Socca|Pan bagnat|Salade niçoise|Pissaladière|Ratatouille|Tourte de blettes"],
  "Split":["Dalmatia, Croatia", "split", "Marjan cycle ride|Bačvice picigin game|Ferry to Šolta|Kayak around Marjan|Green Market food hunt|Riva sunset stroll", "Bačvice|Kašjuni|Žnjan|Firule|Bene|Ovčice", "Diocletian’s Palace|Saint Domnius Cathedral|Peristyle|Golden Gate|Gregory of Nin statue|Meštrović Gallery", "Soparnik|Pašticada|Fritule|Black risotto|Rožata|Dalmatian chard and potatoes"],
- "Dubrovnik":["Dalmatia, Croatia", "dubrovnik|lapad", "Walk the city walls|Cable car to Mount Srđ|Sea kayak tour|Ferry to Lokrum|Gruž market walk|Stradun photo challenge", "Banje|Sveti Jakov|Copacabana|Lapad Bay|Šulići|Bellevue", "Fort Lovrijenac|Rector’s Palace|Pile Gate|Sponza Palace|Orlando’s Column|Onofrio’s Fountain", "Dubrovačka rožata|Šporki makaruli|Arancini|Ston cake|Zelena menestra|Black risotto"]
+ "Dubrovnik":["Dalmatia, Croatia", "dubrovnik|lapad", "Walk the city walls|Cable car to Mount Srđ|Sea kayak tour|Ferry to Lokrum|Gruž market walk|Stradun photo challenge", "Banje|Sveti Jakov|Copacabana|Lapad Bay|Šulići|Bellevue", "Fort Lovrijenac|Rector’s Palace|Pile Gate|Sponza Palace|Orlando’s Column|Onofrio’s Fountain", "Dubrovačka rožata|Šporki makaruli|Arancini|Ston cake|Zelena menestra|Black risotto"],
+ "Benidorm":["Costa Blanca, Spain", "benidorm", "Kayak at Levante|Sierra Helada coastal walk|Cycle Poniente promenade|Terra Mítica rides|Boat trip to Benidorm Island|Old Town photo hunt", "Playa de Levante|Playa de Poniente|Playa del Mal Pas|Cala del Tío Ximo|Cala Almadrava|Cala de Finestrat", "Balcón del Mediterráneo|Mirador de la Cruz|Iglesia de San Jaime y Santa Ana|Parque de Elche|Tossal de la Cala|Plaza del Castillo", "Arroz a banda|Coca farcida|Turrón de Alicante|Horchata|Arroz negro|Helado de turrón"],
+ "Salou":["Costa Daurada, Spain", "salou|la pineda|cambrils", "PortAventura Park rides|Walk the Camí de Ronda|Cycle to Cambrils|Paddleboarding at Llevant|Watch the fountain show|Karting in Salou", "Platja de Llevant|Platja de Ponent|Platja dels Capellans|Platja Llarga|Cala Crancs|Cala Font", "Torre Vella|Salou Lighthouse|Casa Bonet|Monument a Jaume I|Mirador de la Punta del Cavall|Parc Municipal", "Romesco de peix|Arròs negre|Calçots with romesco|Pa amb tomàquet|Crema catalana|Menjar blanc"],
+ "Lloret de Mar":["Costa Brava, Spain", "lloret|lloret de mar", "Kayak along Fenals|Walk to Santa Cristina|Boat trip to Tossa de Mar|Water World slides|Gardens photo trail|Cycle the forest trails", "Platja de Lloret|Fenals|Sa Boadella|Santa Cristina|Cala Canyelles|Sa Caleta", "Santa Clotilde Gardens|Castell de Sant Joan|Sant Romà Church|Dona Marinera|Maritime Museum|Castell d’en Plaja", "Suquet de peix|Escalivada|Fideuà|Pa amb tomàquet|Coca de recapte|Crema catalana"],
+ "Marbella":["Andalusia, Spain", "marbella|puerto banus", "Cycle the Golden Mile|Puerto Banús boat trip|Old Town photo hunt|Paddleboarding at the marina|Walk the Artola dunes|Try a padel court", "Playa de la Fontanilla|Playa del Faro|Playa de Venus|Playa de Cabopino|Playa de Nagüeles|Playa del Cable", "Plaza de los Naranjos|Avenida del Mar|Parque de la Alameda|Marbella Castle walls|Iglesia de la Encarnación|Torre Ladrones", "Espetos|Gazpacho|Ajoblanco|Boquerones fritos|Ensalada malagueña|Tortas de aceite"],
+ "Lanzarote":["Canary Islands, Spain", "lanzarote|puerto del carmen|playa blanca|costa teguise", "Timanfaya volcano bus tour|Surf lesson at Famara|Cycle Puerto del Carmen promenade|Ferry to La Graciosa|Snorkel at Playa Chica|Teguise market food hunt", "Playa de Papagayo|Playa de Famara|Playa Grande|Playa de las Cucharas|Playa Flamingo|Playa Dorada", "Jameos del Agua|Cueva de los Verdes|Mirador del Río|Jardín de Cactus|Los Hervideros|César Manrique Foundation", "Papas arrugadas|Mojo verde|Gofio escaldado|Queso de cabra|Sancocho canario|Bienmesabe"],
+ "Gran Canaria":["Canary Islands, Spain", "gran canaria|maspalomas|playa del ingles|puerto rico de gran canaria|las palmas", "Surf lesson at Las Canteras|Puerto de Mogán boat trip|Walk the marked Maspalomas dune trails|Cycle the Meloneras seafront|Explore Vegueta on foot|Dolphin cruise from Puerto Rico", "Las Canteras|Playa de Maspalomas|Playa del Inglés|Playa de Amadores|Playa de Mogán|San Agustín", "Maspalomas Lighthouse|Roque Nublo viewpoint|Casa de Colón|Santa Ana Cathedral|Jardín Canario|Caldera de Bandama", "Papas con mojo|Queso de flor de Guía|Ropa vieja canaria|Potaje de berros|Gofio escaldado|Bienmesabe de Tejeda"],
+ "Corfu":["Ionian Islands, Greece", "corfu|kerkyra|kavos|sidari|ipsos", "Paleokastritsa cave boat tour|Corfu Town photo trail|Paddleboarding in Dassia|Cycle around southern Corfu|Paxos day cruise|Olive oil tasting", "Glyfada Beach|Issos Beach|Agios Gordios Beach|Kavos Beach|Barbati Beach|Canal d’Amour", "Old Fortress|Liston Arcade|Spianada Square|Vlacherna Monastery|Angelokastro|Mon Repos", "Pastitsada|Sofrito|Bourdeto|Kumquat spoon sweet|Mandolato|Fogatsa"],
+ "Rhodes":["Dodecanese, Greece", "rhodes|rodos|faliraki|lindos", "Walk the medieval walls|Sea kayaking at Lindos|Boat trip to Symi|Snorkel at Anthony Quinn Bay|Water park in Faliraki|Windsurf lesson in Ixia", "Tsambika Beach|Elli Beach|Faliraki Beach|Agathi Beach|St Paul’s Bay|Lindos Beach", "Palace of the Grand Master|Street of the Knights|Lindos Acropolis|Mandraki Harbour|Kallithea Springs|Ancient Kamiros", "Pitaroudia|Melekouni|Lopia|Giaprakia|Lakomani|Feta with honey"],
+ "Paphos":["Cyprus", "paphos|pafos|coral bay", "Cycle the seafront|Mosaic photo hunt|Glass-bottom boat trip|Explore the old market|Kayak at Coral Bay|Walk the coastal path to the lighthouse", "Coral Bay Beach|Lighthouse Beach|Alykes Beach|SODAP Beach|Vrisoudia Beach|Laourou Beach", "Tombs of the Kings|Paphos Castle|House of Dionysus|Paphos Lighthouse|Agia Kyriaki Church|Petra tou Romiou", "Grilled halloumi|Koupepia|Kolokotes|Sheftalia|Loukoumades|Paphos loukoumi"],
+ "Malta":["Malta", "malta|st julians|saint julians|sliema|bugibba|mellieha|valletta|st julian s", "Valletta harbour cruise|Ferry to Gozo|Walk the Sliema promenade|Mdina photo hunt|Kayak in Mellieħa Bay|Marsaxlokk market trip", "Golden Bay|Għajn Tuffieħa|Mellieħa Bay|Paradise Bay|St George’s Bay|Gnejna Bay", "Upper Barrakka Gardens|Mdina Gate|St John’s Co-Cathedral|Blue Grotto viewpoint|Fort St Elmo|Ħaġar Qim", "Pastizzi|Ftira|Bigilla|Ġbejna|Imqaret|Kapunata"]
 }
 const outingTypes=['Activities','Beaches','Sights','Local food']
 function destinationFor(value){
@@ -2044,7 +2066,7 @@ function render(data){
  addEditControl(p,data,'challenge',r)
  addDeleteControl(p,data,'challenge',r.mission,r.id);list.prepend(p)})
  lastRefresh=Date.now()
- game=data.game;tableState=data.lobby
+ game=data.game;tableState=data.lobby;showInstallCard()
  const missionNumber=!game.jury&&!game.ended&&data.lobby.joined&&(game.started||game.participants?.length)?game.number||1:null
  if(todayState&&todayState.number!==missionNumber){
  todayState=null
@@ -2686,14 +2708,36 @@ async function resume(){
  }
 }
 // Home screen and group invitations
-let installEvent
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
-window.addEventListener('appinstalled',()=>{$('installHelp').close();$('installApp').hidden=true;installEvent=null})
+let installEvent,installUntil=0
+const standaloneMode=matchMedia('(display-mode: standalone)')
+let installed=standaloneMode.matches||navigator.standalone===true
+try{installUntil=Number(localStorage.getItem('installLater'))||0}catch{}
+function showInstallCard(){
+ const running=installed||standaloneMode.matches
+ $('installCard').hidden=running||installUntil>Date.now()||!!game?.started||!!game?.jury||!!game?.queue?.length||!['','#play','#group'].includes(location.hash)
+ document.querySelectorAll('#installApp,.installGroup').forEach(button=>button.hidden=running)
+}
+function snoozeInstall(days=7){
+ installUntil=Date.now()+days*86400000
+ try{localStorage.setItem('installLater',String(installUntil))}catch{}
+ showInstallCard()
+}
+$('installLater').onclick=()=>snoozeInstall()
+$('installNow').onclick=()=>$('installApp').click()
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;showInstallCard()})
+window.addEventListener('appinstalled',()=>{installed=true;installEvent=null;$('installHelp').close();snoozeInstall(365)})
+standaloneMode.addEventListener?.('change',showInstallCard)
+window.addEventListener('hashchange',showInstallCard)
+showInstallCard()
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
 $('installApp').onclick=async()=>{
  if(!installEvent)return $('installHelp').showModal()
  const prompt=installEvent;installEvent=null
+ try{
  await prompt.prompt()
+ const choice=await prompt.userChoice
+ if(!installed)snoozeInstall(choice?.outcome==='accepted'?365:7)
+ }catch{$('installHelp').showModal()}
 }
 function drawQR(){
  const container=$('inviteQR')

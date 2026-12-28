@@ -608,7 +608,7 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <h2>What your group can see</h2>
 <p>We store the group name, optional location and dates, banner choice, display names, challenges, punishments, rules, scores and game history. A friend may add your display name before you join. Use a nickname if you prefer.</p>
 <p>Anyone with the group code can join, see group details and submit ideas. Display names are self-selected and don’t verify identity. The host key controls access to settings and game management. Keep both codes private.</p>
-<p>Daily assignments and completions are saved with your group. Secret missions are drawn from existing group challenges. The assignment is only returned to the first device that requests it for that player in each game. With a small challenge list, others may guess the task.</p>
+<p>Daily assignments and completions are saved with your group. Secret missions are drawn from a separate pool of 100 tasks. The assignment is only returned to the first device that requests it for that player in each game. Proof is required to score. Your group sees the upload and mission number.</p>
 <p>Group reactions are linked to your display name and shared as counts. Proof uploads and verdicts are stored online until deleted. Anyone with your group code can join and view them. The uploader or host can remove a file and its votes. People can save copies. Only upload with permission and avoid identifying details. Recap images are made on your device and shared only if you choose.</p>
 <h2>What becomes public</h2><p>Published packs include a copy of the selected challenge texts and filters and remain public until the creator or host removes the pack. Community votes are saved against a group and name identifier. Only totals are shown publicly.</p>
 <p><b>“Add to community page” is ticked by default.</b> Untick it before submitting to keep a challenge or punishment in your group. Shared text is visible to anyone. The public feed omits author and group names, but anything you type into the text itself will be visible.</p>
@@ -626,7 +626,7 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <p>You can raise a privacy concern with Ireland’s <a href="https://www.dataprotection.ie/" rel="noreferrer">Data Protection Commission</a> or your local data protection authority.</p>
 </div></div>
 </main>
-<dialog id=todayBox class=features><button class=close aria-label=Close onclick="todayBox.close()">×</button><h2>Daily &amp; secret missions</h2><p>The daily challenge changes at midnight in Ireland. Your secret mission lasts for one game. These are separate from game scores.</p><div id=todayBody></div></dialog>
+<dialog id=todayBox class=features><button class=close aria-label=Close onclick="todayBox.close()">×</button><h2>Daily &amp; secret missions</h2><p>The daily challenge changes at midnight in Ireland. Daily challenges are unscored. Secret missions last one game and earn points for you or your team.</p><div id=todayBody></div></dialog>
 <dialog id=proofBox class=features><button class=close aria-label=Close onclick="proofBox.close()">×</button><h2>Group proof</h2>
 <p>Vote on whether each attempt counts. The majority of votes decides the verdict. The host or spinner records the game result separately.</p>
 <details id=proofUpload><summary>Upload a photo or video</summary>
@@ -665,6 +665,10 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <label>Challenge timer<select id=timerStyle><option value=off>Off</option><option value=suggested>Use suggested times</option><option value=fixed>Set a default time</option></select></label>
 <label id=fixedLabel>Default seconds<input type=number required min=1 max=3600 id=timerSeconds></label>
 <details id=timerOverrides><summary>Adjust individual timers</summary><p id=timerNote>Enter 1–3600 seconds, 0 to switch off or leave blank for the default. Suggestions without a time stay untimed. Changes apply from the next draw.</p><div id=timerInputs></div></details>
+<details id=secretSettings><summary>Secret missions</summary>
+<p><strong>Proof required</strong> · Players must share a photo or video for each mission to score.</p><label>Missions per player<input id=secretCount type=number min=0 max=100 required></label>
+<label>Points per mission<input id=secretPoints type=number min=1 max=100 required></label>
+<p id=secretHelp></p></details>
 <label>Points to win<input id=targetScore type=number min=1 max=9999 required></label>
 <label>End game<select id=ending><option value="auto">When someone reaches the target</option><option value="manual">Only when the host ends it</option></select></label>
 <label><input id=noRepeats type=checkbox style="display:inline;width:18px;height:18px;vertical-align:bottom;accent-color:var(--ink)"> Remove challenges after drawing<em style="display:block;margin-top:6px;line-height:1.4">Each challenge can appear once per game, even if failed or cancelled. A new game restores the full wheel.</em></label>
@@ -1013,6 +1017,10 @@ function openRules(){
  $('presetLabel').hidden=!!(game.started||game.participants?.length)
  $('presetNote').textContent=$('presetLabel').hidden?'Choose a preset before starting a game.':'Presets reset teams and timer overrides. Keep Current settings to preserve them.'
  timerFields(r)
+ $('secretCount').value=r.secretCount??3
+ $('secretPoints').value=r.secretPoints??1
+ $('secretCount').disabled=$('secretPoints').disabled=$('presetLabel').hidden
+ $('secretHelp').textContent=$('presetLabel').hidden?'These settings are locked for this game.':'Choose 0–100 missions per player from the private pool. Set 0 to switch off. Each completion adds 1–100 points to the player or team.'
  gameMode.value=r.gameMode;gameMode.disabled=!!(game.started||game.participants?.length);gameMode.onchange()
  ruleVersion=revision;targetScore.value=r.target;ending.value=r.auto?'auto':'manual';lossSetting.value=r.loss;noRepeats.checked=!!r.noRepeats
  triggerSetting.value=r.when;loserCount.value=r.count;punishmentMode.value=r.samePunishment?'same':'different';updateMode()
@@ -1026,7 +1034,7 @@ function openRules(){
 ruleForm.onsubmit=e=>{
  e.preventDefault()
  const weights=Object.fromEntries([...weightsBox.querySelectorAll('input')].map(i=>[i.dataset.id,+i.value]))
- play('settings',{options:{...timerOptions(),gameMode:gameMode.value,noRepeats:noRepeats.checked,target:+targetScore.value,auto:ending.value==='auto',loss:+lossSetting.value,when:triggerSetting.value,count:+loserCount.value,samePunishment:+loserCount.value>=2&&punishmentMode.value==='same',weights}},ruleVersion)
+ play('settings',{options:{...timerOptions(),secretCount:+$('secretCount').value,secretPoints:+$('secretPoints').value,gameMode:gameMode.value,noRepeats:noRepeats.checked,target:+targetScore.value,auto:ending.value==='auto',loss:+lossSetting.value,when:triggerSetting.value,count:+loserCount.value,samePunishment:+loserCount.value>=2&&punishmentMode.value==='same',weights}},ruleVersion)
 }
 function spin(mode){
  if(mode&&!rows.length)return add()
@@ -1826,7 +1834,7 @@ function render(data){
  todayState=null
  if($('todayBox').open)$('todayBox').close()
  }
- if(!todayState||!todayState.daily||!todayState.secret&&rows.length>1&&!todayState.other)refreshDay()
+ if(!todayState||!todayState.daily||todayState.count!==game.rules.secretCount)refreshDay()
  updateDemo()
  if(displaySpin(data))return
  showGame(data);tickTimer();syncReactions()
@@ -2082,34 +2090,47 @@ async function getToday(){
  todayState=d
  $('dailySummary').textContent=d.daily||'Add a challenge to unlock today’s pick.'
  $('todayBody').replaceChildren()
- for(const kind of ['daily','secret']){
- const secret=kind==='secret'
- const box=makeNode('section',null,'featureCard')
- const done=d.done.filter(x=>x.kind===kind)
- box.append(makeNode('h3',secret?(d.number?'Secret mission · Game '+d.number:'Secret mission'):'Daily challenge'))
- if(!d[kind]){
- box.append(makeNode('p',secret&&!d.number?'Join the lobby and wait for the host to start the game.':d.other&&secret?'Return to the device where you first opened this mission.':secret?'Add at least two different challenges to your group.':'Add a challenge in Wheels to begin.'))
- }else{
- const copy=makeNode('p',d[kind],'featureMission')
- const actions=makeNode('div',null,'featureActions')
- if(secret){
- const reveal=actionButton('Reveal privately',b=>{
- copy.hidden=actions.hidden=!copy.hidden
- b.textContent=copy.hidden?'Reveal privately':'Hide mission'
- })
- box.append(makeNode('p','Keep your screen to yourself. Posting proof reveals your task to the group.'),reveal)
- copy.hidden=actions.hidden=true
- }
- box.append(copy,actions)
- if(done.some(x=>x.owner===lobbyData.user))actions.append(makeNode('b','✓ Completed'))
- else actions.append(actionButton('Mark complete',async()=>{
- await api('complete',{kind,options:{day:d.day,number:d.number}})
+ const daily=makeNode('section',null,'featureCard')
+ daily.append(makeNode('h3','Daily challenge'),makeNode('p',d.daily||'Add a challenge in Wheels to begin.','featureMission'))
+ if(d.daily){
+ const controls=makeNode('div',null,'featureActions')
+ if(d.done.some(x=>x.owner===lobbyData.user))controls.append(makeNode('b','✓ Completed'))
+ else controls.append(actionButton('Mark complete',async()=>{
+ await api('complete',{kind:'daily',options:{day:d.day}})
  await getToday()
  },'accent'))
- actions.append(actionButton('Add proof',()=>openProof(d[kind])))
- if(!secret)box.append(makeNode('p',done.length?'Completed by '+done.map(x=>x.owner).join(', '):'Nobody has marked this complete yet.'))
+ controls.append(actionButton('Add proof',()=>openProof(d.daily)))
+ daily.append(controls,makeNode('p',d.done.length?'Completed by '+d.done.map(x=>x.owner).join(', '):'Nobody has marked this complete yet.'))
  }
- $('todayBody').append(box)
+ const box=makeNode('section',null,'featureCard')
+ const completed=d.secrets.filter(m=>m.completed).length
+ box.append(makeNode('h3',d.number?'Game '+d.number+' · Secret missions':'Secret missions'))
+ $('todayBody').append(box,daily)
+ if(!d.secrets.length){
+ box.append(makeNode('p',!d.count?'Secret missions are off.':d.other?'Open your missions on the original device.':'Join the lobby and wait for the host to start.'))
+ return
+ }
+ box.append(makeNode('p',completed+' of '+d.count+' complete · '+d.points+(d.points===1?' point':' points')+' each'))
+ box.append(makeNode('strong','Proof required for every secret mission'),makeNode('p','Share a photo or video with your group before claiming points. Ask permission before recording. Your mission text stays private.'))
+ for(const m of d.secrets){
+ const item=makeNode('details')
+ item.open=m.hasProof&&!m.completed
+ item.append(makeNode('summary','Mission '+(m.slot+1)+(m.completed?' · ✓ Completed':' · Reveal')),makeNode('p',m.text,'featureMission'))
+ const actions=makeNode('div',null,'featureActions')
+ if(!m.completed){
+ if(!m.hasProof){
+ item.append(makeNode('strong','Proof required · No points without a photo or video'))
+ actions.append(actionButton('Upload proof',()=>openProof('Game '+d.number+' · Secret mission '+(m.slot+1),true),'accent'))
+ }else{
+ item.append(makeNode('strong','✓ Proof shared'))
+ actions.append(actionButton('Claim +'+d.points,async()=>{
+ await change('claimSecret',{version:revision,options:{number:d.number,slot:m.slot}})
+ if(game.ended){$('todayBox').close();location.hash='scores';return}
+ await getToday()
+ },'accent'))
+ }
+ }
+ item.append(actions);box.append(item)
  }
 }
 async function openToday(){
@@ -2122,8 +2143,8 @@ let todayBusy=false
 async function refreshDay(){
  if(!session||document.hidden||todayBusy||$('todayBox').open)return
  const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Dublin'}).format(Date.now())
- if(todayState?.day===day&&todayState.daily&&(!todayState.number||todayState.secret||todayState.other||rows.length<2))return
- if(!rows.length){$('dailySummary').textContent='Add a challenge to begin.';return}
+ if(todayState?.day===day&&todayState.daily&&todayState.count===game.rules.secretCount)return
+ if(!rows.length&&!game.started){$('dailySummary').textContent='Add a challenge to begin.';return}
  todayBusy=true
  try{await getToday();if(!$('todayBox').open)$('todayBody').replaceChildren()}catch{$('dailySummary').textContent='Open today’s missions'}finally{todayBusy=false}
 }
@@ -2134,7 +2155,9 @@ function releaseProof(){
  proofURLs.clear()
 }
 $('proofBox').onclose=()=>{releaseProof();$('proofList').replaceChildren();$('proofForm').reset()}
-async function openProof(caption=''){
+async function openProof(caption='',secret=false){
+ $('proofTask').readOnly=secret
+ $('proofSend').textContent=secret?'Share proof with group':'Share with group'
  $('proofTask').value=caption
  $('proofUpload').open=!!caption
  $('proofStatus').textContent=''
@@ -2195,6 +2218,7 @@ $('proofForm').onsubmit=async event=>{
  try{
  const res=await fetch('/api/club',{method:'POST',body:form})
  if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||'Upload failed.')
+ if($('proofTask').readOnly){$('proofBox').close();await getToday();return}
  $('proofForm').reset();$('proofUpload').open=false;status.textContent='Shared with your group.'
  await listProofs()
  }catch(err){status.textContent=err.message}finally{$('proofSend').disabled=false}
@@ -2492,7 +2516,7 @@ function syncReactions(){
 const slides=[
  ['Live group challenges','Spin together.','Play to win.','Add challenges and forfeits. Spin live on every phone and compete solo or in teams.'],
  ['6th year holidays','Pick a beach.','Settle the plans.','Count down to your trip. Spin for beaches, food and activities in Albufeira, Zante and more.'],
- ['Secret missions','Keep it quiet.','Pull it off.','Get one private mission per game and a fresh challenge for the whole group each day.'],
+ ['Secret missions','Keep it quiet.','Pull it off.','Draw private missions, earn points and try a fresh group challenge each day.'],
  ['Timed challenges','Beat the clock.','Take the lead.','Try a 30-second sprint or time each challenge separately. Everyone sees the same clock.'],
  ['Group proof','Show the proof.','Let mates vote.','Post a photo or clip. Vote on attempts, react to results and save your holiday recap.']
 ]

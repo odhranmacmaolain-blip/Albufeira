@@ -503,9 +503,12 @@ for(const p of squadPlayers){
 }
 await squadAct('add',{mission:'Team test'})
 await squadAct('setTeams',{teamCount:3,...squadPlayers[1]},true)
+const currentOpening=teamState.game.openLobby.id
+await squadAct('setTeams',{teamCount:2,version:teamState.revision-1,openingId:currentOpening})
 await squadAct('setTeams',{teamCount:3})
 await squadAct('chooseTeam',{team:0})
-await squadAct('chooseTeam',{team:2})
+await squadAct('chooseTeam',{team:2,version:teamState.revision-1,openingId:'old-lobby'},true)
+await squadAct('chooseTeam',{team:2,version:teamState.revision-1,openingId:currentOpening})
 assert.deepEqual(teamState.game.teams,[[],[],['Sam']])
 await squadAct('start',{},true)
 await squadAct('randomTeams',squadPlayers[1],true)

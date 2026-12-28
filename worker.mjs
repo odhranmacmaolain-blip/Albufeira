@@ -89,6 +89,55 @@ city.onchange=()=>{result.textContent='';applyCity()}
 applyCity()
 get('picker').hidden=false
 `
+const missions={
+ Albufeira:'From Pau da Bandeira, frame a postcard with the beach, white houses and a splash of blue. Give everyone the same three colours to find in the old town.',
+ Zante:'On a walk through Zakynthos Town, find a bell tower, a stone arch and a boat name. Turn the three clues into a film title.',
+ 'Ayia Napa':'Pick a sculpture at the Sculpture Park and recreate its silhouette with your team. Let the other team find the original.',
+ Malia:'Design a three-stop photo trail between the old village and the coast using a bright door, a flower and a sea view.',
+ Hersonissos:'At the harbour, choose three colours from a fishing boat. Give the other team ten minutes to match them in shop signs.',
+ 'Santa Ponsa':'Draw the curve of the bay from memory. Compare the sketches from the promenade and vote on the closest match.',
+ Magaluf:'Make a travel poster using a view of the island offshore. Each team gets a six-word headline and one photo.',
+ Ibiza:'Find three different shapes in the walls of Dalt Vila and turn them into a photo alphabet.',
+ Tenerife:'Frame a volcanic rock, a palm and an ocean view in a three-photo story about the south coast.',
+ Hvar:'Find a detail on a building in St Stephen’s Square and photograph it close up. Swap screens and race to identify the building.',
+ Lagos:'At Ponta da Piedade, give a rock formation a nickname from the marked viewpoint. See who can match the nickname to the right photo.',
+ Faro:'Use the arches and tiles of the old town to build a photo puzzle. Give your friends one clue per image.',
+ Cascais:'Make a silent ten-second weather report on the seafront using only the waves and flags as clues.',
+ Barcelona:'Find a mosaic pattern and rebuild its colours using things the group is carrying. Take a side-by-side photo.',
+ 'Málaga':'Choose a colour from a Soho mural and find the same shade in three details on the way towards the harbour.',
+ Alicante:'Use the waves of the Explanada paving as the background for a trick-perspective group photo.',
+ Valencia:'Photograph a reflection at the City of Arts and Sciences. Flip the photo and see who can tell which way is up.',
+ Nice:'Find three shades of blue on the Promenade des Anglais. Let the group name each one like a paint sample.',
+ Split:'Find a stone carving in Diocletian’s Palace. Draw it in 30 seconds and have the others hunt for the original.',
+ Dubrovnik:'Create a miniature film trailer on Stradun. Use a doorway, a clock and footsteps as your three shots.',
+ Benidorm:'Sketch the skyline from the promenade in one continuous line, then match the drawings to the viewpoints.',
+ Salou:'Use the palms along Passeig Jaume I to frame a symmetrical album cover with your whole group.',
+ 'Lloret de Mar':'Photograph three colours on the church of Sant Romà and match them to details near the beach.',
+ Marbella:'Find an orange, a flower and a tiled sign in the old town. Compose a postcard without using a filter.',
+ Lanzarote:'Make a three-frame colour study of volcanic stone, white walls and painted shutters.',
+ 'Gran Canaria':'From a marked path at Maspalomas, photograph a pattern in the sand. Recreate it as a drawing for your friends to recognise.',
+ Corfu:'Use the arches of the Liston as a frame for a group portrait. Each team gets one shot and no retakes.',
+ Rhodes:'Find a coat of arms on the Street of the Knights. Design a version for your group using three symbols.',
+ Paphos:'Choose a mosaic motif at the archaeological park. Recreate it later with a grid of emojis for friends to decode.',
+ Malta:'Pick three different balcony colours in Valletta. Build a photo collage in the order you spotted them.'
+}
+const escapeText=value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const directory=[]
+for(const [city,values] of Object.entries(PLACES.destinations)){
+ const path='/'+city.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replaceAll(' ','-')
+ directory.push('<li><a href="'+path+'">'+city+'</a></li>')
+ guides[path]={
+ city,title:city+' Holiday Challenges & Things to Do with Friends',label:city,purpose:'trip',
+ description:'Plan a group holiday in '+city+' with 24 picks for activities, beaches, sights and food. Try a photo challenge and pick your next stop for free.',
+ heading:city+' holiday challenges',intro:values[0]+' · Pick a plan for your group or try a photo challenge on your sixth-year holiday.',
+ body:'<div id="picker" hidden><label>Choose a category<select id="kind"></select></label><button id="pick">Pick a plan in '+city+'</button><output aria-live="polite" id="result"></output></div>'+
+ '<h2>A challenge for your group</h2><p>'+escapeText(missions[city])+'</p><h2>24 ideas in and around '+city+'</h2><p>Check travel times, access and availability before setting out.</p>'+
+ PLACES.outingTypes.map((name,i)=>'<h3>'+name+'</h3><ul>'+values[2+i].split('|').map(v=>'<li>'+escapeText(v)+'</li>').join('')+'</ul>').join(''),
+ script:'const wheels='+JSON.stringify(values.slice(2).map(s=>s.split('|')))+';const kind=document.getElementById("kind"),out=document.getElementById("result");'+JSON.stringify(PLACES.outingTypes)+'.forEach((v,i)=>kind.add(new Option(v,i)));kind.onchange=()=>out.textContent="";document.getElementById("pick").onclick=()=>{const a=wheels[kind.value];out.textContent=a[Math.floor(Math.random()*a.length)]};document.getElementById("picker").hidden=false'
+ }
+}
+guides['/holiday-activity-picker'].body+='<h2>Explore all 30 destinations</h2><ul style="columns:2;column-width:140px">'+directory.sort().join('')+'</ul>'
+
 function guidePage(path){
  const g=guides[path],url=siteRoot+path,title=g.title+' | Stitch Up'
  return `<!doctype html><html lang="en-IE"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -96,9 +145,9 @@ function guidePage(path){
  <meta property="og:title" content="${title}"><meta property="og:description" content="${g.description}"><meta property="og:url" content="${url}"><meta property="og:site_name" content="Stitch Up"><meta property="og:type" content="website">
  <style>*{box-sizing:border-box}body{margin:auto;max-width:760px;padding:20px;color:#102741;background:#f8f8f2;font:17px/1.6 system-ui,sans-serif}a{color:#00675e;text-underline-offset:3px}nav,nav a{display:flex;align-items:center;gap:8px}nav{justify-content:space-between;margin-bottom:32px}nav a:first-child{color:#102741;font:italic 950 25px system-ui;letter-spacing:-.06em;text-decoration:none}header{background:#102741;color:white;padding:clamp(20px,5vw,36px);border-radius:24px}h1,h2{letter-spacing:-.045em;line-height:1.12}h1{font-size:clamp(30px,6vw,48px);margin:0;color:#ffcf49}h2{margin-top:36px}header p{margin-bottom:0}li{margin:12px 0}button,.start,select{display:block;font:700 16px system-ui;border:0;border-radius:12px;padding:14px 18px;background:#ffcf49;color:#102741;text-decoration:none;cursor:pointer;text-align:center}select{background:white;border:1px solid #879eaa;width:100%;margin:5px 0 16px}#picker{padding:22px;background:#dfefeb;margin-top:20px;border-radius:20px}output{display:block;font-weight:bold;font-size:22px}output:not(:empty){margin-top:18px}footer{margin:32px 0}footer a{display:block;margin:10px 0}</style></head>
  <body><nav><a href="/"><img src="/favicon.svg" width="36" height="36" alt="">Stitch Up</a><a href="/">Join game</a></nav>
- <main><header><h1>${g.heading}</h1><p>${g.intro}</p></header>${g.body}<a id="setupLink" class="start" href="/#setup-${g.purpose}">Set up your group</a></main>
- <footer><b>More from Stitch Up</b>${Object.entries(guides).filter(([key])=>key!==path).map(([key,v])=>'<a href="'+key+'">'+v.label+'</a>').join('')}<a href="/#privacy">Privacy policy</a></footer>
- ${g.purpose==='trip'?'<script>'+pickerScript+'</script>':''}</body></html>`
+ <main><header><h1>${g.heading}</h1><p>${g.intro}</p></header>${g.body}<a id="setupLink" class="start" href="/#setup-${g.purpose}${g.city?"?"+encodeURIComponent(g.city):""}">Set up your group</a></main>
+ <footer><b>More from Stitch Up</b>${Object.entries(guides).filter(([key])=>key!==path&&!guides[key].city).map(([key,v])=>'<a href="'+key+'">'+v.label+'</a>').join('')}<a href="/#privacy">Privacy policy</a></footer>
+ ${g.purpose==='trip'?'<script>'+(g.script||pickerScript)+'</script>':''}</body></html>`
 }
 export default {async fetch(req,{DB,BUCKET}){
  const path=new URL(req.url).pathname

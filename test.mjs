@@ -686,3 +686,56 @@ for(const kind of ['challenge','punishment']){
  assert.deepEqual((kind==='challenge'?edited.rows[0]:edited.game.posts[0]).filters,{players:4})
 }
 console.log('Filters on shared, imported and edited entries passed')
+{
+ const club={code:'priority10',title:'Priority',hostKey:'the priority pass'}
+ const member={code:club.code,name:'Ben',seat:'different-seat-example'}
+ const outside={code:'outside55',title:'Other'}
+ await call('create',club);await call('join',member);await call('create',outside)
+ const added=await call('add',{...club,mission:'Red',shared:true})
+ const state=await call('add',{...club,mission:'Green',shared:true,filters:{players:2}})
+ const daily=await call('today',club)
+ assert.ok(daily.secret&&daily.daily&&daily.daily!==daily.secret)
+ assert.equal((await call('today',member)).daily,daily.daily)
+ assert.equal((await call('today',{...club,seat:member.seat})).secret,null)
+ const done=await call('complete',{...club,options:{day:daily.day},kind:'daily'})
+ assert.equal(done.done[0].owner,'Sam')
+ clock+=86400000
+ assert.notEqual((await call('today',club)).day,daily.day)
+ assert.notEqual((await call('today',club)).daily,daily.daily)
+ const ids=state.rows.map(r=>r.id)
+ assert.ok((await call('publishPack',{...member,title:'Bad',options:{ids}})).error)
+ const pack=await call('publishPack',{...club,options:{ids}})
+ assert.ok(pack.pack)
+ assert.equal((await call('packs',club))[0].owned,true)
+ assert.equal((await call('importPack',{...outside,entryId:pack.pack})).added,2)
+ assert.equal((await call('importPack',{...outside,entryId:pack.pack})).added,0)
+ assert.equal((await call('sync',outside)).rows[1].shared,0)
+ assert.ok((await call('removePack',{...outside,entryId:pack.pack})).error)
+ assert.ok((await call('removePack',{...club,entryId:pack.pack})).ok)
+ const rating={...member,mission:'Green',filters:{players:2},kind:'challenge'}
+ for(const mode of [1,-1,0]){
+ assert.ok((await call('rate',{...rating,mode})).ok)
+ assert.equal((await call('rankedFeed',rating)).find(r=>r.mission==='Green').score,mode)
+ }
+ const objects=new Map()
+ const BUCKET={put:(id,bytes)=>objects.set(id,bytes),get:id=>({body:objects.get(id)}),delete:id=>objects.delete(id)}
+ async function proofCall(action,opts,file){
+ const payload=JSON.stringify({...opts,action,name:opts.name||'Sam'})
+ const body=new FormData()
+ body.append('data',payload)
+ if(file)body.append('file',file)
+ const res=await worker.fetch(new Request('https://test/api/club',{method:'POST',headers:file?{Origin:'https://test'}:{'Content-Type':'application/json'},body:file?body:payload}),{DB,BUCKET})
+ return res.headers.get('Content-Type').includes('json')?res.json():res
+ }
+ const upload=await proofCall('uploadProof',{...club,mission:'Green'},new Blob([new Uint8Array([255,216,255,1])]))
+ assert.ok(upload.proof,upload.error)
+ const entryId=upload.proof
+ assert.ok((await proofCall('readProof',{...outside,entryId})).error)
+ assert.equal((await proofCall('readProof',{...member,entryId})).headers.get('Content-Type'),'image/jpeg')
+ assert.ok((await call('voteProof',{...club,entryId,mode:1})).error)
+ await call('voteProof',{...member,entryId,mode:1})
+ assert.equal((await call('proofList',club)).entries[0].yes,1)
+ await proofCall('deleteProof',{...club,entryId})
+ assert.equal(objects.size,0)
+ console.log('Daily and private missions, packs, voting and proof isolation passed')
+}

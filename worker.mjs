@@ -35,6 +35,7 @@ function leaderboards(names,game,archives,now){
  }
  return {members:[...totals.values()],counts}
 }
+const secretCaption=(number,slot)=>'Game '+number+' · Secret mission '+(slot+1)
 const clean=(v,n)=>typeof v==='string'&&v.trim().length<=n?v.trim().normalize('NFC'):''
 const siteRoot='https://lads-holiday-wheel.live'
 const guides={
@@ -300,32 +301,49 @@ export default {async fetch(req,{DB,BUCKET}){
  const seatHash=await digest(trusted&&id?'seat:'+id:'temporary:'+seat)
  const playing=!!inGame&&match.seats.some(s=>s.name===user&&s.key===seatHash)
  const number=playing?(match.number||1):null
- const gameKey=number?'game:'+String(number).padStart(12,'0'):''
-
  if(action==='complete'){
- const secret=kind==='secret'
- if(secret?(!playing||options?.number!==number):(kind!=='daily'||options?.day!==day))return fail('This mission has changed. Reopen missions.')
- const period=secret?gameKey:day
- const assigned=await q('SELECT device FROM assignments WHERE club=? AND day=? AND owner=?',key,period,secret?user:'').first()
- if(!assigned||secret&&assigned.device!==tag)return fail('Open your mission on the original device.')
- await q('INSERT OR IGNORE INTO completions VALUES(?,?,?,?)',key,period,user,kind).run()
+ if(kind!=='daily'||options?.day!==day)return fail('Reopen missions to refresh.')
+ if(!await q("SELECT 1 FROM assignments WHERE club=? AND day=? AND owner=''",key,day).first())return fail('Open today’s challenge first.')
+ await q('INSERT OR IGNORE INTO completions VALUES(?,?,?,?)',key,day,user,kind).run()
  }
- async function getTask(owner,period,avoid){
- const assigned=()=>q('SELECT mission,device FROM assignments WHERE club=? AND day=? AND owner=?',key,period,owner).first()
- const task=await assigned()
- if(task)return task
- const chosen=await q(`SELECT mission FROM missions WHERE club=? AND mission<>?
- ORDER BY mission IN (SELECT mission FROM assignments WHERE club=? AND owner=? AND day<? ORDER BY day DESC LIMIT 1),
- mission IN (SELECT mission FROM assignments WHERE club=? AND day=?),
- (author=?),random() LIMIT 1`,key,avoid,key,owner,period,key,owner?period:gameKey,owner).first()
- if(!chosen)return null
- await q('INSERT OR IGNORE INTO assignments VALUES(?,?,?,?,?)',key,period,owner,owner?tag:'',chosen.mission).run()
- return assigned()
+ const dailyPick=()=>q("SELECT mission FROM assignments WHERE club=? AND day=? AND owner=''",key,day).first()
+ let daily=await dailyPick()
+ if(!daily){
+ const chosen=await q("SELECT mission FROM missions WHERE club=? ORDER BY mission IN (SELECT mission FROM assignments WHERE club=? AND owner='' AND day<? ORDER BY day DESC LIMIT 1),random() LIMIT 1",key,key,day).first()
+ if(chosen){
+ await q("INSERT OR IGNORE INTO assignments VALUES(?,?,'','',?)",key,day,chosen.mission).run()
+ daily=await dailyPick()
  }
- const daily=await getTask('',day,'')
- const secret=playing?await getTask(user,gameKey,daily?.mission||''):null
- const done=(await q("SELECT owner,kind FROM completions WHERE club=? AND ((day=? AND kind='daily') OR (day=? AND kind='secret' AND owner=?))",key,day,gameKey,user).all()).results
- return reply({day,number,daily:daily?.mission,secret:secret?.device===tag?secret.mission:null,other:!!secret&&secret.device!==tag,done})
+ }
+ const count=match.rules?.secretCount??3
+ const points=match.rules?.secretPoints??1
+ let secrets=[],other=false
+ if(playing&&count){
+ const period='deck:'+number
+ const read=()=>q('SELECT device,mission FROM assignments WHERE club=? AND day=? AND owner=?',key,period,user).first()
+ let deck=await read()
+ if(!deck){
+ const ids=SECRET_POOL.map((_,i)=>i)
+ for(let i=ids.length-1;i>0;i--){
+ const j=Math.floor(Math.random()*(i+1))
+ ;[ids[i],ids[j]]=[ids[j],ids[i]]
+ }
+ // The meta task needs a main mission alongside it.
+ if(ids[0]===99)[ids[0],ids[1]]=[ids[1],ids[0]]
+ await q('INSERT OR IGNORE INTO assignments VALUES(?,?,?,?,?)',key,period,user,tag,JSON.stringify(ids.slice(0,count))).run()
+ deck=await read()
+ }
+ other=deck.device!==tag
+ if(!other)secrets=JSON.parse(deck.mission).map((id,slot)=>({
+ slot,text:SECRET_POOL[id],completed:!!match.secretDone?.some(c=>c.name===user&&c.slot===slot)
+ }))
+ }
+ if(secrets.length){
+ const uploads=(await q('SELECT mission FROM evidence WHERE club=? AND owner=?',key,user).all()).results
+ for(const m of secrets)m.hasProof=uploads.some(e=>e.mission===secretCaption(number,m.slot))
+ }
+ const done=(await q("SELECT owner,kind FROM completions WHERE club=? AND day=? AND kind='daily'",key,day).all()).results
+ return reply({day,number,daily:daily?.mission,secrets,count,points,other,done})
  }
  if(action==='publishPack'){
  const ids=options?.ids
@@ -435,6 +453,8 @@ export default {async fetch(req,{DB,BUCKET}){
  const defaults={noRepeats:false,target:10,auto:true,when:'fail',count:1,loss:0,weights:{},tasks:[]}
  const legacy=['Do a robot dance','Speak in rhyme for one turn','Give a 20-second weather report','Do your best celebrity impression','Narrate the next spin like a commentator','Pose like a statue for 15 seconds']
  const game=saved?JSON.parse(saved.state):{rules:defaults,scores:[],round:{},queue:[],history:[],ended:false}
+ game.rules.secretCount??=3
+ game.rules.secretPoints??=1
  game.rules.gameMode??=game.started||game.participants?.length||game.ended?'individual':'everyone'
  const eligibleTasks=()=>game.posts.filter(p=>!p.challengeType||eligible(p)).map(p=>p.text)
  const eligible=row=>row.challengeType==='both'||row.challengeType===game.rules.gameMode
@@ -496,7 +516,7 @@ export default {async fetch(req,{DB,BUCKET}){
  const departing=action==='leaveGroup'||action==='removeMember'
  let departureWrites
  let deleteMission
- if(departing||editing||deleting||adding||['setTeams','chooseTeam','randomTeams','setMode','sit','leave','remove','start','pass','settings','draw','answer','end','punish','skip','restart','newGame','cancelGame','cancel'].includes(action)){
+ if(departing||editing||deleting||adding||['claimSecret','setTeams','chooseTeam','randomTeams','setMode','sit','leave','remove','start','pass','settings','draw','answer','end','punish','skip','restart','newGame','cancelGame','cancel'].includes(action)){
  if((deleting||['setTeams','randomTeams','removeMember','setMode','start','pass','remove','settings','end','restart','newGame','cancelGame','cancel'].includes(action))&&!isHost)return fail('Only the host can do this.')
  // A team pick only moves the requesting seat. Reapply it to the latest roster
  // in the same open lobby, retaining the revision check on the database write.
@@ -509,6 +529,26 @@ export default {async fetch(req,{DB,BUCKET}){
  if(!departing&&!editing&&!deleting&&!adding&&game.queue.length&&!['restart','cancelGame','punish','skip'].includes(action))return fail('Finish or skip the punishment first.')
  if(!departing&&!editing&&!deleting&&!adding&&game.ended&&!['restart','newGame','punish','skip'].includes(action))return fail('Game over.')
  if(spinning)return fail('Wait for the wheels to stop.')
+ if(action==='claimSecret'){
+ if(!game.started||!joined()||options?.number!==(game.number||1))return fail('Join the live game to complete a secret mission.')
+ const slot=options?.slot
+ if(!Number.isInteger(slot)||slot<0||slot>=game.rules.secretCount)return fail('Invalid mission.')
+ const deck=await q('SELECT device,mission FROM assignments WHERE club=? AND day=? AND owner=?',key,'deck:'+options.number,user).first()
+ if(!deck||deck.device!==await deviceTag()||JSON.parse(deck.mission)[slot]===undefined)return fail('Open your missions on the original device.')
+ game.secretDone??=[]
+ if(game.secretDone.some(c=>c.name===user&&c.slot===slot))return fail('Mission already scored.')
+ const evidence=await q('SELECT id FROM evidence WHERE club=? AND owner=? AND mission=? ORDER BY created DESC LIMIT 1',key,user,secretCaption(options.number,slot)).first()
+ if(!evidence||!await BUCKET?.get('proof/'+key+'/'+evidence.id))return fail('Proof required. Upload a photo or video for this mission first.')
+ const recipients=teams()?game.teams.find(t=>t.includes(user)):[user]
+ if(!recipients?.length)return fail('Join a team first.')
+ game.secretDone.push({name:user,slot})
+ for(const name of recipients){
+ let record=game.scores.find(s=>s.name===name)
+ if(!record){record={name,points:0};game.scores.push(record)}
+ record.points+=game.rules.secretPoints
+ }
+ if(game.rules.auto&&recipients.some(n=>score(n)>=game.rules.target))finish('target')
+ }
  if(action==='editPunishment'){
  const index=game.posts.findIndex(post=>post.text===entryId)
  const post=game.posts[index]
@@ -667,6 +707,10 @@ export default {async fetch(req,{DB,BUCKET}){
  values[row.id]=v
  }
  if(auto&&names.some(n=>score(n)>=target))return fail('Choose a target above the leading score or end the game manually.')
+ const secretCount=options.secretCount??game.rules.secretCount
+ const secretPoints=options.secretPoints??game.rules.secretPoints
+ if(!Number.isInteger(secretCount)||secretCount<0||secretCount>100||!valid(secretPoints,100))return fail('Choose 0–100 missions and 1–100 points each.')
+ if(locked()&&(secretCount!==game.rules.secretCount||secretPoints!==game.rules.secretPoints))return fail('Choose secret mission settings before starting.')
  const preset=options?.preset||''
  if(preset&&(!['classic','quick','teams','week'].includes(preset)||locked()))return fail('Choose a preset before the game starts.')
  if(preset==='teams'&&gameMode!=='everyone')return fail('Teams require Everyone mode.')
@@ -685,7 +729,7 @@ export default {async fetch(req,{DB,BUCKET}){
  const unique=[...new Set(tasks.map(t=>clean(t,120)))]
  game.posts=unique.map(text=>game.posts.find(p=>p.text===text)||{text,author:user,shared:false,time:Date.now()})
  if(gameMode==='individual')game.teams=[]
- game.rules={gameMode,timer,seconds,overrides,samePunishment:count>=2&&samePunishment,noRepeats,target,auto,when,count,loss,weights:values,tasks:unique}
+ game.rules={gameMode,secretCount,secretPoints,timer,seconds,overrides,samePunishment:count>=2&&samePunishment,noRepeats,target,auto,when,count,loss,weights:values,tasks:unique}
  }
  if(action==='draw'){
  if(game.rules.gameMode==='everyone'){
@@ -750,7 +794,7 @@ export default {async fetch(req,{DB,BUCKET}){
  seats.length=0
  const board=game.final||participants().map(name=>({name,points:score(name)})).sort((a,b)=>b.points-a.points)
  if(archive)snapshot=JSON.stringify({recap:game.recap,cancelled:cancelling,teams:game.teams,number:game.number||1,ended:game.ended===true,finishReason:game.finishReason,finishedAt:game.finishedAt,board,target:game.rules.target,history:game.history,player:r.player,mission:rows.find(m=>m.id===r.item)?.mission,queue:game.queue})
- Object.assign(game,{recap:null,teams:[],usedTasks:[],flip:null,drawn:[],started:false,seats,participants:[],spin:null,turn:1,number:(game.number||1)+(archive?1:0),scores:[],history:[],ended:false,finishReason:null,finishedAt:null,final:null,round:{},queue:[],last:null})
+ Object.assign(game,{secretDone:[],recap:null,teams:[],usedTasks:[],flip:null,drawn:[],started:false,seats,participants:[],spin:null,turn:1,number:(game.number||1)+(archive?1:0),scores:[],history:[],ended:false,finishReason:null,finishedAt:null,final:null,round:{},queue:[],last:null})
  delete game.openLobby
  }
  if(opening){
@@ -799,6 +843,7 @@ export default {async fetch(req,{DB,BUCKET}){
  }
  const archives=(await q('SELECT id,saved_at,snapshot FROM archives WHERE club=? ORDER BY saved_at DESC,rowid DESC',key).all()).results.map(a=>({id:a.id,date:a.saved_at,...JSON.parse(a.snapshot)}))
  const lobby={players:roster(),joined:joined(),myTurn:hasTurn(),started:!!game.started,turn:game.turn||1}
+ delete game.secretDone
  delete game.seats
  return reply({hostName:people.find(p=>p.nick===info?.host)?.label,leaveToken:info?.proof&&['join','create'].includes(action)?await digest(JSON.stringify([info.proof,key,nick,seat])):undefined,serverTime:Date.now(),lobby,totals:leaderboards(names,game,archives,Date.now()),archives,signedIn:true,inviteCode:restoring?code:undefined,game,revision,rows,names,isHost,outing:JSON.parse(info?.outing||'null'),trip:info?{...(info.starts?{starts:info.starts}:{}),...(info.purpose?{purpose:info.purpose}:{}),destination:info.destination,timing:info.timing,scene:info.scene}:{},title:club.title,user})
 }}

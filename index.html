@@ -398,6 +398,32 @@ header svg{width:165%;left:-32.5%}
 .filterTags{display:block;color:var(--sea);font:600 14px/1.5 system-ui;margin:5px 0;overflow-wrap:anywhere}
 .filterGrid+button{font-size:14px;padding:9px 14px}
 #entryFilters,#communityFilters,#wheelFilters{margin:12px 0}
+section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash);border-radius:16px;padding:15px;margin:12px 0;overflow-wrap:anywhere}
+#dailyStrip{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#dailyStrip>div:first-child{flex:1 1 190px}
+#dailySummary{display:block;margin-top:5px;font-size:15px;line-height:1.35}
+#dailyStrip b{color:var(--sea)}
+.features{width:min(520px,94vw);max-height:88dvh;overflow:auto;overflow-wrap:anywhere}
+.features h2{margin:4px 26px 8px 0}
+.features p{line-height:1.45}
+.featureCard h3{margin:0}
+.featureMission{font-size:19px;font-weight:750}
+.featureActions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:7px 0}
+.features button,.featureActions button,#packList button{padding:10px 13px;font-size:14px}
+.featureActions [aria-pressed=true]{background:var(--ink);color:var(--surface)}
+.featureActions .removeProof{color:#ae2930;background:#ffe4e4}
+.featureCard img,.featureCard video{width:100%;max-height:50dvh;object-fit:contain;background:#102741}
+#recapImage{width:100%;max-width:320px;margin:14px auto;border-radius:14px}
+#recapText{white-space:pre-line}
+#packItems input{width:19px;height:19px;vertical-align:middle;display:inline}
+#packItems label{line-height:1.4;padding:8px 0}
+#packShelf{margin:15px 0}
+#packList{overflow-wrap:anywhere}
+#packList li{margin:6px 0}
+#ideas .line{flex-wrap:wrap;gap:8px}
+#ideas .line>p{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+.votes button{padding:8px 10px}
+#recapBtn{width:100%;margin:12px 0}
 </style>
 </head>
 <body>
@@ -437,8 +463,8 @@ header svg{width:165%;left:-32.5%}
 <a href="#community">Explore the Community →</a>
 </div></div>
 <div id=community hidden><h2>Community</h2><p>Discover ideas shared by other groups.</p>
-<div class=tabs><button id=chTab onclick="selectFeed('challenge')">Challenges</button><button id=puTab onclick="selectFeed('punishment')">Punishments</button></div><select aria-label="Filter by game mode" id=feedType><option value=all>All game modes</option><option value=everyone>Everyone</option><option value=individual>Individual</option><option value=both>Both modes</option></select><details id=communityFilters><summary>Additional Filters</summary></details><p id=feedHint></p><input type=search placeholder="Search challenges" aria-label="Search challenges" id=searchBox><div id=ideas></div></div>
-<div id=room hidden><div class="line groupTop"><div><h2 id=groupName></h2><span id=identity></span></div><button id=quickInvite>Invite friends</button></div><div id=routes role=navigation aria-label="Group pages"><a href="#play"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4L20 12 6 20Z"/></svg>Play</a><a href="#wheels"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/></svg>Wheels</a><a href="#scores"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v5a6 6 0 0 1-12 0ZM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 14v6M7 21h10"/></svg>Scores</a><a href="#group"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-2a6 5 0 0 1 12 0v2M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4q6 3 0 7M19 15q3 1 3 6"/></svg>Group</a></div><p id=notice role=status></p><p id=gameError role=alert></p><div id=playPage data-view=play><div class="line tools"><button class=accent onclick="add()">＋ Add challenge</button><button id=rulesBtn onclick="openRules()">Game settings</button></div>
+<details id=packShelf><summary>Challenge packs</summary><p>Preview a collection and add it to your wheel. Duplicate challenges are skipped.</p><button id=buildPack hidden onclick="openPackBuilder()">Create a pack</button><div id=packList></div></details><div class=tabs><button id=chTab onclick="selectFeed('challenge')">Challenges</button><button id=puTab onclick="selectFeed('punishment')">Punishments</button></div><select aria-label="Filter by game mode" id=feedType><option value=all>All game modes</option><option value=everyone>Everyone</option><option value=individual>Individual</option><option value=both>Both modes</option></select><details id=communityFilters><summary>Additional Filters</summary></details><label>Sort by<select id=feedSort><option value=trending>Trending this week</option><option value=new>Newest</option><option value=score>Highest rated</option></select></label><p id=feedHint></p><input type=search placeholder="Search challenges" aria-label="Search challenges" id=searchBox><div id=ideas></div></div>
+<div id=room hidden><div class="line groupTop"><div><h2 id=groupName></h2><span id=identity></span></div><button id=quickInvite>Invite friends</button></div><div id=routes role=navigation aria-label="Group pages"><a href="#play"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4L20 12 6 20Z"/></svg>Play</a><a href="#wheels"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/></svg>Wheels</a><a href="#scores"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v5a6 6 0 0 1-12 0ZM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 14v6M7 21h10"/></svg>Scores</a><a href="#group"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-2a6 5 0 0 1 12 0v2M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4q6 3 0 7M19 15q3 1 3 6"/></svg>Group</a></div><p id=notice role=status></p><p id=gameError role=alert></p><div id=playPage data-view=play><div id=dailyStrip><div><b>Today’s challenge</b><span id=dailySummary>Loading…</span></div><div class=featureActions><button onclick="openToday()">Daily &amp; secret</button><button onclick="openProof()">Group proof</button></div></div><div class="line tools"><button class=accent onclick="add()">＋ Add challenge</button><button id=rulesBtn onclick="openRules()">Game settings</button></div>
 <div id=hostActions hidden><button id=endBtn onclick="endGame()">End game</button><button id=cancelGameBtn onclick="cancelGame()">Cancel game</button></div>
 <div id=finishedCallout hidden><b id=finishedNames></b> <a href="#scores">See final scores →</a></div><div id=liveHeading hidden><b id=liveTurn></b><a href="#scores">Scores →</a></div><div id="gameLobby" hidden>
 <div class="line"><h2 id=lobbyTitle>Game lobby</h2><b id="phase"></b></div>
@@ -474,7 +500,7 @@ header svg{width:165%;left:-32.5%}
 <div id=drawArea><div id="spinStatus" hidden role="status"></div>
 <section id=tieBreak hidden><h2>Punishment tie-break</h2><p id=tieNames></p><div id=tieCoin aria-hidden=true><span></span><span></span></div><strong id=tieResult aria-live=polite></strong></section>
 <div id=penalties hidden><h2>Punishment wheel</h2><p id=due></p><canvas width=900 height=900 aria-label="Punishment wheel"></canvas><button id=punishSpin class=accent onclick="play('punish')">Spin punishment</button> <button id=punishSkip onclick="play('skip')">Skip</button></div>
-<div id=activeRound hidden><p id=assignment></p><button id=cancelBtn hidden onclick="play('cancel')">Cancel draw</button> <button class=accent id=review onclick="ask()">Record result</button></div>
+<div id=activeRound hidden><p id=assignment></p><button id=roundProof onclick="openProof(rows.find(r=>r.id===game.round.item)?.mission)">Add or view proof</button> <button id=cancelBtn hidden onclick="play('cancel')">Cancel draw</button> <button class=accent id=review onclick="ask()">Record result</button></div>
 <section id=playArea><article><h2>Who?</h2><canvas width=900 height=900 aria-label="Friends wheel"></canvas><button onclick="spin(0)">Spin names</button></article>
 <article><h2>What?</h2><canvas width=900 height=900 aria-label="Challenge wheel"></canvas><button onclick="spin(1)">Spin challenges</button></article><button id=both onclick="spin(2)">Spin both</button></section></div><a href="#scores" id=checkScores>View leaderboard →</a></div>
 <div data-view=wheels hidden><div id=wheelSwitch hidden role=group aria-label="Wheel collection"><button id=showGame aria-pressed=true onclick="switchWheels(false)">Game wheels</button><button id=showTravel aria-pressed=false onclick="switchWheels(true)"></button></div>
@@ -513,7 +539,7 @@ header svg{width:165%;left:-32.5%}
 <option value=week>Total This Week</option><option value=year>Total This Year</option></select></div>
 <select id=gamePick aria-label="Finished game" hidden></select>
 <p id=boardNote hidden></p><p id=goal></p><div id=ranks></div>
-<p id=finalText></p>
+<p id=finalText></p><button id=recapBtn class=accent onclick="openRecap()">Holiday recap</button>
 
 </div>
 
@@ -548,12 +574,14 @@ header svg{width:165%;left:-32.5%}
 </div>
 <div id="privacy" hidden>
 <h1 tabindex="-1">Privacy Policy</h1>
-<p class="updated">Last updated 26 December 2026</p>
+<p class="updated">Last updated 28 December 2026</p>
 <p class="intro">Stitch Up stores your group’s game online so friends can play together across devices. You can read these pages and browse Community without joining a group.</p>
 <h2>What your group can see</h2>
 <p>We store the group name, optional location and dates, banner choice, display names, challenges, punishments, rules, scores and game history. A friend may add your display name before you join. Use a nickname if you prefer.</p>
 <p>Anyone with the group code can join, see group details and submit ideas. Display names are self-selected and don’t verify identity. The host key controls access to settings and game management. Keep both codes private.</p>
-<h2>What becomes public</h2>
+<p>Daily assignments and completions are saved with your group. Secret missions are drawn from existing group challenges. The assignment is only returned to the first device that requests it for that player that day. With a small challenge list, others may guess the task.</p>
+<p>Proof uploads and verdicts are stored online until deleted. Anyone with your group code can join and view them. The uploader or host can remove a file and its votes. People can save copies. Only upload with permission and avoid identifying details. Recap images are made on your device and shared only if you choose.</p>
+<h2>What becomes public</h2><p>Published packs include a copy of the selected challenge texts and filters and remain public until the creator or host removes the pack. Community votes are saved against a group and name identifier. Only totals are shown publicly.</p>
 <p><b>“Add to community page” is ticked by default.</b> Untick it before submitting to keep a challenge or punishment in your group. Shared text is visible to anyone. The public feed omits author and group names, but anything you type into the text itself will be visible.</p>
 <p>Other groups can copy a public suggestion. Removing the original doesn’t remove copies already added to other groups.</p>
 <h2>Cookies and device storage</h2>
@@ -569,6 +597,18 @@ header svg{width:165%;left:-32.5%}
 <p>You can raise a privacy concern with Ireland’s <a href="https://www.dataprotection.ie/" rel="noreferrer">Data Protection Commission</a> or your local data protection authority.</p>
 </div></div>
 </main>
+<dialog id=todayBox class=features><button class=close aria-label=Close onclick="todayBox.close()">×</button><h2>Today’s missions</h2><p>New picks from your challenges at midnight in Ireland. These are separate from game scores.</p><div id=todayBody></div></dialog>
+<dialog id=proofBox class=features><button class=close aria-label=Close onclick="proofBox.close()">×</button><h2>Group proof</h2>
+<p>Vote on whether each attempt counts. The majority of votes decides the verdict. The host or spinner records the game result separately.</p>
+<details id=proofUpload><summary>Upload a photo or video</summary>
+<form id=proofForm><label>Challenge<input id=proofTask required maxlength=200></label><label>Photo or clip · up to 12 MB<input id=proofFile required type=file accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm"></label>
+<p>Anyone with the group code can see this. Only upload with everyone’s permission. Avoid sensitive details and location data.</p><button class=accent id=proofSend>Share with group</button></form></details>
+<p id=proofStatus role=status></p><button onclick="listProofs().catch(e=>proofStatus.textContent=e.message)">Refresh votes</button><div id=proofList></div></dialog>
+<dialog id=packBox class=features><button class=close aria-label=Close onclick="packBox.close()">×</button><h2>Publish a challenge pack</h2><p>Choose 2–30 of your own shared challenges. The pack title, challenges, modes and filters will be public. This creates a separate copy that stays public until you or the host removes the pack.</p>
+<form id=packForm><label>Pack name<input id=packTitle required maxlength=60></label><div id=packItems></div><p role=status id=packStatus></p><button id=publishPack class=accent>Publish to Community</button></form></dialog>
+<dialog id=recapBox class=features><button class=close aria-label=Close onclick="recapBox.close()">×</button><h2>Holiday recap</h2><p id=recapNote></p>
+<label>Highlight<select id=recapMoment></select></label><canvas width=1080 height=1440 id=recapImage aria-label="Group recap card"></canvas>
+<button class=accent id=recapShare>Share or save image</button><details><summary>All standings</summary><p id=recapText></p></details></dialog>
 <dialog id=invitePanel aria-labelledby=inviteHeading>
 <h2 id=inviteHeading>Invite friends</h2><p id=inviteGroup></p>
 <div>Group code <strong id=inviteNumber></strong></div>
@@ -602,7 +642,7 @@ header svg{width:165%;left:-32.5%}
 <p>Winners are exempt. Two players tied for the last punishment spot flip a coin. Larger ties are drawn at random. Each player who fails gets their own failure penalty.</p>
 <h2>Challenge points</h2><p>New challenges start at 1 point. Changes apply to unscored draws.</p><div id=weightsBox></div><p id=ruleError role=alert></p><button class=accent>Save settings</button>
 </form></dialog>
-<dialog id=win><button class=close aria-label=Close onclick="win.close()">×</button><small id=drawLabel>YOUR DRAW</small><p id=result></p><form id=groupResults hidden><h3>How did everyone do?</h3><div id=playerMarks></div><button class=accent>Save results</button></form><div id=answerBtns><p>Was the challenge completed?</p><button class=accent id=yesBtn onclick="answer(true)">Yes</button> <button id=noBtn onclick="answer(false)">Failed</button></div><button id=doneBtn onclick="win.close()">Done</button></dialog>
+<dialog id=win><button class=close aria-label=Close onclick="win.close()">×</button><small id=drawLabel>YOUR DRAW</small><p id=result></p><button id=winProof hidden onclick="openProof(rows.find(r=>r.id===game.round.item)?.mission)">Add or view proof</button><form id=groupResults hidden><h3>How did everyone do?</h3><div id=playerMarks></div><button class=accent>Save results</button></form><div id=answerBtns><p>Was the challenge completed?</p><button class=accent id=yesBtn onclick="answer(true)">Yes</button> <button id=noBtn onclick="answer(false)">Failed</button></div><button id=doneBtn onclick="win.close()">Done</button></dialog>
 <script>
 function theme(dark){
  document.body.classList.toggle('dark',dark);themeBtn.textContent=dark?'☀':'☾';themeBtn.title=dark?'Light mode':'Dark mode';themeBtn.setAttribute('aria-pressed',String(dark))
@@ -695,6 +735,7 @@ function updateViews(data,board){
 }
 function renderBoard(){
  if(!totalsData)return
+ $('recapBtn').hidden=!totalsData.counts.games
  const mode=boardView.value,live=mode==='live'
  boardView.options[0].textContent=game.ended?'Finished':game.started?'Live':'Waiting'
  viewWrap.classList.toggle('live',live&&game.started&&!game.ended)
@@ -804,7 +845,7 @@ function showGame(data){
  }
  playArea.hidden=ended||!!queue.length
  activeRound.hidden=!(round.player||round.item)
- assignment.replaceChildren(description())
+ assignment.replaceChildren(description());$('roundProof').hidden=!round.item
  review.hidden=!(round.player&&round.item)
  const btns=playArea.querySelectorAll('button')
  btns[0].disabled=!!round.player;btns[1].disabled=!!round.item;btns[2].disabled=!!(round.item||round.player)
@@ -839,7 +880,7 @@ function description(){
  return content
 }
 function message(title,text,question=false){
- groupResults.hidden=true;drawLabel.textContent=title;result.replaceChildren(text);answerBtns.hidden=!question;doneBtn.hidden=question
+ $('winProof').hidden=!game.round.item;groupResults.hidden=true;drawLabel.textContent=title;result.replaceChildren(text);answerBtns.hidden=!question;doneBtn.hidden=question
  if(!win.open)win.showModal()
 }
 function ask(){
@@ -1679,7 +1720,7 @@ function page(){
  showLobbyAlert()
  if(playPage.hidden)notice.textContent=''
  navBtn.textContent=publicPage?(session?'← Play':'← Join'):'Community'
- if(publicPage)loadFeed()
+ if(publicPage){loadFeed();if($('packShelf').open)loadPacks()}
  window.scrollTo(0,0)
 }
 window.onhashchange=()=>{page();if(!login.inert)readInvitation()}
@@ -1738,6 +1779,7 @@ function render(data){
  addDeleteControl(p,data,'challenge',r.mission,r.id);list.prepend(p)})
  lastRefresh=Date.now()
  game=data.game;tableState=data.lobby
+ if(!todayState||!todayState.daily||!todayState.secret&&rows.length>1&&!todayState.other)refreshDay()
  updateDemo()
  if(displaySpin(data))return
  showGame(data);
@@ -1864,7 +1906,7 @@ async function loadFeed(){
  chTab.classList.toggle('selected',feedKind==='challenge');puTab.classList.toggle('selected',feedKind==='punishment')
  searchBox.placeholder='Search '+feedKind+'s';searchBox.setAttribute('aria-label',searchBox.placeholder)
  feed=[];feedHint.textContent='Loading…';ideas.replaceChildren()
- try{const items=await api('feed',{kind:feedKind});if(n!==feedRequest)return
+ try{const items=await api('rankedFeed',{kind:feedKind});if(n!==feedRequest)return
  feed=items;feedHint.textContent=session?'Add a suggestion to '+groupName.textContent+'.':'Join or create a group to use these '+feedKind+'s.';showFeed()}
  catch(err){if(n===feedRequest)feedHint.textContent=err.message}
 }
@@ -1944,24 +1986,280 @@ function showFeed(){
  ideas.replaceChildren()
  let previous=''
  const query=filterValues($('communityFilters'))
- for(const row of feed){
+ const sort=$('feedSort').value
+ const ordered=feed.slice()
+ if(sort!=='new')ordered.sort((a,b)=>b[sort]-a[sort])
+ for(const row of ordered){
  const {mission,challengeType,filters}=row
  if(!matchesFilters(row,query))continue
  if(challengeType&&feedType.value!=='all'&&feedType.value!==challengeType&&challengeType!=='both')continue
  if(!(mission+' '+(filters?.place||'')).toLowerCase().includes(searchBox.value.toLowerCase()))continue
- if(challengeType&&previous!==challengeType){
- const heading=document.createElement('h3');heading.textContent=typeNames[challengeType];ideas.append(heading);previous=challengeType
- }
  const box=document.createElement('div'),p=document.createElement('p'),b=document.createElement('button')
- box.className='line';p.textContent=mission;tagEntry(p,row)
+ box.className='line';p.textContent=mission;p.append(makeNode('span',typeNames[challengeType],'filterTags'));tagEntry(p,row)
  b.disabled=feedKind==='punishment'?!!game?.rules.tasks.includes(mission):rows.some(r=>r.mission===mission);b.textContent=b.disabled?'Added ✓':session?'＋ Add to group':'Join group'
  b.onclick=async()=>{if(!session){location.hash='';return}
  b.disabled=true;try{await change('import',{mission,challengeType,filters,kind:feedKind});b.textContent='Added ✓'}catch(err){b.disabled=false;b.textContent=err.message}}
- box.append(p,b);ideas.append(box)
+ box.append(p,voteControls(row),b);ideas.append(box)
  }
  if(!ideas.childElementCount)ideas.textContent=feed.length?'No matches.':'No community '+feedKind+'s yet. Share one from your group to get started.'
 }
-feedType.onchange=searchBox.oninput=showFeed
+$('feedSort').onchange=feedType.onchange=searchBox.oninput=showFeed
+function makeNode(tag,text,cls){
+ const el=document.createElement(tag)
+ if(text!=null)el.textContent=text
+ if(cls)el.className=cls
+ return el
+}
+function actionButton(text,fn,cls){
+ const b=makeNode('button',text,cls)
+ b.type='button'
+ b.onclick=async()=>{
+ b.disabled=true
+ try{await fn(b)}catch(err){alert(err.message)}finally{b.disabled=false}
+ }
+ return b
+}
+function sessionPayload(action,values={}){
+ return JSON.stringify({...session,seat:seatToken,action,...values})
+}
+let todayState=null
+async function getToday(){
+ if(!session)return
+ const d=await api('today')
+ todayState=d
+ $('dailySummary').textContent=d.daily||'Add a challenge to unlock today’s pick.'
+ $('todayBody').replaceChildren()
+ for(const kind of ['daily','secret']){
+ const secret=kind==='secret'
+ const box=makeNode('section',null,'featureCard')
+ const done=d.done.filter(x=>x.kind===kind)
+ box.append(makeNode('h3',secret?'Your secret mission':'Daily challenge'))
+ if(!d[kind]){
+ box.append(makeNode('p',d.other&&secret?'Return to the device where you first opened this mission.':secret?'Add at least two different challenges to your group.':'Add a challenge in Wheels to begin.'))
+ }else{
+ const copy=makeNode('p',d[kind],'featureMission')
+ const actions=makeNode('div',null,'featureActions')
+ if(secret){
+ const reveal=actionButton('Reveal privately',b=>{
+ copy.hidden=actions.hidden=!copy.hidden
+ b.textContent=copy.hidden?'Reveal privately':'Hide mission'
+ })
+ box.append(makeNode('p','Keep your screen to yourself. Posting proof reveals your task to the group.'),reveal)
+ copy.hidden=actions.hidden=true
+ }
+ box.append(copy,actions)
+ if(done.some(x=>x.owner===lobbyData.user))actions.append(makeNode('b','✓ Completed'))
+ else actions.append(actionButton('Mark complete',async()=>{
+ await api('complete',{kind,options:{day:d.day}})
+ await getToday()
+ },'accent'))
+ actions.append(actionButton('Add proof',()=>openProof(d[kind])))
+ if(!secret)box.append(makeNode('p',done.length?'Completed by '+done.map(x=>x.owner).join(', '):'Nobody has marked this complete yet.'))
+ }
+ $('todayBody').append(box)
+ }
+}
+async function openToday(){
+ $('todayBox').showModal()
+ $('todayBody').textContent='Loading…'
+ try{await getToday()}catch(e){$('todayBody').textContent=e.message}
+}
+$('todayBox').onclose=()=>$('todayBody').replaceChildren()
+let todayBusy=false
+async function refreshDay(){
+ if(!session||document.hidden||todayBusy||$('todayBox').open)return
+ const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Dublin'}).format(Date.now())
+ if(todayState?.day===day&&todayState.daily&&(todayState.secret||todayState.other||rows.length<2))return
+ if(!rows.length){$('dailySummary').textContent='Add a challenge to begin.';return}
+ todayBusy=true
+ try{await getToday();if(!$('todayBox').open)$('todayBody').replaceChildren()}catch{$('dailySummary').textContent='Open today’s missions'}finally{todayBusy=false}
+}
+setInterval(refreshDay,30000)
+const proofURLs=new Map()
+function releaseProof(){
+ for(const url of proofURLs.values())URL.revokeObjectURL(url)
+ proofURLs.clear()
+}
+$('proofBox').onclose=()=>{releaseProof();$('proofList').replaceChildren();$('proofForm').reset()}
+async function openProof(caption=''){
+ $('proofTask').value=caption
+ $('proofUpload').open=!!caption
+ $('proofStatus').textContent=''
+ $('proofBox').showModal()
+ try{await listProofs()}catch(e){$('proofStatus').textContent=e.message}
+}
+async function listProofs(){
+ const {entries}=await api('proofList')
+ if(!$('proofBox').open)return
+ const list=$('proofList')
+ list.replaceChildren()
+ releaseProof()
+ if(!entries.length)list.textContent='No proof yet. Upload a photo or short clip for the group to judge.'
+ for(const item of entries){
+ const article=makeNode('article',null,'featureCard')
+ const isMe=item.owner===lobbyData.user
+ article.append(makeNode('b',item.owner+' · '+new Date(item.created).toLocaleDateString('en-IE')),makeNode('p',item.mission,'featureMission'))
+ const video=item.media.startsWith('video')
+ const controls=makeNode('div',null,'featureActions')
+ const verdict=makeNode('p')
+ const update=()=>{
+ verdict.textContent=(item.yes>item.no?'Accepted':item.no>item.yes?'Rejected':item.yes?'Tied':'Awaiting votes')+' · '+item.yes+' yes / '+item.no+' no'
+ for(const b of controls.querySelectorAll('[data-vote]'))b.setAttribute('aria-pressed',String(+b.dataset.vote===item.mine))
+ }
+ article.append(actionButton(video?'View video':'View photo',async b=>{
+ const res=await fetch('/api/club',{method:'POST',headers:{'Content-Type':'application/json'},body:sessionPayload('readProof',{entryId:item.id})})
+ if(!res.ok)throw Error('Could not open this upload.')
+ const blob=await res.blob()
+ if(!b.isConnected)return
+ const el=makeNode(video?'video':'img')
+ if(video){el.controls=true;el.playsInline=true}else el.alt=item.mission
+ el.src=URL.createObjectURL(blob);proofURLs.set(item.id,el.src)
+ b.replaceWith(el)
+ }),verdict,controls)
+ if(!isMe)for(const mode of [1,-1]){
+ const btn=actionButton(mode===1?'Counts':'Doesn’t count',async()=>{
+ await api('voteProof',{entryId:item.id,mode})
+ await listProofs()
+ })
+ btn.dataset.vote=mode;controls.append(btn)
+ }
+ if(isMe||host)controls.append(actionButton('Delete',async()=>{
+ if(!confirm('Delete this upload and its votes?'))return
+ await api('deleteProof',{entryId:item.id});await listProofs()
+ },'removeProof'))
+ update();list.append(article)
+ }
+}
+$('proofForm').onsubmit=async event=>{
+ event.preventDefault()
+ const file=$('proofFile').files[0],status=$('proofStatus')
+ if(!file||file.size>12*1024*1024){status.textContent='Select a file up to 12 MB.';return}
+ const form=new FormData()
+ form.append('data',sessionPayload('uploadProof',{mission:$('proofTask').value}))
+ form.append('file',file)
+ $('proofSend').disabled=true;status.textContent='Uploading…'
+ try{
+ const res=await fetch('/api/club',{method:'POST',body:form})
+ if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||'Upload failed.')
+ $('proofForm').reset();$('proofUpload').open=false;status.textContent='Shared with your group.'
+ await listProofs()
+ }catch(err){status.textContent=err.message}finally{$('proofSend').disabled=false}
+}
+function openPackBuilder(){
+ const list=$('packItems');list.replaceChildren()
+ const shared=rows.filter(r=>r.shared&&r.author===lobbyData.user)
+ for(const row of shared){
+ const label=makeNode('label'),input=makeNode('input')
+ input.type='checkbox';input.value=row.id
+ label.append(input,document.createTextNode(' '+row.mission));list.append(label)
+ }
+ $('publishPack').disabled=shared.length<2
+ $('packStatus').textContent=shared.length<2?'You need at least two publicly shared challenges of your own.':''
+ $('packBox').showModal()
+}
+$('packForm').onsubmit=async event=>{
+ event.preventDefault()
+ const ids=Array.from($('packItems').querySelectorAll(':checked'),el=>+el.value)
+ $('publishPack').disabled=true
+ try{
+ await api('publishPack',{title:$('packTitle').value,options:{ids}})
+ $('packForm').reset();$('packBox').close()
+ $('packShelf').open=true
+ await loadPacks()
+ }catch(e){$('packStatus').textContent=e.message}finally{$('publishPack').disabled=false}
+}
+async function loadPacks(){
+ const list=$('packList')
+ $('buildPack').hidden=!session
+ list.textContent='Loading packs…'
+ try{
+ const packs=await api('packs')
+ list.replaceChildren()
+ if(!packs.length)list.textContent='No packs yet. Publish a set of your shared challenges here.'
+ for(const pack of packs){
+ const box=makeNode('details'),items=makeNode('ol')
+ box.append(makeNode('summary',pack.title+' · '+pack.items.length))
+ for(const task of pack.items)items.append(makeNode('li',task))
+ box.append(items,actionButton(session?'Add pack to group':'Join a group',async b=>{
+ if(!session){location.hash='';return}
+ const result=await api('importPack',{entryId:pack.id})
+ b.textContent=result.added?result.added+' added to Wheels':'Already on Wheels'
+ await sync()
+ },'accent'))
+ if(pack.owned)box.append(actionButton('Remove pack',async()=>{
+ if(!confirm('Remove this public pack? Imported copies stay in other groups.'))return
+ await api('removePack',{entryId:pack.id});await loadPacks()
+ }))
+ list.append(box)
+ }
+ }catch(e){list.textContent=e.message}
+}
+$('packShelf').ontoggle=()=>{if($('packShelf').open)loadPacks()}
+function voteControls(row){
+ const panel=makeNode('div',null,'featureActions votes')
+ const count=makeNode('b',String(row.score))
+ for(const mode of [1,-1]){
+ const b=actionButton(mode===1?'▲':'▼',async()=>{
+ if(!session){location.hash='';return}
+ await api('rate',{mission:row.mission,kind:feedKind,challengeType:row.challengeType,filters:row.filters,mode:row.mine===mode?0:mode})
+ await loadFeed()
+ })
+ b.setAttribute('aria-label',(mode===1?'Upvote ':'Downvote ')+row.mission)
+ b.setAttribute('aria-pressed',String(row.mine===mode))
+ panel.append(b)
+ if(mode===1)panel.append(count)
+ }
+ return panel
+}
+function openRecap(){
+ const games=finishedBoards.filter(g=>g.ended)
+ if(game.ended)games.unshift({board:game.final,history:game.history,recap:game.recap})
+ const card=$('recapImage'),ctx=card.getContext('2d')
+ const board=totalsData.members.filter(m=>m.games>0).sort((a,b)=>b.wins-a.wins||b.points-a.points)
+ const rounds=games.reduce((n,g)=>n+(g.recap?.rounds||0),0)
+ const passes=games.reduce((n,g)=>n+(g.recap?.passes||0),0)
+ const forfeits=games.reduce((n,g)=>n+(g.recap?.forfeits||0),0)
+ const old=games.some(g=>!g.recap)
+ const quantity=(n,unit,plural=unit+'s')=>n+' '+(n===1?unit:plural)
+ const totals=[quantity(games.length,'finished game'),quantity(rounds,'round'),quantity(passes,'success','successes'),quantity(forfeits,'forfeit')].join(' · ')
+ const highlights=games.flatMap(g=>[g.recap?.lastForfeit,...(g.history||[])].filter(Boolean))
+ const pick=$('recapMoment');pick.replaceChildren(new Option('No highlight',''))
+ for(const text of [...new Set(highlights)])pick.add(new Option(text,text))
+ const title=currentTrip.destination||groupName.textContent
+ const textSummary=board.map(m=>m.name+' · '+quantity(m.wins,'win')+' · '+quantity(m.points,'pt')).join('\n')
+ $('recapText').textContent=totals+'\n'+textSummary
+ $('recapNote').textContent=old?'Older games count towards wins and points. Round and forfeit totals only cover games with tracking.':'Only finished games count. Pick a moment to add to the card.'
+ function paint(){
+ ctx.fillStyle='#102741';ctx.fillRect(0,0,1080,1440)
+ function line(text,x,y,size,color='#fff',max=900){
+ ctx.fillStyle=color;ctx.font='800 '+size+'px system-ui';ctx.fillText(text,x,y,max)
+ }
+ line('STITCH UP   /   GROUP RECAP',72,110,37,'#65e8c8')
+ line(title,72,235,85,'#ffcf49')
+ line(groupName.textContent===title?'Final standings':groupName.textContent,72,302,40)
+ line(totals,72,394,36,'#65e8c8',935)
+ line('PLAYER',76,512,30);line('WINS',706,512,30);line('PTS',896,512,30)
+ board.slice(0,8).forEach((m,i)=>{
+ const y=592+74*i,color=m.wins===board[0].wins&&m.points===board[0].points?'#ffcf49':'#fff'
+ line(m.name,76,y,46,color,580);line(m.wins,734,y,43,color,130);line(m.points,896,y,43,color,150)
+ })
+ if(board.length>8)line('Top 8 of '+board.length,76,1170,30)
+ if(pick.value)line(pick.value,76,1240,38,'#ffcf49',925)
+ line(old?'Some activity totals are partial':'lads-holiday-wheel.live',76,1360,32,'#65e8c8')
+ }
+ pick.onchange=paint;paint()
+ $('recapBox').showModal()
+}
+$('recapShare').onclick=async()=>{
+ const blob=await new Promise(resolve=>$('recapImage').toBlob(resolve))
+ const file=new File([blob],'stitch-up-recap.png',{type:'image/png'})
+ if(navigator.canShare?.({files:[file]})){
+ try{await navigator.share({files:[file]});return}catch(err){if(err.name==='AbortError')return}
+ }
+ const link=makeNode('a');link.href=URL.createObjectURL(blob);link.download=file.name;link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
+
 async function watchLobby(){
  if(!document.hidden&&!room.hidden&&session&&!busy&&!polling){
  polling=true

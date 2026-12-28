@@ -133,11 +133,31 @@ export default {async fetch(req,{DB}){
  return reply({ok:true},201)
  }
  if(path!='/api/club'||req.method!=='POST'||!req.headers.get('Content-Type')?.startsWith('application/json'))return reply({},404)
- let {outingId,openingId,teamCount,team,leaveToken,challengeType="both",entryId,seat,player,archiveId,kind,newKey,useDevice,remember,version,mode,completed,options,trip={},hostKey,action,code,name,title,mission,shared}=await req.json().catch(()=>null)||{}
+ let {filters:rawFilters={},outingId,openingId,teamCount,team,leaveToken,challengeType="both",entryId,seat,player,archiveId,kind,newKey,useDevice,remember,version,mode,completed,options,trip={},hostKey,action,code,name,title,mission,shared}=await req.json().catch(()=>null)||{}
  const q=(sql,...args)=>DB.prepare(sql).bind(...args)
- const publicTasks="SELECT json_extract(t.value,'$.text') AS mission FROM games g,json_each(g.state,'$.posts') t WHERE json_extract(t.value,'$.shared')=1"
- if(action==='feed'&&kind==='punishment')return reply((await DB.prepare(publicTasks+" GROUP BY mission ORDER BY MAX(json_extract(t.value,'$.time')) DESC").all()).results)
- if(action==='feed')return reply((await DB.prepare(`SELECT mission,challengeType FROM missions WHERE shared=1 GROUP BY challengeType,mission ORDER BY CASE challengeType WHEN 'everyone' THEN 0 WHEN 'individual' THEN 1 ELSE 2 END,max(id) DESC`).all()).results)
+ const filters={}
+ const choices={format:['Teams','Solo','Either'],setting:['Indoors','Outdoors','Either'],duration:['Under 5 minutes','5–15 minutes','Over 15 minutes'],cost:['Free','Costs money']}
+ for(const [field,options] of Object.entries(choices)){
+ const value=rawFilters?.[field]
+ if(!value)continue
+ if(!options.includes(value))return fail('Invalid filter.')
+ filters[field]=value
+ }
+ if(rawFilters?.place){
+ filters.place=clean(rawFilters.place,60)
+ if(!filters.place)return fail('Enter a location up to 60 characters.')
+ }
+ if(rawFilters?.players!=null&&rawFilters.players!==''){
+ const n=Number(rawFilters.players)
+ if(!Number.isSafeInteger(n)||n<1||n>9999)return fail('Enter a whole player count between 1 and 9999.')
+ filters.players=n
+ }
+ const encoded=JSON.stringify(filters)
+ const publicTasks="SELECT json_extract(t.value,'$.text') AS mission,coalesce(json_extract(t.value,'$.challengeType'),'both') AS challengeType,coalesce(json_extract(t.value,'$.filters'),'{}') AS filters FROM games g,json_each(g.state,'$.posts') t WHERE json_extract(t.value,'$.shared')=1"
+ if(action==='feed'){
+ const sql=kind==='punishment'?publicTasks+" GROUP BY mission,challengeType,filters ORDER BY challengeType,MAX(json_extract(t.value,'$.time')) DESC":`SELECT mission,challengeType,filters FROM missions WHERE shared=1 GROUP BY challengeType,mission,filters ORDER BY CASE challengeType WHEN 'everyone' THEN 0 WHEN 'individual' THEN 1 ELSE 2 END,max(id) DESC`
+ return reply((await DB.prepare(sql).all()).results.map(r=>({...r,filters:JSON.parse(r.filters)})))
+ }
  const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('')
  const cookieName='__Host-mission'
  const cookie=(value,age)=>{headers['Set-Cookie']=cookieName+'='+value+'; Path=/; Max-Age='+age+'; Secure; HttpOnly; SameSite=Lax'}
@@ -228,8 +248,8 @@ export default {async fetch(req,{DB}){
  if(kind!=='punishment'&&(action==='add'||action==='import')){
  const text=clean(mission,200)
  if(!text)return fail('Enter a challenge of up to 200 characters.')
- if(action==='import'&&!await q('SELECT id FROM missions WHERE shared=1 AND mission=? AND challengeType=?',text,challengeType).first())return fail('That challenge is unavailable.')
- if(!(await q('INSERT OR IGNORE INTO missions(club,author,mission,shared,challengeType) VALUES(?,?,?,?,?)',key,user,text,Number(action==='add'&&shared===true),challengeType).run()).meta.changes)return fail('Already on your wheel.')
+ if(action==='import'&&!await q('SELECT id FROM missions WHERE shared=1 AND mission=? AND challengeType=? AND filters=?',text,challengeType,encoded).first())return fail('That challenge is unavailable.')
+ if(!(await q('INSERT OR IGNORE INTO missions(club,author,mission,shared,challengeType,filters) VALUES(?,?,?,?,?,?)',key,user,text,Number(action==='add'&&shared===true),challengeType,encoded).run()).meta.changes)return fail('Already on your wheel.')
  }
  const names=people.map(p=>p.label)
  if(action==='deleteArchive'){
@@ -238,12 +258,14 @@ export default {async fetch(req,{DB}){
  }
  let snapshot
  const saved=await q('SELECT revision,state FROM games WHERE club=?',key).first()
- const rows=(await q('SELECT id,mission,author,shared,challengeType FROM missions WHERE club=? ORDER BY id',key).all()).results
+ const rows=(await q('SELECT id,mission,author,shared,challengeType,filters FROM missions WHERE club=? ORDER BY id',key).all()).results
+ for(const row of rows)row.filters=JSON.parse(row.filters)
  let revision=saved?.revision||0
  const defaults={noRepeats:false,target:10,auto:true,when:'fail',count:1,loss:0,weights:{},tasks:[]}
  const legacy=['Do a robot dance','Speak in rhyme for one turn','Give a 20-second weather report','Do your best celebrity impression','Narrate the next spin like a commentator','Pose like a statue for 15 seconds']
  const game=saved?JSON.parse(saved.state):{rules:defaults,scores:[],round:{},queue:[],history:[],ended:false}
  game.rules.gameMode??=game.started||game.participants?.length||game.ended?'individual':'everyone'
+ const eligibleTasks=()=>game.posts.filter(p=>!p.challengeType||eligible(p)).map(p=>p.text)
  const eligible=row=>row.challengeType==='both'||row.challengeType===game.rules.gameMode
  game.drawn??=[]
  game.rules.noRepeats??=false
@@ -283,7 +305,7 @@ export default {async fetch(req,{DB}){
  game.started=false;game.ended=true;game.finishReason=reason;game.finishedAt=Date.now()
  game.final=participants().map(name=>({name,points:score(name)})).sort((a,b)=>b.points-a.points)
  const top=game.final[0].points
- if(game.rules.tasks.length&&['end','both'].includes(game.rules.when)){
+ if(eligibleTasks().length&&['end','both'].includes(game.rules.when)){
  const losers=game.final.filter(s=>s.points<top&&(!teams()||roster().includes(s.name))&&!game.queue.includes(s.name))
  while(losers.length&&game.queue.length<game.rules.count){
  const tied=losers.filter(s=>s.points===losers.at(-1).points)
@@ -318,7 +340,7 @@ export default {async fetch(req,{DB}){
  const text=clean(mission,120).replace(/[\r\n]+/g,' ')
  if(!text)return fail('Enter a punishment of 1–120 characters.')
  if(text!==entryId&&game.rules.tasks.includes(text))return fail('Already on your wheel.')
- post.text=text
+ Object.assign(post,{text,challengeType,filters})
  game.rules.tasks[index]=text
  game.usedTasks=game.usedTasks.map(t=>t===entryId?text:t)
  }
@@ -329,8 +351,8 @@ export default {async fetch(req,{DB}){
  const text=clean(mission,200)
  if(!text)return fail('Enter a challenge of up to 200 characters.')
  if(rows.some(x=>x.id!==entryId&&x.mission===text))return fail('Already on your wheel.')
- deleteMission=q('UPDATE missions SET mission=?,challengeType=? WHERE changes()=1 AND club=? AND id=?',text,challengeType,key,entryId)
- Object.assign(row,{mission:text,challengeType})
+ deleteMission=q('UPDATE missions SET mission=?,challengeType=?,filters=? WHERE changes()=1 AND club=? AND id=?',text,challengeType,encoded,key,entryId)
+ Object.assign(row,{mission:text,challengeType,filters})
  }
  if(deleting){
  if(kind==='challenge'){
@@ -442,8 +464,8 @@ export default {async fetch(req,{DB}){
  if(!text)return fail('Enter a punishment of 1–120 characters.')
  if(game.rules.tasks.includes(text))return fail('Already on your wheel.')
  if(game.rules.tasks.length>=100)return fail('Wheel full. Ask the host to remove an entry.')
- if(action==='import'&&!await q('SELECT 1 FROM ('+publicTasks+') WHERE mission=? LIMIT 1',text).first())return fail('This suggestion is unavailable.')
- game.posts.push({text,author:user,shared:action==='add'&&shared===true,time:Date.now()})
+ if(action==='import'&&!await q('SELECT 1 FROM ('+publicTasks+') WHERE mission=? AND challengeType=? AND filters=? LIMIT 1',text,challengeType,encoded).first())return fail('This suggestion is unavailable.')
+ game.posts.push({text,challengeType,filters,author:user,shared:action==='add'&&shared===true,time:Date.now()})
  game.rules.tasks.push(text)
  }
  if(action==='setMode'){
@@ -507,7 +529,7 @@ export default {async fetch(req,{DB}){
  const delta=passed?(game.rules.weights[r.item]||1):-Math.min(s.points,game.rules.loss)
  s.points+=delta
  if(!r.teams)event(name+' · '+(passed?'Completed +':'Failed ')+delta+' · '+task)
- if(!passed&&roster().includes(name)&&game.rules.tasks.length&&['fail','both'].includes(game.rules.when))game.queue.push(name)
+ if(!passed&&roster().includes(name)&&eligibleTasks().length&&['fail','both'].includes(game.rules.when))game.queue.push(name)
  if(passed&&game.rules.auto&&s.points>=game.rules.target)reached=true
  })
  if(r.teams)r.teams.forEach((t,i)=>event('Team '+t.number+' · '+(completed[i]?'Completed':'Failed')+' · '+task))
@@ -539,7 +561,7 @@ export default {async fetch(req,{DB}){
  if(!game.queue.length)return fail('No punishment due.')
  if(action==='punish'){
  const shared=game.ended&&game.rules.samePunishment
- const pool=game.rules.tasks.filter(t=>!game.usedTasks.includes(t))
+ const pool=eligibleTasks().filter(t=>!game.usedTasks.includes(t))
  if(!pool.length)return fail('Add another punishment or skip this turn.')
  const who=game.queue.splice(0,shared?game.queue.length:1).join(', ')
  const index=Math.floor(Math.random()*pool.length)

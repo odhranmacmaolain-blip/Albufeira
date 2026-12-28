@@ -98,7 +98,7 @@ function guidePage(path){
  <footer><b>More from Stitch Up</b>${Object.entries(guides).filter(([key])=>key!==path).map(([key,v])=>'<a href="'+key+'">'+v.label+'</a>').join('')}<a href="/#privacy">Privacy policy</a></footer>
  ${g.purpose==='trip'?'<script>'+pickerScript+'</script>':''}</body></html>`
 }
-export default {async fetch(req,{DB}){
+export default {async fetch(req,{DB,BUCKET}){
  const path=new URL(req.url).pathname
  const headers={'Cache-Control':'no-store'}
  if(path==='/favicon.svg')return new Response(`<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 96 96">
@@ -132,8 +132,18 @@ export default {async fetch(req,{DB}){
  if(!writes[1].meta.changes)return reply({error:'Too many messages. Please try again in a minute.'},429)
  return reply({ok:true},201)
  }
- if(path!='/api/club'||req.method!=='POST'||!req.headers.get('Content-Type')?.startsWith('application/json'))return reply({},404)
- let {filters:rawFilters={},outingId,openingId,teamCount,team,leaveToken,challengeType="both",entryId,seat,player,archiveId,kind,newKey,useDevice,remember,version,mode,completed,options,trip={},hostKey,action,code,name,title,mission,shared}=await req.json().catch(()=>null)||{}
+ if(path!=='/api/club'||req.method!=='POST')return reply({},404)
+ const multipart=req.headers.get('Content-Type')?.startsWith('multipart/form-data')
+ if(!multipart&&!req.headers.get('Content-Type')?.startsWith('application/json'))return reply({},404)
+ let upload,payload
+ if(multipart){
+ if(req.headers.get('Origin')!==new URL(req.url).origin||Number(req.headers.get('Content-Length'))>13*1024*1024)return fail('Invalid upload or file too large.')
+ const form=await req.formData().catch(()=>null)
+ upload=form?.get('file')
+ try{payload=JSON.parse(form?.get('data'))}catch{return fail('Invalid upload.')}
+ if(payload?.action!=='uploadProof')return fail('Invalid upload.')
+ }else payload=await req.json().catch(()=>null)
+ let {filters:rawFilters={},outingId,openingId,teamCount,team,leaveToken,challengeType="both",entryId,seat,player,archiveId,kind,newKey,useDevice,remember,version,mode,completed,options,trip={},hostKey,action,code,name,title,mission,shared}=payload||{}
  const q=(sql,...args)=>DB.prepare(sql).bind(...args)
  const filters={}
  const choices={format:['Teams','Solo','Either'],setting:['Indoors','Outdoors','Either'],duration:['Under 5 minutes','5–15 minutes','Over 15 minutes'],cost:['Free','Costs money']}
@@ -154,11 +164,23 @@ export default {async fetch(req,{DB}){
  }
  const encoded=JSON.stringify(filters)
  const publicTasks="SELECT json_extract(t.value,'$.text') AS mission,coalesce(json_extract(t.value,'$.challengeType'),'both') AS challengeType,coalesce(json_extract(t.value,'$.filters'),'{}') AS filters FROM games g,json_each(g.state,'$.posts') t WHERE json_extract(t.value,'$.shared')=1"
- if(action==='feed'){
- const sql=kind==='punishment'?publicTasks+" GROUP BY mission,challengeType,filters ORDER BY challengeType,MAX(json_extract(t.value,'$.time')) DESC":`SELECT mission,challengeType,filters FROM missions WHERE shared=1 GROUP BY challengeType,mission,filters ORDER BY CASE challengeType WHEN 'everyone' THEN 0 WHEN 'individual' THEN 1 ELSE 2 END,max(id) DESC`
- return reply((await DB.prepare(sql).all()).results.map(r=>({...r,filters:JSON.parse(r.filters)})))
- }
  const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('')
+ if(action==='packs'&&!code){
+ const packs=(await DB.prepare('SELECT id,title,items,created FROM packs ORDER BY created DESC LIMIT 100').all()).results
+ return reply(packs.map(p=>({...p,items:JSON.parse(p.items).map(r=>r.mission)})))
+ }
+ if(action==='feed'||action==='rankedFeed'){
+ const sql=kind==='punishment'?publicTasks+" GROUP BY mission,challengeType,filters ORDER BY MAX(json_extract(t.value,'$.time')) DESC":`SELECT mission,challengeType,filters FROM missions WHERE shared=1 GROUP BY challengeType,mission,filters ORDER BY max(id) DESC`
+ const entries=(await DB.prepare(sql).all()).results
+ if(action==='feed')return reply(entries.map(r=>({...r,filters:JSON.parse(r.filters)})))
+ const voter=typeof code==='string'&&typeof name==='string'?await digest(JSON.stringify([await digest(code),name.trim().toLowerCase()])):''
+ const totals=(await q('SELECT item,sum(value) AS score,sum(CASE WHEN created>? THEN value ELSE 0 END) AS trending,max(CASE WHEN voter=? THEN value END) AS mine FROM ratings GROUP BY item',Date.now()-604800000,voter).all()).results
+ const byItem=new Map(totals.map(t=>[t.item,t]))
+ return reply(entries.map(r=>{
+ const t=byItem.get(JSON.stringify([kind,r.mission,r.challengeType,r.filters]))
+ return {...r,filters:JSON.parse(r.filters),score:t?.score||0,trending:t?.trending||0,mine:t?.mine||0}
+ }))
+ }
  const cookieName='__Host-mission'
  const cookie=(value,age)=>{headers['Set-Cookie']=cookieName+'='+value+'; Path=/; Max-Age='+age+'; Secure; HttpOnly; SameSite=Lax'}
  const token=req.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-mission=([0-9a-f]{64})(?:;|$)/)?.[1]
@@ -230,6 +252,109 @@ export default {async fetch(req,{DB}){
  const people=(await q('SELECT label,nick FROM members WHERE club=? ORDER BY rowid',key).all()).results
  const user=people.find(p=>p.nick===nick)?.label
  if(!user)return action==='sync'||action==='pulse'?reply({error:'You are no longer in this group.'},401):fail('Join the group first.')
+ // Group features use the same membership check as gameplay. Only the requesting
+ // device receives its secret. No object storage URLs are exposed to clients.
+ const hubNow=Date.now()
+ const day=['today','complete'].includes(action)?new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Dublin'}).format(hubNow):null
+ if(action==='packs'){
+ const packs=(await q('SELECT * FROM packs WHERE club=? OR id IN (SELECT id FROM packs ORDER BY created DESC LIMIT 100) ORDER BY created DESC',key).all()).results
+ return reply(packs.map(p=>({id:p.id,title:p.title,created:p.created,items:JSON.parse(p.items).map(r=>r.mission),owned:p.club===key&&(isHost||p.owner===user)})))
+ }
+ const deviceTag=()=>digest(JSON.stringify([key,nick,trusted&&id?id:seat]))
+ if(action==='today'||action==='complete'){
+ if(typeof seat!=='string'||seat.length<16)return fail('Reopen the group to access missions.')
+ const tag=await deviceTag()
+ if(action==='complete'){
+ if(!['daily','secret'].includes(kind)||options?.day!==day)return fail('Refresh for today’s mission.')
+ const assigned=await q('SELECT * FROM assignments WHERE club=? AND day=? AND owner=?',key,day,kind==='daily'?'':user).first()
+ if(!assigned||kind==='secret'&&assigned.device!==tag)return fail('Open your mission on the original device.')
+ await q('INSERT OR IGNORE INTO completions VALUES(?,?,?,?)',key,day,user,kind).run()
+ }
+ const assigned=async owner=>q('SELECT mission,device FROM assignments WHERE club=? AND day=? AND owner=?',key,day,owner).first()
+ async function getTask(owner,avoid){
+ let task=await assigned(owner)
+ if(!task){
+ const chosen=await q("SELECT mission FROM missions WHERE club=? AND mission<>? ORDER BY mission IN (SELECT mission FROM assignments WHERE club=? AND day=?),mission IN (SELECT mission FROM assignments WHERE club=? AND owner=? AND day<? ORDER BY day DESC LIMIT 1),(author=?),random() LIMIT 1",key,avoid,key,day,key,owner,day,owner).first()
+ if(!chosen)return null
+ await q('INSERT OR IGNORE INTO assignments VALUES(?,?,?,?,?)',key,day,owner,owner?tag:'',chosen.mission).run()
+ task=await assigned(owner)
+ }
+ return task
+ }
+ const daily=await getTask('','')
+ const secret=await getTask(user,daily?.mission||'')
+ const done=(await q('SELECT owner,kind FROM completions WHERE club=? AND day=? AND (kind=? OR owner=?)',key,day,'daily',user).all()).results
+ return reply({day,daily:daily?.mission,secret:secret?.device===tag?secret.mission:null,other:!!secret&&secret.device!==tag,done})
+ }
+ if(action==='publishPack'){
+ const ids=options?.ids
+ const label=clean(title,60)
+ if(!label||!Array.isArray(ids)||ids.length<2||ids.length>30||!ids.every(Number.isSafeInteger))return fail('Name your pack and choose 2–30 challenges.')
+ const list=(await q('SELECT mission,challengeType,filters FROM missions WHERE club=? AND author=? AND shared=1 AND id IN ('+ids.map(()=>'?').join(',')+') ORDER BY id',key,user,...ids).all()).results
+ if(list.length!==ids.length)return fail('Only public challenges can be published. Refresh and retry.')
+ const pack=crypto.randomUUID()
+ await q('INSERT INTO packs VALUES(?,?,?,?,?,?)',pack,key,user,label,JSON.stringify(list),hubNow).run()
+ return reply({pack})
+ }
+ if(['importPack','removePack'].includes(action)){
+ const pack=await q('SELECT * FROM packs WHERE id=?',clean(entryId,50)).first()
+ if(!pack)return fail('Pack unavailable.')
+ if(action==='removePack'){
+ if(pack.club!==key||!isHost&&pack.owner!==user)return fail('Only the publisher or their host can remove a pack.')
+ await q('DELETE FROM packs WHERE id=?',pack.id).run()
+ return reply({ok:true})
+ }
+ const writes=JSON.parse(pack.items).map(row=>q('INSERT OR IGNORE INTO missions(club,author,mission,shared,challengeType,filters) VALUES(?,?,?,0,?,?)',key,user,row.mission,row.challengeType,row.filters))
+ const results=await DB.batch(writes)
+ return reply({added:results.reduce((n,x)=>n+x.meta.changes,0)})
+ }
+ if(action==='rate'){
+ if(![-1,0,1].includes(mode)||!['challenge','punishment'].includes(kind))return fail('Invalid rating.')
+ const text=clean(mission,200)
+ const exists=kind==='punishment'?await q('SELECT 1 FROM ('+publicTasks+') WHERE mission=? AND challengeType=? AND filters=? LIMIT 1',text,challengeType,encoded).first():await q('SELECT id FROM missions WHERE shared=1 AND mission=? AND challengeType=? AND filters=?',text,challengeType,encoded).first()
+ if(!exists)return fail('This entry is no longer shared.')
+ const item=JSON.stringify([kind,text,challengeType,encoded])
+ const voter=await digest(JSON.stringify([key,nick]))
+ await q('INSERT OR REPLACE INTO ratings VALUES(?,?,?,?)',item,voter,mode,hubNow).run()
+ return reply({ok:true})
+ }
+ if(action==='proofList'){
+ const entries=(await q('SELECT e.id,e.owner,e.mission,e.created,e.media,SUM(CASE WHEN v.value=1 THEN 1 ELSE 0 END) AS yes,SUM(CASE WHEN v.value=-1 THEN 1 ELSE 0 END) AS no,MAX(CASE WHEN v.owner=? THEN v.value END) AS mine FROM evidence e LEFT JOIN verdicts v ON v.proof=e.id WHERE e.club=? GROUP BY e.id ORDER BY e.created DESC LIMIT 100',user,key).all()).results
+ return reply({entries})
+ }
+ if(action==='uploadProof'){
+ if(!BUCKET||!upload||typeof upload.arrayBuffer!=='function'||!upload.size||upload.size>12*1024*1024)return fail('Choose a photo or video up to 12 MB.')
+ const caption=clean(mission,200)
+ if(!caption)return fail('Name the challenge.')
+ const bytes=new Uint8Array(await upload.arrayBuffer())
+ const mark=String.fromCharCode(...bytes.slice(0,16))
+ const media=mark.startsWith('\xff\xd8\xff')?'image/jpeg':mark.startsWith('\x89PNG\r\n\x1a\n')?'image/png':mark.startsWith('RIFF')&&mark.slice(8,12)==='WEBP'?'image/webp':mark.startsWith('\x1aE\xdf\xa3')?'video/webm':mark.slice(4,8)==='ftyp'&&/^(isom|iso[2-9]|mp4[12]|avc1|M4V |qt  )/.test(mark.slice(8))?(mark.slice(8,10)==='qt'?'video/quicktime':'video/mp4'):null
+ if(!media)return fail('Use JPG, PNG, WebP, MP4, MOV or WebM.')
+ const proof=crypto.randomUUID(),path='proof/'+key+'/'+proof
+ const inserted=await q('INSERT INTO evidence SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM evidence WHERE club=?)<100',proof,key,user,caption,media,hubNow,key).run()
+ if(!inserted.meta.changes)return fail('Group limit reached. Delete an old upload first.')
+ try{await BUCKET.put(path,bytes)}catch{await q('DELETE FROM evidence WHERE id=?',proof).run();return fail('Upload failed. Please retry.')}
+ return reply({proof})
+ }
+ if(['readProof','voteProof','deleteProof'].includes(action)){
+ const proof=await q('SELECT * FROM evidence WHERE club=? AND id=?',key,clean(entryId,50)).first()
+ if(!proof)return fail('Proof unavailable.')
+ const path='proof/'+key+'/'+proof.id
+ if(action==='readProof'){
+ const object=await BUCKET.get(path)
+ if(!object)return fail('Media unavailable.')
+ return new Response(object.body,{headers:{...headers,'Content-Type':proof.media,'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"}})
+ }
+ if(action==='voteProof'){
+ if(user===proof.owner||![1,-1].includes(mode))return fail('Only other members can vote.')
+ await q('INSERT OR REPLACE INTO verdicts VALUES(?,?,?)',proof.id,user,mode).run()
+ }else{
+ if(!isHost&&user!==proof.owner)return fail('Only the host or uploader can delete proof.')
+ await BUCKET.delete(path)
+ await DB.batch([q('DELETE FROM verdicts WHERE proof=?',proof.id),q('DELETE FROM evidence WHERE id=?',proof.id)])
+ }
+ return reply({ok:true})
+ }
  if(action==='outing'){
  if(!info?.destination||trip?.destination!==info.destination||!Number.isInteger(kind)||kind<0||kind>3)return fail('Refresh your destination wheels.')
  const byte=new Uint8Array(1)
@@ -523,6 +648,7 @@ export default {async fetch(req,{DB}){
  }
  if(action==='cancel')game.round={}
  if(action==='answer'){
+ game.recap??={rounds:0,passes:0,forfeits:0};game.recap.rounds++
  const players=r.players||(r.player?[r.player]:[])
  let results=r.players?completed:[completed]
  if(r.teams){
@@ -536,6 +662,7 @@ export default {async fetch(req,{DB}){
  let s=game.scores.find(s=>s.name===name)
  if(!s){s={name,points:0};game.scores.push(s)}
  const passed=results[i]
+ if(passed)game.recap.passes++
  const delta=passed?(game.rules.weights[r.item]||1):-Math.min(s.points,game.rules.loss)
  s.points+=delta
  if(!r.teams)event(name+' · '+(passed?'Completed +':'Failed ')+delta+' · '+task)
@@ -559,11 +686,12 @@ export default {async fetch(req,{DB}){
  game.rules.gameMode='everyone'
  seats.length=0
  const board=game.final||participants().map(name=>({name,points:score(name)})).sort((a,b)=>b.points-a.points)
- if(archive)snapshot=JSON.stringify({cancelled:cancelling,teams:game.teams,number:game.number||1,ended:game.ended===true,finishReason:game.finishReason,finishedAt:game.finishedAt,board,target:game.rules.target,history:game.history,player:r.player,mission:rows.find(m=>m.id===r.item)?.mission,queue:game.queue})
- Object.assign(game,{teams:[],usedTasks:[],flip:null,drawn:[],started:false,seats,participants:[],spin:null,turn:1,number:(game.number||1)+(archive?1:0),scores:[],history:[],ended:false,finishReason:null,finishedAt:null,final:null,round:{},queue:[],last:null})
+ if(archive)snapshot=JSON.stringify({recap:game.recap,cancelled:cancelling,teams:game.teams,number:game.number||1,ended:game.ended===true,finishReason:game.finishReason,finishedAt:game.finishedAt,board,target:game.rules.target,history:game.history,player:r.player,mission:rows.find(m=>m.id===r.item)?.mission,queue:game.queue})
+ Object.assign(game,{recap:null,teams:[],usedTasks:[],flip:null,drawn:[],started:false,seats,participants:[],spin:null,turn:1,number:(game.number||1)+(archive?1:0),scores:[],history:[],ended:false,finishReason:null,finishedAt:null,final:null,round:{},queue:[],last:null})
  delete game.openLobby
  }
  if(opening){
+ game.recap={rounds:0,passes:0,forfeits:0}
  game.openLobby={id:crypto.randomUUID(),by:user,persistent:true}
  seats.push({name:user,key:seatKey})
  }
@@ -577,6 +705,7 @@ export default {async fetch(req,{DB}){
  const index=Math.floor(Math.random()*pool.length)
  const task=pool[index]
  game.last={who,index,task}
+ game.recap??={rounds:0,passes:0,forfeits:0};game.recap.forfeits++;game.recap.lastForfeit=who+' · '+task
  if(game.ended&&!shared)game.usedTasks.push(task)
  beginSpin('punish',[null,null,index],[0,0,pool.length])
  game.spin.tasks=pool

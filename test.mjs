@@ -687,13 +687,13 @@ for(const kind of ['challenge','punishment']){
 }
 console.log('Filters on shared, imported and edited entries passed')
 {
- const club={code:'priority10',title:'Priority',hostKey:'the priority pass'}
+ const club={seat:'one-test-browser-1234567',code:'priority10',title:'Priority',hostKey:'the priority pass'}
  const member={code:club.code,name:'Ben',seat:'different-seat-example'}
  const outside={code:'outside55',title:'Other'}
  await call('create',club);await call('join',member);await call('create',outside)
  const added=await call('add',{...club,mission:'Red',shared:true})
  const state=await call('add',{...club,mission:'Green',shared:true,filters:{players:2}})
- assert.equal((await call('today',club)).secret,null)
+ assert.deepEqual((await call('today',club)).secrets,[])
  let round=await call('newGame',{...club,version:state.revision})
  const step=async(action,who=club)=>{
  round=await call(action,{...who,version:round.revision})
@@ -702,26 +702,57 @@ console.log('Filters on shared, imported and edited entries passed')
  await step('sit',member)
  await step('start')
  const daily=await call('today',club)
- const mark=()=>call('complete',{...club,kind:'secret',options:{number:daily.number}})
- assert.ok((await mark()).done.some(x=>x.kind==='secret'))
- assert.ok(daily.secret&&daily.daily&&daily.daily!==daily.secret)
+ const objects=new Map()
+ const BUCKET={put:(id,bytes)=>objects.set(id,bytes),get:id=>({body:objects.get(id)}),delete:id=>objects.delete(id)}
+ async function proofCall(action,opts,file){
+ const payload=JSON.stringify({...opts,action,name:opts.name||'Sam'})
+ const body=new FormData()
+ body.append('data',payload)
+ if(file)body.append('file',file)
+ const res=await worker.fetch(new Request('https://test/api/club',{method:'POST',headers:file?{Origin:'https://test'}:{'Content-Type':'application/json'},body:file?body:payload}),{DB,BUCKET})
+ return res.headers.get('Content-Type').includes('json')?res.json():res
+ }
+ const mark=(number=daily.number,slot=0)=>proofCall('claimSecret',{...club,version:round.revision,options:{number,slot}})
+ const submit=async number=>{
+ const result=await proofCall('uploadProof',{...club,mission:'Game '+number+' · Secret mission 1'},new Blob([new Uint8Array([255,216,255,1])]))
+ assert.ok(result.proof,result.error)
+ return result.proof
+ }
+ assert.equal(daily.secrets.length,3)
+ assert.equal(new Set(daily.secrets.map(m=>m.text)).size,3)
+ assert.match((await mark()).error,/Proof required/)
+ const firstProof=await submit(daily.number)
+ assert.ok((await call('today',club)).secrets[0].hasProof)
+ assert.match((await mark(daily.number,1)).error,/Proof required/)
+ round=await mark()
+ assert.ok(!round.error,round.error)
+ assert.equal(round.game.scores.find(s=>s.name==='Sam').points,1)
+ assert.ok((await mark()).error)
+ assert.ok(!round.game.secretDone)
  assert.equal((await call('today',member)).daily,daily.daily)
- assert.equal((await call('today',{...club,seat:member.seat})).secret,null)
+ assert.deepEqual((await call('today',{...club,seat:member.seat})).secrets,[])
  const done=await call('complete',{...club,options:{day:daily.day},kind:'daily'})
  assert.equal(done.done[0].owner,'Sam')
  clock+=86400000
  assert.notEqual((await call('today',club)).day,daily.day)
  assert.notEqual((await call('today',club)).daily,daily.daily)
  const tomorrow=await call('today',club)
- assert.equal(tomorrow.secret,daily.secret)
- assert.ok(tomorrow.done.some(x=>x.kind==='secret'))
+ assert.deepEqual(tomorrow.secrets.map(m=>m.text),daily.secrets.map(m=>m.text))
+ assert.ok(tomorrow.secrets[0].completed)
  await step('end')
- assert.equal((await call('today',club)).secret,null)
- await step('newGame');await step('sit',member);await step('start')
+ assert.deepEqual((await call('today',club)).secrets,[])
+ await step('newGame')
+ await step('settings',{...club,options:{...round.game.rules,secretCount:5,secretPoints:4,target:4,auto:true}})
+ await step('sit',member);await step('start')
  const next=await call('today',club)
- assert.ok(next.secret&&next.number!==daily.number)
- assert.ok(!next.done.some(x=>x.kind==='secret'))
+ assert.equal(next.secrets.length,5)
  assert.ok((await mark()).error)
+ assert.match((await mark(next.number)).error,/Proof required/)
+ const secondProof=await submit(next.number)
+ round=await mark(next.number)
+ assert.ok(round.game.ended)
+ assert.equal(round.game.final[0].points,4)
+ for(const entryId of [firstProof,secondProof])await proofCall('deleteProof',{...club,entryId})
  const ids=state.rows.map(r=>r.id)
  assert.ok((await call('publishPack',{...member,title:'Bad',options:{ids}})).error)
  const pack=await call('publishPack',{...club,options:{ids}})
@@ -736,16 +767,6 @@ console.log('Filters on shared, imported and edited entries passed')
  for(const mode of [1,-1,0]){
  assert.ok((await call('rate',{...rating,mode})).ok)
  assert.equal((await call('rankedFeed',rating)).find(r=>r.mission==='Green').score,mode)
- }
- const objects=new Map()
- const BUCKET={put:(id,bytes)=>objects.set(id,bytes),get:id=>({body:objects.get(id)}),delete:id=>objects.delete(id)}
- async function proofCall(action,opts,file){
- const payload=JSON.stringify({...opts,action,name:opts.name||'Sam'})
- const body=new FormData()
- body.append('data',payload)
- if(file)body.append('file',file)
- const res=await worker.fetch(new Request('https://test/api/club',{method:'POST',headers:file?{Origin:'https://test'}:{'Content-Type':'application/json'},body:file?body:payload}),{DB,BUCKET})
- return res.headers.get('Content-Type').includes('json')?res.json():res
  }
  const upload=await proofCall('uploadProof',{...club,mission:'Green'},new Blob([new Uint8Array([255,216,255,1])]))
  assert.ok(upload.proof,upload.error)

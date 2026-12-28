@@ -1,0 +1,1 @@
+ALTER TABLE missions ADD COLUMN filters TEXT NOT NULL DEFAULT '{}';

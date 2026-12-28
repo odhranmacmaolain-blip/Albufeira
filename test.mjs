@@ -759,3 +759,50 @@ console.log('Filters on shared, imported and edited entries passed')
  assert.equal(objects.size,0)
  console.log('Daily and private missions, packs, voting and proof isolation passed')
 }
+{
+ const manifest=await (await publicGet('/app.webmanifest')).json()
+ assert.equal(manifest.display,'standalone')
+ for(const icon of manifest.icons)assert.equal((await publicGet(icon.src)).headers.get('Content-Type'),'image/png')
+ assert.ok((await (await publicGet('/qr.js')).text()).includes('createSvgTag'))
+ new Function(await (await publicGet('/sw.js')).text())
+ const admin={code:'timer123',title:'Clock',hostKey:'clock host pass'}
+ const pal={code:admin.code,seat:'test-clock-other-device',name:'Alex'}
+ let g=await call('create',{...admin,trip:{starts:'2030-07-01'}})
+ assert.equal(g.trip.starts,'2030-07-01')
+ async function act(action,opts={},as=admin){
+ tick()
+ const data=await call(action,{...as,...opts,version:g.revision})
+ assert.ok(!data.error,action+' '+data.error)
+ g=data
+ }
+ await act('join',{},pal)
+ await act('add',{mission:'Clock test',filters:{seconds:45},shared:true})
+ const item=g.rows[0].id
+ const configure=options=>act('settings',{options:{...g.game.rules,...options}})
+ await configure({preset:'teams',timer:'fixed',seconds:60})
+ assert.equal(g.game.teams.length,2)
+ await configure({preset:'quick',timer:'suggested',seconds:30,overrides:{}})
+ assert.equal(g.game.teams.length,0)
+ await act('newGame')
+ await act('sit',{},pal)
+ await act('start')
+ await act('draw',{mode:1})
+ assert.equal(g.game.round.deadline,g.game.spin.end+45000)
+ const entryId=g.game.spin.id
+ const reaction=await call('react',{...pal,entryId,mode:'🔥'})
+ assert.equal(reaction.reactions[0].total,1)
+ const pulse=await call('pulse',{...admin,entryId,version:g.revision})
+ assert.ok(pulse.unchanged)
+ assert.equal(pulse.reactions[0].mine,0)
+ assert.equal((await call('react',{...pal,entryId,mode:''})).reactions.length,0)
+ await act('cancel')
+ await configure({overrides:{[item]:17}})
+ await act('draw',{mode:1})
+ assert.equal(g.game.round.deadline,g.game.spin.end+17000)
+ assert.equal(g.rows[0].filters.seconds,45)
+ await act('cancel')
+ await configure({overrides:{[item]:0}})
+ await act('draw',{mode:1})
+ assert.ok(!g.game.round.deadline)
+ console.log('Install assets, invitations, starts, live reactions, team presets and timers passed')
+}

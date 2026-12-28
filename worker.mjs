@@ -689,11 +689,11 @@ export default {async fetch(req,{DB,BUCKET}){
  game.final=participants().map(name=>({name,points:score(name)})).sort((a,b)=>b.points-a.points)
  const top=game.final[0].points
  if(eligibleTasks().length&&['end','both'].includes(game.rules.when)){
- const losers=game.final.filter(s=>s.points<top&&(!teams()||roster().includes(s.name))&&!game.queue.includes(s.name))
+ const losers=game.final.filter(s=>s.points<top&&roster().includes(s.name)&&!game.queue.includes(s.name))
  while(losers.length&&game.queue.length<game.rules.count){
  const tied=losers.filter(s=>s.points===losers.at(-1).points)
  const next=pick(tied)
- if(tied.length===2&&game.rules.count-game.queue.length===1&&game.final.filter(s=>s.points===next.points).length===2){
+ if(tied.length===2&&game.rules.count-game.queue.length===1&&game.final.filter(s=>s.points===next.points&&roster().includes(s.name)).length===2){
  beginSpin('coin',[],[])
  game.flip={faces:tied.map(s=>s.name),side:tied.indexOf(next)}
  event('Coin flip · '+game.flip.faces.join(' vs ')+' · '+next.name+' gets the punishment')
@@ -738,6 +738,7 @@ export default {async fetch(req,{DB,BUCKET}){
  if(action==='closeVoting'){
  if(!isHost||Date.now()<j.opens+60000)return fail('The host can close voting after one minute.')
  }else{
+ if((action==='roundVote')!==!!j.normal)return fail('This vote has closed.')
  const item=j.items.find(i=>i.id===entryId)
  if(!item||!joined()||item.owner===user||![1,-1].includes(mode)||item.votes.some(v=>v.name===user))return fail('You cannot vote on this mission.')
  item.votes.push({name:user,yes:mode===1})
@@ -940,7 +941,7 @@ export default {async fetch(req,{DB,BUCKET}){
  if(mode!==1)r.player=pick(roster())
  if(mode!==0){
  r.item=pick(pool).id
- if(!used.has(r.item))game.drawn.push(r.item)
+ if(!used.has(r.item)){game.drawn.push(r.item);r.firstDraw=true}
  }
  beginSpin('draw',[mode===1?null:roster().indexOf(r.player),mode===0?null:pool.findIndex(x=>x.id===r.item)],[seats.length,pool.length])
  if(r.item&&(r.player||r.players)){
@@ -950,7 +951,10 @@ export default {async fetch(req,{DB,BUCKET}){
  if(rules.timer&&rules.timer!=='off'&&seconds)r.deadline=game.spin.end+seconds*1000
  }
  }
- if(action==='cancel')game.round={}
+ if(action==='cancel'){
+ if(r.firstDraw)game.drawn=game.drawn.filter(id=>id!==r.item)
+ game.round={}
+ }
  if(action==='answer'||action==='end'&&r.clips?.length){
  if(action==='end')completed=r.teams?r.teams.map(()=>false):r.players?r.players.map(()=>false):false
  const players=r.players||(r.player?[r.player]:[])

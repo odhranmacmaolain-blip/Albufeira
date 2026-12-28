@@ -428,7 +428,7 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 #ideas .line{flex-wrap:wrap;gap:8px}
 #ideas .line>p{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
 .votes button{padding:8px 10px}
-#recapBtn{width:100%;margin:12px 0}
+#storyBtn,#recapBtn{width:100%;margin:12px 0}
 #inviteQR svg{display:block;width:min(100%,210px);height:auto;margin:8px auto;background:white;border-radius:12px}
 #inviteQR{text-align:center}
 #countdown{background:var(--ink);color:var(--surface);padding:11px 16px;border-radius:12px;font-weight:bold;text-align:center;margin:8px 0 16px}
@@ -597,7 +597,7 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <option value=week>Total This Week</option><option value=year>Total This Year</option></select></div>
 <select id=gamePick aria-label="Finished game" hidden></select>
 <p id=boardNote hidden></p><p id=goal></p><div id=ranks></div>
-<p id=finalText></p><button id=recapBtn class=accent onclick="openRecap()">Holiday recap</button>
+<p id=finalText></p><button id=storyBtn class=accent hidden onclick="openStory()">Share results to Stories</button><button id=recapBtn class=accent onclick="openRecap()">Holiday recap</button>
 
 </div>
 
@@ -665,6 +665,13 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <p id=proofStatus role=status></p><button onclick="listProofs().catch(e=>proofStatus.textContent=e.message)">Refresh votes</button><div id=proofList></div></dialog>
 <dialog id=packBox class=features><button class=close aria-label=Close onclick="packBox.close()">×</button><h2>Publish a challenge pack</h2><p>Choose 2–30 of your own shared challenges. The pack title, challenges, modes and filters will be public. This creates a separate copy that stays public until you or the host removes the pack.</p>
 <form id=packForm><label>Pack name<input id=packTitle required maxlength=60></label><div id=packItems></div><p role=status id=packStatus></p><button id=publishPack class=accent>Publish to Community</button></form></dialog>
+<dialog id=storyBox class=features aria-label="Share results"><button class=close aria-label=Close onclick="storyBox.close()">×</button>
+<h2>Share your results</h2><label>Finished game<select id=storyGame></select></label>
+<label>Instagram Story<select id=storyStyle><option value=podium>Podium</option><option value=winner>Winner spotlight</option></select></label>
+<label><input type=checkbox id=storyGroup> Show group name</label>
+<canvas id=storyCanvas width=1080 height=1920 style="display:block;width:min(100%,30vh);height:auto;margin:15px auto;border-radius:16px" aria-label="Story preview"></canvas>
+<div class=featureActions><button id=storyShare class=accent>Share image</button><button id=storySave>Save PNG</button></div>
+<p>Choose Instagram Stories if available, or save the image and add it to your Story. Check everyone is happy to share their names. The QR opens Stitch Up without your group code.</p></dialog>
 <dialog id=recapBox class=features><button class=close aria-label=Close onclick="recapBox.close()">×</button><h2>Holiday recap</h2><p id=recapNote></p><div id=recapStats class=featureCard></div><details id=galleryWrap><summary>Proof photos · choose up to three</summary><div id=recapGallery></div></details>
 <label>Highlight<select id=recapMoment></select></label><canvas width=1080 height=1440 id=recapImage aria-label="Group recap card"></canvas>
 <button class=accent id=recapShare>Share or save image</button><details><summary>All standings</summary><p id=recapText></p></details></dialog>
@@ -790,7 +797,7 @@ function teamBoard(board,teams){
 function updateViews(data,board){
  currentBoard=board;totalsData=data.totals
  finishedBoards=data.archives.filter(a=>a.ended)
- if(game.ended)finishedBoards.unshift({number:game.number||1,board})
+ if(game.ended)finishedBoards.unshift({number:game.number||1,board:game.final,teams:game.teams,recap:game.recap})
  const ids=finishedBoards.map(a=>a.number).join(',')
  if(gamePick.dataset.ids!==ids){
  const previous=gamePick.value
@@ -803,6 +810,7 @@ function updateViews(data,board){
 }
 function renderBoard(){
  if(!totalsData)return
+ $('storyBtn').hidden=!finishedBoards.length
  $('recapBtn').hidden=!totalsData.counts.games
  const mode=boardView.value,live=mode==='live'
  boardView.options[0].textContent=game.ended?'Finished':game.started?'Live':'Waiting'
@@ -2132,7 +2140,7 @@ invite.onsubmit=async e=>{
  try{await change('invite',{title:friend.value});invite.reset();linkState.textContent='Added to the wheel.'}
  catch(err){linkState.textContent=err.message}
 }
-function inviteURL(){return location.origin+'/#join='+encodeURIComponent(session.code)}
+function inviteURL(){return location.origin+'/invite#join='+encodeURIComponent(session.code)}
 function openInvite(){
  inviteGroup.textContent=groupName.textContent
  inviteNumber.textContent=session.code
@@ -2166,7 +2174,7 @@ function readInvitation(){
  const match=/^#join=([A-Za-z0-9_-]{6,40})$/.exec(location.hash)
  if(!match)return
  const incoming=match[1]
- history.replaceState(null,'',location.pathname)
+ history.replaceState(null,'','/')
  if(session){
  if(session.code===incoming){returnToPlay();return}
  switchText.textContent='You’re signed in to '+groupName.textContent+'. Switching signs you out and leaves your current lobby. You’ll stay a member of this group.'
@@ -2579,7 +2587,7 @@ function openRecap(){
  $('recapText').textContent=totals+'\n'+textSummary
  $('recapNote').textContent=old?'Older games count towards wins and points. Round and forfeit totals only cover games with tracking.':'Only finished games count. Pick a moment to add to the card.'
  function paint(){
- card.height=1440+(selected.size?350:0)
+ card.height=1620+(selected.size?350:0)
  ctx.fillStyle='#102741';ctx.fillRect(0,0,1080,card.height)
  function line(text,x,y,size,color='#fff',max=900){
  ctx.fillStyle=color;ctx.font='800 '+size+'px system-ui';ctx.fillText(text,x,y,max)
@@ -2595,7 +2603,8 @@ function openRecap(){
  })
  if(board.length>8)line('Top 8 of '+board.length,76,1170,30)
  if(pick.value)line(pick.value,76,1240,38,'#ffcf49',925)
- line(statLine||'lads-holiday-wheel.live',76,1360,35,'#65e8c8')
+ if(statLine)line(statLine,76,1350,35,'#65e8c8')
+ brandCard(ctx,card.height-204)
  const w=(948-20*(selected.size-1))/selected.size
  let index=0
  for(const {img,photo} of selected.values()){
@@ -2645,10 +2654,79 @@ function openRecap(){
  }
  more()
 }
-$('recapShare').onclick=async()=>{
- const blob=await new Promise(resolve=>$('recapImage').toBlob(resolve))
- const file=new File([blob],'stitch-up-recap.png',{type:'image/png'})
- if(navigator.canShare?.({files:[file]})){
+function brandCard(ctx,y){
+ ctx.save()
+ ctx.textAlign='left'
+ ctx.fillStyle='#65e8c8';ctx.font='900 48px system-ui';ctx.fillText('Stitch Up',76,y+55)
+ ctx.font='600 35px system-ui';ctx.fillStyle='white';ctx.fillText('lads-holiday-wheel.live',76,y+111)
+ if(window.qrcode){
+ const qr=window.qrcode(0,'M')
+ qr.addData('https://lads-holiday-wheel.live/');qr.make()
+ const n=qr.getModuleCount(),size=5
+ ctx.fillStyle='white';ctx.fillRect(1004-(n+8)*size,y-8,(n+8)*size,(n+8)*size)
+ ctx.fillStyle='#102741'
+ for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))ctx.fillRect(1004-(n+4-c)*size,y+12+r*size,size,size)
+ }
+ ctx.restore()
+}
+function openStory(){
+ const games=finishedBoards.slice()
+ if(!games.length)return
+ const group=groupName.textContent
+ const choose=$('storyGame'),style=$('storyStyle'),canvas=$('storyCanvas'),ctx=canvas.getContext('2d')
+ choose.replaceChildren(...games.map((g,i)=>new Option('Game '+g.number,i)))
+ if(boardView.value==='games'&&gamePick.value)choose.selectedIndex=Math.max(0,games.findIndex(g=>String(g.number)===gamePick.value))
+ $('storyGroup').checked=false
+ function paint(){
+ const g=games[choose.selectedIndex]
+ const board=teamBoard(g.board,g.teams).slice().sort((a,b)=>b.points-a.points)
+ const levels=[...new Set(board.map(r=>r.points))]
+ const winner=style.value==='winner'
+ const bg=ctx.createLinearGradient(0,0,1080,1520)
+ bg.addColorStop(0,'#1c4663');bg.addColorStop(1,'#102741')
+ ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1920)
+ function line(text,x,y,font,color='#fff',max=926){
+ ctx.fillStyle=color;ctx.font='900 '+font+'px system-ui';ctx.fillText(text,x,y,max)
+ }
+ ctx.save();ctx.translate(927,145);ctx.rotate(.2)
+ for(let i=0;i<12;i++){
+ ctx.rotate(Math.PI/6);ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,235,0,Math.PI/6);ctx.closePath()
+ ctx.fillStyle=['#ffcd49','#ff7355','#fff5dc','#38c9bc'][i%4];ctx.fill()
+ ctx.strokeStyle='#102741';ctx.lineWidth=7;ctx.stroke()
+ }
+ ctx.beginPath();ctx.arc(0,0,55,0,Math.PI*2);ctx.fillStyle='#102741';ctx.fill();ctx.restore()
+ line('STITCH UP   /   GAME '+g.number,76,290,38,'#65e8c8',540)
+ line($('storyGroup').checked?group:'FINAL SCORES',76,420,48,'#fff5dc')
+ line(winner?(board.filter(s=>s.points===levels[0]).length>1?'Joint winners':'Champion'):'The podium',70,575,124,'#ffcd49')
+ const shown=winner?levels.slice(0,1):levels.slice(0,3)
+ shown.forEach((value,i)=>{
+ const y=winner?760:665+i*240
+ const color=['#ffcd49','#e0f1ff','#ff9972'][i]
+ ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(70,y,940,winner?450:214,36);ctx.fill()
+ const names=board.filter(r=>r.points===value).map(r=>r.name).join(' & ')
+ line(['1ST','2ND','3RD'][i],110,y+(winner?88:69),43,'#102741')
+ line(names,110,y+(winner?235:162),winner?106:76,'#102741',845)
+ const pts=value+(value===1?' PT':' PTS')
+ if(winner)line(pts,110,y+367,74,'#102741')
+ else{ctx.textAlign='right';line(pts,965,y+69,42,'#102741');ctx.textAlign='left'}
+ })
+ const stats=[board.length+(g.teams?.length?' teams':' players')]
+ if(g.recap?.rounds)stats.push(g.recap.rounds+' rounds')
+ if(g.recap?.secrets)stats.push(g.recap.secrets+' secret missions won')
+ line(stats.join('  ·  '),76,1455,39,'#65e8c8')
+ brandCard(ctx,1535)
+ }
+ choose.onchange=style.onchange=$('storyGroup').onchange=paint
+ paint();$('storyBox').showModal()
+}
+$('storyShare').onclick=()=>shareCard('storyCanvas','story')
+$('storySave').onclick=()=>shareCard('storyCanvas','story',true)
+$('recapShare').onclick=()=>shareCard('recapImage','recap')
+async function shareCard(id,name,save=false){
+ const blob=await new Promise(resolve=>$(id).toBlob(resolve,'image/png'))
+ if(!blob){alert('Could not create the image. Please try again.');return}
+ const file=new File([blob],'stitch-up-'+name+'.png',{type:'image/png'})
+ if(!save&&navigator.canShare?.({files:[file]})){
  try{await navigator.share({files:[file]});return}catch(err){if(err.name==='AbortError')return}
  }
  const link=makeNode('a');link.href=URL.createObjectURL(blob);link.download=file.name;link.click()

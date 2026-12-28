@@ -579,7 +579,7 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <h2>What your group can see</h2>
 <p>We store the group name, optional location and dates, banner choice, display names, challenges, punishments, rules, scores and game history. A friend may add your display name before you join. Use a nickname if you prefer.</p>
 <p>Anyone with the group code can join, see group details and submit ideas. Display names are self-selected and don’t verify identity. The host key controls access to settings and game management. Keep both codes private.</p>
-<p>Daily assignments and completions are saved with your group. Secret missions are drawn from existing group challenges. The assignment is only returned to the first device that requests it for that player that day. With a small challenge list, others may guess the task.</p>
+<p>Daily assignments and completions are saved with your group. Secret missions are drawn from existing group challenges. The assignment is only returned to the first device that requests it for that player in each game. With a small challenge list, others may guess the task.</p>
 <p>Proof uploads and verdicts are stored online until deleted. Anyone with your group code can join and view them. The uploader or host can remove a file and its votes. People can save copies. Only upload with permission and avoid identifying details. Recap images are made on your device and shared only if you choose.</p>
 <h2>What becomes public</h2><p>Published packs include a copy of the selected challenge texts and filters and remain public until the creator or host removes the pack. Community votes are saved against a group and name identifier. Only totals are shown publicly.</p>
 <p><b>“Add to community page” is ticked by default.</b> Untick it before submitting to keep a challenge or punishment in your group. Shared text is visible to anyone. The public feed omits author and group names, but anything you type into the text itself will be visible.</p>
@@ -597,7 +597,7 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <p>You can raise a privacy concern with Ireland’s <a href="https://www.dataprotection.ie/" rel="noreferrer">Data Protection Commission</a> or your local data protection authority.</p>
 </div></div>
 </main>
-<dialog id=todayBox class=features><button class=close aria-label=Close onclick="todayBox.close()">×</button><h2>Today’s missions</h2><p>New picks from your challenges at midnight in Ireland. These are separate from game scores.</p><div id=todayBody></div></dialog>
+<dialog id=todayBox class=features><button class=close aria-label=Close onclick="todayBox.close()">×</button><h2>Daily &amp; secret missions</h2><p>The daily challenge changes at midnight in Ireland. Your secret mission lasts for one game. These are separate from game scores.</p><div id=todayBody></div></dialog>
 <dialog id=proofBox class=features><button class=close aria-label=Close onclick="proofBox.close()">×</button><h2>Group proof</h2>
 <p>Vote on whether each attempt counts. The majority of votes decides the verdict. The host or spinner records the game result separately.</p>
 <details id=proofUpload><summary>Upload a photo or video</summary>
@@ -1779,6 +1779,11 @@ function render(data){
  addDeleteControl(p,data,'challenge',r.mission,r.id);list.prepend(p)})
  lastRefresh=Date.now()
  game=data.game;tableState=data.lobby
+ const missionNumber=!game.ended&&data.lobby.joined&&(game.started||game.participants?.length)?game.number||1:null
+ if(todayState&&todayState.number!==missionNumber){
+ todayState=null
+ if($('todayBox').open)$('todayBox').close()
+ }
  if(!todayState||!todayState.daily||!todayState.secret&&rows.length>1&&!todayState.other)refreshDay()
  updateDemo()
  if(displaySpin(data))return
@@ -2033,9 +2038,9 @@ async function getToday(){
  const secret=kind==='secret'
  const box=makeNode('section',null,'featureCard')
  const done=d.done.filter(x=>x.kind===kind)
- box.append(makeNode('h3',secret?'Your secret mission':'Daily challenge'))
+ box.append(makeNode('h3',secret?(d.number?'Secret mission · Game '+d.number:'Secret mission'):'Daily challenge'))
  if(!d[kind]){
- box.append(makeNode('p',d.other&&secret?'Return to the device where you first opened this mission.':secret?'Add at least two different challenges to your group.':'Add a challenge in Wheels to begin.'))
+ box.append(makeNode('p',secret&&!d.number?'Join the lobby and wait for the host to start the game.':d.other&&secret?'Return to the device where you first opened this mission.':secret?'Add at least two different challenges to your group.':'Add a challenge in Wheels to begin.'))
  }else{
  const copy=makeNode('p',d[kind],'featureMission')
  const actions=makeNode('div',null,'featureActions')
@@ -2050,7 +2055,7 @@ async function getToday(){
  box.append(copy,actions)
  if(done.some(x=>x.owner===lobbyData.user))actions.append(makeNode('b','✓ Completed'))
  else actions.append(actionButton('Mark complete',async()=>{
- await api('complete',{kind,options:{day:d.day}})
+ await api('complete',{kind,options:{day:d.day,number:d.number}})
  await getToday()
  },'accent'))
  actions.append(actionButton('Add proof',()=>openProof(d[kind])))
@@ -2069,7 +2074,7 @@ let todayBusy=false
 async function refreshDay(){
  if(!session||document.hidden||todayBusy||$('todayBox').open)return
  const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Dublin'}).format(Date.now())
- if(todayState?.day===day&&todayState.daily&&(todayState.secret||todayState.other||rows.length<2))return
+ if(todayState?.day===day&&todayState.daily&&(!todayState.number||todayState.secret||todayState.other||rows.length<2))return
  if(!rows.length){$('dailySummary').textContent='Add a challenge to begin.';return}
  todayBusy=true
  try{await getToday();if(!$('todayBox').open)$('todayBody').replaceChildren()}catch{$('dailySummary').textContent='Open today’s missions'}finally{todayBusy=false}

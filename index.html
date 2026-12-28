@@ -391,6 +391,13 @@ header svg{width:165%;left:-32.5%}
 #readyList strong{display:block;font:750 15px/1.4 system-ui;letter-spacing:normal}
 #readyList a{color:inherit;text-decoration:underline}
 #inviteFeedback:empty{display:none}
+#edit{overflow:auto;max-height:90dvh}
+.filterGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:12px;padding:12px 0}
+.filterGrid label{font-size:14px;margin:0;min-width:0}
+.filterGrid input,.filterGrid select{font-size:16px;width:100%;margin:5px 0 0;padding:10px}
+.filterTags{display:block;color:var(--sea);font:600 14px/1.5 system-ui;margin:5px 0;overflow-wrap:anywhere}
+.filterGrid+button{font-size:14px;padding:9px 14px}
+#entryFilters,#communityFilters,#wheelFilters{margin:12px 0}
 </style>
 </head>
 <body>
@@ -430,7 +437,7 @@ header svg{width:165%;left:-32.5%}
 <a href="#community">Explore the Community →</a>
 </div></div>
 <div id=community hidden><h2>Community</h2><p>Discover ideas shared by other groups.</p>
-<div class=tabs><button id=chTab onclick="selectFeed('challenge')">Challenges</button><button id=puTab onclick="selectFeed('punishment')">Punishments</button></div><select aria-label="Filter challenges by type" id=feedType><option value=all>All challenge types</option><option value=everyone>Everyone</option><option value=individual>Individual</option><option value=both>Both modes</option></select><p id=feedHint></p><input type=search placeholder="Search challenges" aria-label="Search challenges" id=searchBox><div id=ideas></div></div>
+<div class=tabs><button id=chTab onclick="selectFeed('challenge')">Challenges</button><button id=puTab onclick="selectFeed('punishment')">Punishments</button></div><select aria-label="Filter by game mode" id=feedType><option value=all>All game modes</option><option value=everyone>Everyone</option><option value=individual>Individual</option><option value=both>Both modes</option></select><details id=communityFilters><summary>Additional Filters</summary></details><p id=feedHint></p><input type=search placeholder="Search challenges" aria-label="Search challenges" id=searchBox><div id=ideas></div></div>
 <div id=room hidden><div class="line groupTop"><div><h2 id=groupName></h2><span id=identity></span></div><button id=quickInvite>Invite friends</button></div><div id=routes role=navigation aria-label="Group pages"><a href="#play"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4L20 12 6 20Z"/></svg>Play</a><a href="#wheels"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/></svg>Wheels</a><a href="#scores"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v5a6 6 0 0 1-12 0ZM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 14v6M7 21h10"/></svg>Scores</a><a href="#group"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-2a6 5 0 0 1 12 0v2M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4q6 3 0 7M19 15q3 1 3 6"/></svg>Group</a></div><p id=notice role=status></p><p id=gameError role=alert></p><div id=playPage data-view=play><div class="line tools"><button class=accent onclick="add()">＋ Add challenge</button><button id=rulesBtn onclick="openRules()">Game settings</button></div>
 <div id=hostActions hidden><button id=endBtn onclick="endGame()">End game</button><button id=cancelGameBtn onclick="cancelGame()">Cancel game</button></div>
 <div id=finishedCallout hidden><b id=finishedNames></b> <a href="#scores">See final scores →</a></div><div id=liveHeading hidden><b id=liveTurn></b><a href="#scores">Scores →</a></div><div id="gameLobby" hidden>
@@ -496,7 +503,7 @@ header svg{width:165%;left:-32.5%}
 <p id=demoCount></p><p id=demoResult aria-live=polite></p>
 <div id=demoActions><button id=demoPrev aria-label="Previous entry">←</button><button id=demoSpin class=accent>Test spin</button><button id=demoNext aria-label="Next entry">→</button></div>
 <p id=demoHint>Preview only. No turns or points used.</p></div></div></div>
-<details open><summary><span>All challenges <span id=count></span></span></summary><p id=challengeFeedback class=deleteFeedback role=status></p><div id=list></div></details>
+<details id=wheelFilters><summary>Additional Filters</summary></details><div id=matchCount role=status></div><details open><summary><span>All challenges <span id=count></span></span></summary><p id=challengeFeedback class=deleteFeedback role=status></p><div id=list></div></details>
 <details open><summary id=punCount>Punishments</summary><p id=punishmentFeedback class=deleteFeedback role=status></p><div id=taskList></div></details></div></div>
 <div data-view=scores hidden><div id=scoreBox>
 <div class=line><h2 id=boardTitle>Leaderboard</h2></div>
@@ -579,7 +586,7 @@ header svg{width:165%;left:-32.5%}
 <button class=quiet onclick="switchPanel.close()">Stay in this group</button>
 </dialog><footer id="infoLinks"><a href="#about">About Us</a><a href="#contact">Contact Us</a><a href="#privacy">Privacy Policy</a></footer><dialog id=holiday><button class=close aria-label=Close onclick="holiday.close()">×</button><h2>Edit group details</h2><form autocomplete=off id=tripForm><label>Group name<input required maxlength=50 id=editName></label><label>Change host key <em>Optional</em><input id=replaceKey type=password autocomplete=new-password minlength=8 maxlength=100 placeholder="Leave blank to keep current key"><em>Changing the key signs out your other host devices.</em></label><div id=editFields></div><button class=accent>Save changes</button><p id=tripError role=alert></p></form></dialog>
 <dialog id=handoff><button class=close aria-label=Close onclick="handoff.close()">×</button><h2>Pass on hosting</h2><form id=handoffForm><label>New host<select id=nextHost required></select></label><label>New host key<input id=nextKey type=password required minlength=8 maxlength=100 autocomplete=new-password></label><p>Share the new key privately with your replacement. They’ll need to sign in again with their name and this key.</p><button>Transfer hosting and leave</button></form></dialog>
-<dialog id=edit><button class=close aria-label=Close onclick="edit.close()">×</button><h2 id=entryTitle>Add a challenge</h2><form id=entry autocomplete=off><label><span id=entryLabel>Challenge</span><textarea id=task required maxlength=200 placeholder="What’s the challenge?"></textarea></label><label id=typeLabel>Challenge type<select id=challengeType><option value=everyone>Everyone</option><option value=individual>Individual</option><option value=both>Both modes</option></select></label><label><input id=share type=checkbox checked> Add to community page</label><p id=sharingNote>Anyone can see and reuse the text if checked. Your name and group stay private. Leave out personal details.</p><button id=save>Add to wheel</button><p id=error role=alert></p></form></dialog>
+<dialog id=edit><button class=close aria-label=Close onclick="edit.close()">×</button><h2 id=entryTitle>Add a challenge</h2><form id=entry autocomplete=off><label><span id=entryLabel>Challenge</span><textarea id=task required maxlength=200 placeholder="What’s the challenge?"></textarea></label><label id=typeLabel>Game mode<select id=challengeType><option value=everyone>Everyone</option><option value=individual>Individual</option><option value=both>Both modes</option></select></label><details id=entryFilters><summary>Additional Filters</summary></details><label><input id=share type=checkbox checked> Add to community page</label><p id=sharingNote>Anyone can see and reuse the text if checked. Your name and group stay private. Leave out personal details.</p><button id=save>Add to wheel</button><p id=error role=alert></p></form></dialog>
 <dialog id=rulesBox><button class=close aria-label=Close onclick="rulesBox.close()">×</button><h2>Game settings</h2>
 <form id=ruleForm>
 <label>Game mode<select id=gameMode><option value=everyone>Everyone · One shared challenge</option><option value=individual>Individual · Pick one player</option></select></label>
@@ -608,7 +615,7 @@ themeBtn.onclick=()=>{theme(!document.body.classList.contains('dark'));try{local
 let names=[];const wheels=[...playArea.querySelectorAll('canvas'),penalties.querySelector('canvas')],angles=[0,0,0],$=id=>document.getElementById(id)
 let wheelRows=[],rows=[],busy=false,ready=false
 function penaltyPool(){
- return game.rules.tasks.filter(t=>!game.usedTasks?.includes(t))
+ return game.posts.filter(p=>!p.challengeType||p.challengeType==='both'||p.challengeType===game.rules.gameMode).map(p=>p.text).filter(t=>!game.usedTasks?.includes(t))
 }
 function draw(k){
  const c=wheels[k].getContext('2d'),data=k===2?(busy&&game.spin?.kind==='punish'&&game.spin.tasks||penaltyPool()):k?(wheelRows.length?wheelRows.map(r=>wheelRows.length>14?String(rows.indexOf(r)+1):r.mission):Array(8).fill('?')):playerNames()
@@ -750,9 +757,11 @@ function showGame(data){
  taskList.textContent='Add a punishment or choose one from Community.'
  if(rules.when!=='off')goal.textContent+=' · Add punishments to enable spins'
  }
+ if(rules.tasks.length&&!game.posts.some(p=>!p.challengeType||p.challengeType==='both'||p.challengeType===rules.gameMode)&&rules.when!=='off')goal.textContent+=' · Add a punishment for this mode to enable spins'
  for(const item of game.posts){
  const p=document.createElement('p'),a=document.createElement('em')
- p.textContent=item.text;a.textContent='Added by '+item.author+(item.shared?' · Shared publicly':'');p.append(a)
+ p.textContent=item.text;a.textContent=typeNames[item.challengeType||'both']+' · Added by '+item.author+(item.shared?' · Shared publicly':'');p.append(a)
+ tagEntry(p,item)
  addEditControl(p,data,'punishment',{...item,id:item.text,mission:item.text})
  addDeleteControl(p,data,'punishment',item.text);taskList.append(p)
  }
@@ -787,6 +796,7 @@ function showGame(data){
  recent.replaceChildren()
  for(const text of game.history){const p=document.createElement('p');p.textContent=text;recent.append(p)}
  logBox.hidden=!game.history.length
+ filterGroup()
  showLobby(data)
 }
 function punishmentText(who,task){
@@ -1637,6 +1647,7 @@ function render(data){
  count.textContent='('+rows.length+')';list.replaceChildren()
  if(!rows.length)list.textContent='Add your first challenge or pick one from the community.'
  rows.forEach((r,i)=>{const p=document.createElement('p'),a=document.createElement('em');p.textContent=(i+1)+'. '+r.mission+' · '+(data.game.rules.weights[r.id]||1)+' pts';a.textContent=typeNames[r.challengeType]+' · Added by '+r.author+(r.shared?' · Shared publicly':'')+(used.has(r.id)&&data.game.round.item!==r.id?' · Drawn this game':'');p.append(a)
+ tagEntry(p,r)
  addEditControl(p,data,'challenge',r)
  addDeleteControl(p,data,'challenge',r.mission,r.id);list.prepend(p)})
  lastRefresh=Date.now()
@@ -1730,23 +1741,25 @@ function add(kind='challenge',row=null){if(!busy){
  editingRow=row?{id:row.id,version:revision}:null
  entryKind=kind;entryTitle.textContent='Add a '+kind;entryLabel.textContent=kind==='challenge'?'Challenge':'Punishment'
  task.value=row?.mission||''
- typeLabel.hidden=kind!=='challenge';challengeType.value=row?.challengeType||pendingMode||game.rules.gameMode
+ $('entryFilters').open=false
+ fillFilters($('entryFilters'),row?.filters)
+ challengeType.value=row?.challengeType||(kind==='punishment'?'both':pendingMode||game.rules.gameMode)
  share.parentElement.hidden=!!row
- sharingNote.textContent=row?(row.shared?'Changes will also appear in Community.':'This '+kind+' stays in your group.'):'Tick to share the text publicly without your name or group. Leave out personal details.'
+ sharingNote.textContent=row?(row.shared?'Edits to text and filters also appear in Community.':'This '+kind+' stays in your group.'):'Tick to share the text and filters publicly without your name or group. Leave out personal details.'
  save.textContent=row?'Save changes':'Add to wheel'
  if(row)entryTitle.textContent='Edit '+kind
  task.dataset.kind=kind;task.maxLength=kind==='challenge'?200:120;task.placeholder=kind==='challenge'?'What’s the challenge?':'What’s the punishment?'
  share.checked=row?!!row.shared:true;error.textContent='';edit.showModal()}}
 entry.onsubmit=async e=>{
  e.preventDefault();save.disabled=true;error.textContent=''
- try{await change(editingRow?(entryKind==='punishment'?'editPunishment':'editChallenge'):'add',{entryId:editingRow?.id,version:editingRow?.version,challengeType:challengeType.value,kind:entryKind,mission:task.value,shared:share.checked});entry.reset();edit.close()
+ try{await change(editingRow?(entryKind==='punishment'?'editPunishment':'editChallenge'):'add',{entryId:editingRow?.id,version:editingRow?.version,challengeType:challengeType.value,filters:filterValues($('entryFilters')),kind:entryKind,mission:task.value,shared:share.checked});entry.reset();edit.close()
  if(!playPage.hidden){notice.textContent=entryKind==='challenge'?'Challenge added to Wheels.':'Punishment added to Wheels.';setTimeout(()=>notice.textContent='',3000)}}
  catch(err){error.textContent=err.message}finally{save.disabled=false}
 }
 function selectFeed(kind){feedKind=kind;searchBox.value='';loadFeed()}
 async function loadFeed(){
  const n=++feedRequest
- feedType.hidden=feedKind!=='challenge'
+ feedType.hidden=false
  chTab.classList.toggle('selected',feedKind==='challenge');puTab.classList.toggle('selected',feedKind==='punishment')
  searchBox.placeholder='Search '+feedKind+'s';searchBox.setAttribute('aria-label',searchBox.placeholder)
  feed=[];feedHint.textContent='Loading…';ideas.replaceChildren()
@@ -1754,20 +1767,95 @@ async function loadFeed(){
  feed=items;feedHint.textContent=session?'Add a suggestion to '+groupName.textContent+'.':'Join or create a group to use these '+feedKind+'s.';showFeed()}
  catch(err){if(n===feedRequest)feedHint.textContent=err.message}
 }
+const filterFields=[
+ ['place','Location'],['format','Best for',['Teams','Solo','Either']],['players','Exact player count'],
+ ['setting','Setting',['Indoors','Outdoors','Either']],['duration','Time needed',['Under 5 minutes','5–15 minutes','Over 15 minutes']],['cost','Cost',['Free','Costs money']]
+]
+function makeFilters(id,refresh){
+ const panel=$(id),grid=document.createElement('div')
+ grid.className='filterGrid'
+ const fields=filterFields.slice()
+ if(id==='wheelFilters')fields.unshift(['mode','Game mode',['Everyone','Individual','Both modes']])
+ for(const [key,title,options] of fields){
+ const label=document.createElement('label')
+ label.textContent=title
+ const input=document.createElement(options?'select':'input')
+ input.dataset.key=key
+ input.oninvalid=()=>{panel.open=true}
+ const placeholder=refresh?'Any':'Unspecified'
+ if(options){
+ input.add(new Option(placeholder,''))
+ for(const option of options)input.add(new Option(option,option))
+ }else{
+ input.placeholder=placeholder
+ if(key==='players'){input.type='number';input.min=1;input.max=9999;input.inputMode='numeric'}
+ else{input.maxLength=60;input.setAttribute('list','tripPlaces');input.autocomplete='off'}
+ }
+ label.append(input);grid.append(label)
+ }
+ const reset=document.createElement('button')
+ reset.type='button';reset.textContent='Clear filters'
+ reset.onclick=()=>{fillFilters(panel,{});refresh?.()}
+ panel.append(grid,reset)
+ panel.oninput=()=>{filterValues(panel);refresh?.()}
+}
+function filterValues(panel){
+ const values={}
+ for(const input of panel.querySelectorAll('[data-key]'))if(input.value.trim())values[input.dataset.key]=input.value.trim()
+ const n=Object.keys(values).length
+ panel.querySelector('summary').textContent='Additional Filters'+(n?' ('+n+')':'')
+ return values
+}
+function fillFilters(panel,values){
+ for(const el of panel.querySelectorAll('[data-key]'))el.value=values?.[el.dataset.key]??''
+ filterValues(panel)
+}
+function matchesFilters(row,query){
+ const f=row.filters||{},type=row.challengeType||'both'
+ return Object.entries(query).every(([key,v])=>{
+ if(key==='mode')return typeNames[type]===v||type==='both'
+ if(key==='place')return (f.place||'').toLowerCase().includes(v.toLowerCase())
+ if(key==='players')return f.players===Number(v)
+ return f[key]===v||f[key]==='Either'
+ })
+}
+function tagEntry(p,row){
+ p.filterRow=row
+ const tags=filterFields.map(([key])=>key==='players'&&row.filters?.players?row.filters.players+' player'+(row.filters.players===1?'':'s'):row.filters?.[key]).filter(Boolean)
+ if(tags.length){
+ const line=document.createElement('span');line.className='filterTags';line.textContent=tags.join(' · ');p.append(line)
+ }
+}
+function filterGroup(){
+ const query=filterValues($('wheelFilters'))
+ let total=0
+ for(const el of document.querySelectorAll('#taskList>p,#list>p')){
+ el.hidden=!matchesFilters(el.filterRow,query)
+ if(!el.hidden)total++
+ }
+ $('matchCount').textContent=Object.keys(query).length?total+' matching entries · Filters only affect these lists.':''
+}
+makeFilters('entryFilters')
+makeFilters('wheelFilters',filterGroup)
+makeFilters('communityFilters',showFeed)
+
 function showFeed(){
  ideas.replaceChildren()
  let previous=''
- for(const {mission,challengeType} of feed){
- if(challengeType&&feedType.value!=='all'&&feedType.value!==challengeType)continue
- if(!mission.toLowerCase().includes(searchBox.value.toLowerCase()))continue
+ const query=filterValues($('communityFilters'))
+ for(const row of feed){
+ const {mission,challengeType,filters}=row
+ if(!matchesFilters(row,query))continue
+ if(challengeType&&feedType.value!=='all'&&feedType.value!==challengeType&&challengeType!=='both')continue
+ if(!(mission+' '+(filters?.place||'')).toLowerCase().includes(searchBox.value.toLowerCase()))continue
  if(challengeType&&previous!==challengeType){
  const heading=document.createElement('h3');heading.textContent=typeNames[challengeType];ideas.append(heading);previous=challengeType
  }
  const box=document.createElement('div'),p=document.createElement('p'),b=document.createElement('button')
- box.className='line';p.textContent=mission
+ box.className='line';p.textContent=mission;tagEntry(p,row)
  b.disabled=feedKind==='punishment'?!!game?.rules.tasks.includes(mission):rows.some(r=>r.mission===mission);b.textContent=b.disabled?'Added ✓':session?'＋ Add to group':'Join group'
  b.onclick=async()=>{if(!session){location.hash='';return}
- b.disabled=true;try{await change('import',{mission,challengeType,kind:feedKind});b.textContent='Added ✓'}catch(err){b.disabled=false;b.textContent=err.message}}
+ b.disabled=true;try{await change('import',{mission,challengeType,filters,kind:feedKind});b.textContent='Added ✓'}catch(err){b.disabled=false;b.textContent=err.message}}
  box.append(p,b);ideas.append(box)
  }
  if(!ideas.childElementCount)ideas.textContent=feed.length?'No matches.':'No community '+feedKind+'s yet. Share one from your group to get started.'

@@ -8,7 +8,12 @@ const DB={prepare(sql){const stmt=db.prepare(sql);return {bind(...args){return {
 let clock=Date.now()
 Date.now=()=>clock
 const tick=()=>{clock+=6500}
-const call=async(action,opts={})=>(await worker.fetch(new Request('https://test/api/club',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Sam',code:'000001',seat:'one-test-browser-1234567',action,...(action==='create'?{hostKey:'private test phrase'}:{}),...opts})}),{DB})).json()
+const requestGame=async(action,opts={})=>(await worker.fetch(new Request('https://test/api/club',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Sam',code:'000001',seat:'one-test-browser-1234567',action,...(action==='create'?{hostKey:'private test phrase'}:{}),...opts})}),{DB})).json()
+const call=async(action,opts={})=>{
+ const result=await requestGame(action,opts)
+ if(action==='start'&&result.game?.reading)clock=Math.max(clock,result.game.reading.until)
+ return result
+}
 assert.ok((await call('join')).error)
 await call('create',{title:'Beach'})
 assert.ok((await call('create',{title:'Taken',name:'Alex'})).error)
@@ -67,7 +72,7 @@ const run=async(action,opts={})=>{tick();
 await run('invite',{title:'Alex'})
 await run('invite',{title:'Jamie'})
 await run('add',{mission:'Sing'})
-const options={...state.game.rules,gameMode:"individual",tasks:['Test penalty'],when:'both',count:2,target:3,weights:{[state.rows[0].id]:3}}
+const options={...state.game.rules,gameMode:"individual",tasks:['Test penalty'],when:'both',samePunishment:false,count:2,target:3,weights:{[state.rows[0].id]:3}}
 for(const action of ['end','settings','cancel','restart'])assert.ok((await call(action,{code:'points',version:state.revision,options})).error)
 await run('settings',{options})
 await setupGame(run)
@@ -465,6 +470,7 @@ assert.equal(group.rows[0].author,'Alex')
 assert.ok((await call('feed')).some(r=>r.mission===fix.mission&&r.challengeType==='everyone'))
 await crewAction('add',{mission:'Solo activity',challengeType:'individual'})
 await crewAction('settings',{options:{...group.game.rules,target:2,tasks:['Example'],loss:1}})
+await crewAction('settings',{options:{...group.game.rules,when:'fail'}})
 await setupGame(crewAction)
 await crewAction('setMode',{mode:'individual'},true)
 await crewAction('settings',{options:{...group.game.rules,gameMode:'individual'}},true)
@@ -484,6 +490,7 @@ assert.equal(group.game.finishReason,'target')
 assert.deepEqual(group.game.final,[{name:'Sam',points:2},{name:'Alex',points:1}])
 await crewAction('restart')
 await crewAction('settings',{options:{...group.game.rules,gameMode:'individual'}})
+await crewAction('settings',{options:{...group.game.rules,when:'fail'}})
 await setupGame(crewAction)
 await crewAction('draw',{mode:2})
 assert.notEqual(group.game.round.item,typedId)
@@ -862,4 +869,83 @@ console.log('Filters on shared, imported and edited entries passed')
  await act('draw',{mode:1})
  assert.ok(!g.game.round.deadline)
  console.log('Install assets, invitations, starts, live reactions, team presets and timers passed')
+}
+{
+ const players=['Odhrán','Ollie','Seb','Eoin','Aodhán','Vincent']
+ const files=new Map()
+ const BUCKET={put:(id,bytes)=>files.set(id,bytes),get:id=>files.has(id)?{body:files.get(id)}:null,delete:id=>files.delete(id)}
+ let state,photo
+ const frames={}
+ async function send(i,action,options={},fail=false){
+ const payload=JSON.stringify({name:players[i],code:'sixplayers',seat:'browser-test-seat-'+i,...(i?{}:{hostKey:'a private host pass'}),action,version:state?.revision,...options})
+ const upload=action==='uploadProof'
+ const body=new FormData()
+ body.append('data',payload)
+ body.append('file',new Blob([Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')]))
+ const res=await worker.fetch(new Request('https://test/api/club',{method:'POST',headers:upload?{Origin:'https://test'}:{'Content-Type':'application/json'},body:upload?body:payload}),{DB,BUCKET})
+ const value=res.headers.get('Content-Type').includes('json')?await res.json():res
+ assert.equal(!!value.error,fail,action+' '+value.error)
+ if(value.game)state=value
+ return value
+ }
+ await send(0,'create',{title:'Trip'})
+ assert.equal(state.game.rules.when,'end')
+ assert.equal(state.game.rules.samePunishment,true)
+ for(let i=1;i<6;i++)await send(i,'join')
+ for(let i=0;i<15;i++)await send(i%6,'add',{mission:'Challenge '+i})
+ await send(0,'newGame')
+ await send(0,'settings',{options:{...state.game.rules,tasks:['Tell a joke','Do an impression'],loss:1,count:2,target:15,noRepeats:true}})
+ for(let i=1;i<6;i++)await send(i,'sit')
+ frames.intro=await send(0,'start')
+ await send(0,'draw',{mode:1},true)
+ const secrets=[]
+ for(let i=0;i<6;i++){
+ const daily=await send(i,'today')
+ if(!i)frames.today=daily
+ assert.equal(new Set(daily.secrets.map(s=>s.text)).size,3)
+ await send(i,'ready')
+ for(let n=1;n<=3;n++)secrets.push((await send(i,'uploadProof',{mission:'Game '+daily.number+' · Secret mission '+n})).proof)
+ }
+ assert.ok(!state.game.reading)
+ const draws=new Set()
+ async function vote(item,pass){
+ let n=0
+ for(let i=0;i<6;i++)if(players[i]!==item.owner)await send(i,state.game.jury.normal?'roundVote':'secretVote',{entryId:item.id,mode:++n<=(pass?3:2)?1:-1})
+ }
+ for(let t=0;t<15;t++){
+ assert.equal(state.lobby.players[0],players[t%6])
+ await send(t%6,'draw',{mode:1});tick()
+ const r=state.game.round;draws.add(r.item)
+ const pass=r.players.map(name=>t>=[1,2,0,6,7,4][players.indexOf(name)])
+ const {proof}=await send(t%6,'uploadProof',{mission:'Attempt',options:{roundId:r.proofKey,recap:t===0}})
+ if(!t)photo=proof
+ await send(0,'sync')
+ await send(1,'readProof',{entryId:proof},true)
+ await send(0,'answer',{completed:pass})
+ await send(0,'readProof',{entryId:secrets[0]},true)
+ await vote(state.game.jury.items[0],pass[0])
+ await send(1,'readProof',{entryId:proof},true)
+ }
+ assert.equal(draws.size,15);tick()
+ await send(0,'sync')
+ assert.equal(state.game.jury.items.length,18)
+ for(const item of state.game.jury.items)await vote(item,item.slot<[3,2,1,2,1,3][players.indexOf(item.owner)])
+ frames.final=await send(0,'sync')
+ assert.deepEqual(state.game.final.map(r=>r.points),[17,16,15,14,11,9])
+ assert.equal(state.game.recap.attempts,90)
+ assert.equal(state.game.recap.secrets,12)
+ assert.equal(state.game.recap.photos.length,1)
+ assert.deepEqual(state.game.queue,['Aodhán','Eoin'])
+ clock+=14000
+ await send(0,'punish',{},true)
+ await send(4,'punish')
+ assert.equal(state.game.last.who,'Aodhán, Eoin')
+ tick()
+ await send(0,'newGame')
+ assert.equal(state.totals.counts.games,1)
+ assert.equal(files.size,1)
+ assert.ok((await send(1,'readProof',{entryId:photo})).ok)
+ await send(0,'deleteArchive',{archiveId:state.archives[0].id})
+ assert.equal(files.size,0)
+ console.log('Six players, reading, 15 rounds, 165 votes, recap photo consent and shared punishment passed')
 }

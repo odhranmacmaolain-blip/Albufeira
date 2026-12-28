@@ -949,3 +949,18 @@ console.log('Filters on shared, imported and edited entries passed')
  assert.equal(files.size,0)
  console.log('Six players, reading, 15 rounds, 165 votes, recap photo consent and shared punishment passed')
 }
+{
+ const html=fs.readFileSync('index.html','utf8')
+ const {destinations,destinationFor}=new Function(html.slice(html.indexOf('const mallorcaFood='),html.indexOf('let outingCity,'))+';return {destinations,destinationFor}')()
+ assert.equal(Object.keys(destinations).length,30)
+ for(const [name,values] of Object.entries(destinations)){
+ assert.equal(destinationFor(name),name)
+ assert.equal(values.length,6)
+ for(const wheel of values.slice(2)){
+ const choices=wheel.split('|')
+ assert.equal(choices.length,6)
+ assert.equal(new Set(choices.filter(x=>x.trim())).size,6)
+ }
+ }
+ console.log('30 destination matches and 120 wheels passed')
+}

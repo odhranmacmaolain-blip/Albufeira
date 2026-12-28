@@ -162,6 +162,23 @@ export default {async fetch(req,{DB,BUCKET}){
  <path d="M35 3H61L48 26Z" fill="#fff8e6" stroke-width="5"/>
  </g></svg>`,{headers:{'Content-Type':'image/svg+xml','Cache-Control':'public, max-age=86400'}})
  const publicPage=(body,type)=>new Response(req.method==='HEAD'?null:body,{headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'public, max-age=300'}})
+ if(path==='/invite-v1.png')return new Response(req.method==='HEAD'?null:Uint8Array.from(atob(INVITE_PNG),c=>c.charCodeAt(0)),{headers:{'Content-Type':'image/png','Cache-Control':'public, max-age=86400'}})
+ if(path==='/invite'){
+ const title='Join your group on Stitch Up'
+ const desc='Spin live with your friends, take on challenges and reveal secret missions. Tap to join for free. No download needed.'
+ const preview=HTML.replace(/<title>.*?<\/title>/,'<title>'+title+'</title>').replace(/<meta (?:name="description"|property="og:(?:title|description|url)") [^>]+>/g,'').replace(/<link rel="canonical" [^>]+>/,`<meta name="robots" content="noindex">
+ <meta name="description" content="${desc}">
+ <meta property="og:url" content="${siteRoot}/invite">
+ <meta property="og:title" content="${title}">
+ <meta property="og:description" content="${desc}">
+ <meta property="og:image" content="${siteRoot}/invite-v1.png">
+ <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+ <meta property="og:image:alt" content="Your crew. Your spin. Join the group on Stitch Up.">
+ <meta name="twitter:card" content="summary_large_image">
+ <meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${desc}">
+ <meta name="twitter:image" content="${siteRoot}/invite-v1.png">`)
+ return publicPage(preview,'text/html')
+ }
  if(path==='/qr.js')return publicPage(QR,'text/javascript')
  if(path==='/app.webmanifest')return publicPage(JSON.stringify({
  id:'/',name:'Stitch Up',short_name:'Stitch Up',start_url:'/',scope:'/',display:'standalone',

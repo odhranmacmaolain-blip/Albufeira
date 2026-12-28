@@ -204,9 +204,11 @@ export default {async fetch(req,{DB}){
  try{await DB.batch([q('INSERT INTO clubs(key,title) VALUES(?,?)',key,group),member,q('INSERT INTO trips(club,host,proof,destination,timing,scene,purpose) VALUES(?,?,?,?,?,?,?)',key,nick,proof,...fields())])}
  catch(e){if(/unique/i.test(e.message))return fail('Code taken. Choose a different one.');throw e}
  }
- const club=await q('SELECT title FROM clubs WHERE key=?',key).first()
+ const [club,info]=await Promise.all([
+ q('SELECT title FROM clubs WHERE key=?',key).first(),
+ q('SELECT * FROM trips WHERE club=?',key).first()
+ ])
  if(!club)return fail('No group found. Check the code, including capitals.')
- const info=await q('SELECT * FROM trips WHERE club=?',key).first()
  if((action==='join'||action==='create')&&useDevice)return fail('Sign in again.')
  const trusted=device||(useDevice&&id?await q('SELECT club,nick,admin FROM devices WHERE id=? AND expires>?',id,Date.now()).first():null)
  if(useDevice&&(!trusted||trusted.club!==key||trusted.nick.toLowerCase()!==nick))return reply({error:'Please sign in again.'},401)
@@ -257,8 +259,10 @@ export default {async fetch(req,{DB}){
  if(typeof archiveId!=='string'||!(await q('DELETE FROM archives WHERE club=? AND id=?',key,archiveId).run()).meta.changes)return fail('That game is no longer available.')
  }
  let snapshot
- const saved=await q('SELECT revision,state FROM games WHERE club=?',key).first()
- const rows=(await q('SELECT id,mission,author,shared,challengeType,filters FROM missions WHERE club=? ORDER BY id',key).all()).results
+ const [saved,{results:rows}]=await Promise.all([
+ q('SELECT revision,state FROM games WHERE club=?',key).first(),
+ q('SELECT id,mission,author,shared,challengeType,filters FROM missions WHERE club=? ORDER BY id',key).all()
+ ])
  for(const row of rows)row.filters=JSON.parse(row.filters)
  let revision=saved?.revision||0
  const defaults={noRepeats:false,target:10,auto:true,when:'fail',count:1,loss:0,weights:{},tasks:[]}
@@ -327,7 +331,13 @@ export default {async fetch(req,{DB}){
  let deleteMission
  if(departing||editing||deleting||adding||['setTeams','chooseTeam','randomTeams','setMode','sit','leave','remove','start','pass','settings','draw','answer','end','punish','skip','restart','newGame','cancelGame','cancel'].includes(action)){
  if((deleting||['setTeams','randomTeams','removeMember','setMode','start','pass','remove','settings','end','restart','newGame','cancelGame','cancel'].includes(action))&&!isHost)return fail('Only the host can do this.')
- if(!adding&&version!==revision)return fail('The game changed. Refresh and try again.')
+ // A team pick only moves the requesting seat. Reapply it to the latest roster
+ // in the same open lobby, retaining the revision check on the database write.
+ const sameLobby=openingId&&openingId===game.openLobby?.id
+ if(openingId&&!sameLobby&&['chooseTeam','setTeams','randomTeams'].includes(action))return fail('That lobby has closed.')
+ const enablingTeams=action==='setTeams'&&teamCount===2&&!game.teams?.length
+ const canMerge=sameLobby&&!locked()&&(enablingTeams||action==='chooseTeam'&&joined())
+ if(!adding&&!canMerge&&version!==revision)return fail('The game changed. Refresh and try again.')
  const r=game.round
  if(!departing&&!editing&&!deleting&&!adding&&game.queue.length&&!['restart','cancelGame','punish','skip'].includes(action))return fail('Finish or skip the punishment first.')
  if(!departing&&!editing&&!deleting&&!adding&&game.ended&&!['restart','newGame','punish','skip'].includes(action))return fail('Game over.')

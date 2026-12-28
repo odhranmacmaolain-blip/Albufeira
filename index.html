@@ -453,6 +453,16 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 #intro .introWheel{max-width:215px;margin-top:8px}
 @media(max-width:760px){#intro h1{font-size:clamp(18px,5.75vw,30px)}#intro p{min-height:4.5em}#intro .introWheel{margin:0;max-width:104px}.slideControls{margin:0}}
 @media(max-width:365px){#intro p{min-height:5.8em}#intro h1{font-size:5.45vw}}
+#finale{width:min(94vw,540px);max-height:90dvh;overflow:auto;overflow-wrap:anywhere;padding:24px}
+#finale::backdrop{background:#07162afa}
+#finale img,#finale video{display:block;width:100%;max-height:40vh;object-fit:contain;border-radius:12px}
+#finale small{color:var(--sea);font-weight:900;letter-spacing:.13em}
+.scoreRise{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--wash);padding:16px;border-radius:16px;margin:10px 0;animation:scoreUp .55s both}
+.scoreRise b{white-space:nowrap;color:var(--sea)}
+.medal{font-size:1.16em;border:2px solid #bc8056}
+.rank1{border-color:#9eaaba}.rank0{border-color:#efb82c;box-shadow:0 0 22px #efb82c42;font-size:1.35em}
+@keyframes scoreUp{from{opacity:0;transform:translateY(16px) scale(.95)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.scoreRise{animation-name:scoreFade}@keyframes scoreFade{from{opacity:0}to{opacity:1}}}
 </style>
 </head>
 <body>
@@ -529,7 +539,7 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <div id=drawArea><div class="reactionBar spinReactions" hidden></div><div id="spinStatus" hidden role="status"></div>
 <section id=tieBreak hidden><h2>Punishment tie-break</h2><p id=tieNames></p><div id=tieCoin aria-hidden=true><span></span><span></span></div><strong id=tieResult aria-live=polite></strong></section>
 <div id=penalties hidden><h2>Punishment wheel</h2><p id=due></p><canvas width=900 height=900 aria-label="Punishment wheel"></canvas><button id=punishSpin class=accent onclick="play('punish')">Spin punishment</button> <button id=punishSkip onclick="play('skip')">Skip</button></div>
-<div id=activeRound hidden><p id=assignment></p><button id=roundProof onclick="openProof(rows.find(r=>r.id===game.round.item)?.mission)">Add or view proof</button> <button id=cancelBtn hidden onclick="play('cancel')">Cancel draw</button> <button class=accent id=review onclick="ask()">Record result</button></div>
+<div id=activeRound hidden><p id=assignment></p><button id=roundProof onclick="openProof(rows.find(r=>r.id===game.round.item)?.mission,false,game.round.proofKey)">Submit round proof</button> <button id=cancelBtn hidden onclick="play('cancel')">Cancel draw</button> <button class=accent id=review onclick="ask()">Record result</button></div>
 <section id=playArea><article><h2>Who?</h2><canvas width=900 height=900 aria-label="Friends wheel"></canvas><button onclick="spin(0)">Spin names</button></article>
 <article><h2>What?</h2><canvas width=900 height=900 aria-label="Challenge wheel"></canvas><button onclick="spin(1)">Spin challenges</button></article><button id=both onclick="spin(2)">Spin both</button></section></div><a href="#scores" id=checkScores>View leaderboard →</a></div>
 <div data-view=wheels hidden><div id=wheelSwitch hidden role=group aria-label="Wheel collection"><button id=showGame aria-pressed=true onclick="switchWheels(false)">Game wheels</button><button id=showTravel aria-pressed=false onclick="switchWheels(true)"></button></div>
@@ -608,8 +618,8 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <h2>What your group can see</h2>
 <p>We store the group name, optional location and dates, banner choice, display names, challenges, punishments, rules, scores and game history. A friend may add your display name before you join. Use a nickname if you prefer.</p>
 <p>Anyone with the group code can join, see group details and submit ideas. Display names are self-selected and don’t verify identity. The host key controls access to settings and game management. Keep both codes private.</p>
-<p>Daily assignments and completions are saved with your group. Secret missions are drawn from a separate pool of 100 tasks. The assignment is only returned to the first device that requests it for that player in each game. Proof is required to score. Your group sees the upload and mission number.</p>
-<p>Group reactions are linked to your display name and shared as counts. Proof uploads and verdicts are stored online until deleted. Anyone with your group code can join and view them. The uploader or host can remove a file and its votes. People can save copies. Only upload with permission and avoid identifying details. Recap images are made on your device and shared only if you choose.</p>
+<p>Daily assignments and completions are saved with your group. Secret missions are drawn from a separate pool of 100 tasks. The assignment is only returned to the first device that requests it for that player in each game. Secret proof and task text are shown to players and the host during final voting only. Secret uploads are removed when the next game opens.</p>
+<p>Group reactions are linked to your display name and shared as counts. Round uploads show the submitter’s name and file type immediately. Players and the host can view the file only during the round vote. Other group proof uploads and verdicts are stored online until deleted. Anyone with your group code can join and view them. The uploader or host can remove a file and its votes. People can save copies. Only upload with permission and avoid identifying details. Recap images are made on your device and shared only if you choose.</p>
 <h2>What becomes public</h2><p>Published packs include a copy of the selected challenge texts and filters and remain public until the creator or host removes the pack. Community votes are saved against a group and name identifier. Only totals are shown publicly.</p>
 <p><b>“Add to community page” is ticked by default.</b> Untick it before submitting to keep a challenge or punishment in your group. Shared text is visible to anyone. The public feed omits author and group names, but anything you type into the text itself will be visible.</p>
 <p>Other groups can copy a public suggestion. Removing the original doesn’t remove copies already added to other groups.</p>
@@ -627,6 +637,7 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 </div></div>
 </main>
 <dialog id=todayBox class=features><button class=close aria-label=Close onclick="todayBox.close()">×</button><h2>Daily &amp; secret missions</h2><p>The daily challenge changes at midnight in Ireland. Daily challenges are unscored. Secret missions last one game and earn points for you or your team.</p><div id=todayBody></div></dialog>
+<dialog id=finale class=features aria-label="Game finale"></dialog>
 <dialog id=proofBox class=features><button class=close aria-label=Close onclick="proofBox.close()">×</button><h2>Group proof</h2>
 <p>Vote on whether each attempt counts. The majority of votes decides the verdict. The host or spinner records the game result separately.</p>
 <details id=proofUpload><summary>Upload a photo or video</summary>
@@ -666,7 +677,7 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <label id=fixedLabel>Default seconds<input type=number required min=1 max=3600 id=timerSeconds></label>
 <details id=timerOverrides><summary>Adjust individual timers</summary><p id=timerNote>Enter 1–3600 seconds, 0 to switch off or leave blank for the default. Suggestions without a time stay untimed. Changes apply from the next draw.</p><div id=timerInputs></div></details>
 <details id=secretSettings><summary>Secret missions</summary>
-<p><strong>Proof required</strong> · Players must share a photo or video for each mission to score.</p><label>Missions per player<input id=secretCount type=number min=0 max=100 required></label>
+<p><strong>Proof required</strong> · Players submit a photo or video privately. The group votes at the end before points are added.</p><label>Missions per player<input id=secretCount type=number min=0 max=100 required></label>
 <label>Points per mission<input id=secretPoints type=number min=1 max=100 required></label>
 <p id=secretHelp></p></details>
 <label>Points to win<input id=targetScore type=number min=1 max=9999 required></label>
@@ -680,7 +691,7 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <p>Winners are exempt. Two players tied for the last punishment spot flip a coin. Larger ties are drawn at random. Each player who fails gets their own failure penalty.</p>
 <h2>Challenge points</h2><p>New challenges start at 1 point. Changes apply to unscored draws.</p><div id=weightsBox></div><p id=ruleError role=alert></p><button class=accent>Save settings</button>
 </form></dialog>
-<dialog id=win><button class=close aria-label=Close onclick="win.close()">×</button><small id=drawLabel>YOUR DRAW</small><p id=result></p><div class="reactionBar spinReactions" hidden></div><button id=winProof hidden onclick="openProof(rows.find(r=>r.id===game.round.item)?.mission)">Add or view proof</button><form id=groupResults hidden><h3>How did everyone do?</h3><div id=playerMarks></div><button class=accent>Save results</button></form><div id=answerBtns><p>Was the challenge completed?</p><button class=accent id=yesBtn onclick="answer(true)">Yes</button> <button id=noBtn onclick="answer(false)">Failed</button></div><button id=doneBtn onclick="win.close()">Done</button></dialog>
+<dialog id=win><button class=close aria-label=Close onclick="win.close()">×</button><small id=drawLabel>YOUR DRAW</small><p id=result></p><div class="reactionBar spinReactions" hidden></div><button id=winProof hidden onclick="openProof(rows.find(r=>r.id===game.round.item)?.mission,false,game.round.proofKey)">Submit round proof</button><form id=groupResults hidden><h3>How did everyone do?</h3><div id=playerMarks></div><button class=accent>Save results</button></form><div id=answerBtns><p>Was the challenge completed?</p><button class=accent id=yesBtn onclick="answer(true)">Yes</button> <button id=noBtn onclick="answer(false)">Failed</button></div><button id=doneBtn onclick="win.close()">Done</button></dialog>
 <script>
 function theme(dark){
  document.body.classList.toggle('dark',dark);themeBtn.textContent=dark?'☀':'☾';themeBtn.title=dark?'Light mode':'Dark mode';themeBtn.setAttribute('aria-pressed',String(dark))
@@ -837,6 +848,19 @@ function addDeleteControl(p,data,kind,mission,entryId){
  if(editBtn)buttons.append(editBtn)
  buttons.append(del);p.append(content,buttons)
 }
+function roundNotices(){
+ const r=game.round,clips=r.clips||[]
+ for(const id of ['roundProof','winProof']){
+ const button=$(id)
+ let note=$(id+'Note')
+ if(!note){note=makeNode('p');note.id=id+'Note';note.setAttribute('role','status');button.before(note)}
+ note.hidden=!clips.length
+ note.textContent=clips.map(c=>c.owner+' submitted a '+(c.media.startsWith('video')?'video':'photo')+'.').join(' ')+' Opens during the round vote.'
+ button.disabled=!tableState.joined||clips.some(c=>c.players.includes(r.player||lobbyData.user))
+ button.textContent=button.disabled&&clips.length?'Proof submitted':'Submit round proof'
+ }
+ review.textContent=clips.length?'Finish round & vote':'Record result'
+}
 function showGame(data){
  if(win.open&&!game.started&&!game.ended&&!game.participants?.length)win.close()
  if(win.open&&(!answerBtns.hidden||!groupResults.hidden)&&data.revision!==answerVersion)win.close()
@@ -892,6 +916,7 @@ function showGame(data){
  logBox.hidden=!game.history.length
  filterGroup()
  showLobby(data)
+ roundNotices()
 }
 function punishmentText(who,task){
  const content=document.createDocumentFragment()
@@ -926,6 +951,13 @@ function message(title,text,question=false){
 function ask(){
  const r=game.round
  answerVersion=revision;yesBtn.textContent='Yes +'+points(r.item);noBtn.textContent=game.rules.loss?'Failed −'+game.rules.loss:'Failed'
+ groupResults.querySelector('button').textContent=r.clips?.length?'Start round vote':'Save results'
+ if(r.clips?.length&&!r.players){
+ message('ROUND VOTE',description(),true)
+ yesBtn.textContent='Start round vote';noBtn.hidden=true
+ return
+ }
+ noBtn.hidden=false
  if(r.players){
  message(r.teams?'TEAM CHALLENGE':'EVERYONE',description())
  doneBtn.hidden=true;groupResults.hidden=false;playerMarks.replaceChildren()
@@ -934,6 +966,10 @@ function ask(){
  const label=document.createElement('label'),select=document.createElement('select')
  label.textContent=name;select.required=true
  select.append(new Option('Choose…',''),new Option('Done +'+points(r.item),'yes'),new Option(game.rules.loss?'Failed −'+game.rules.loss:'Failed','no'))
+ const target=r.teams?r.teams[playerMarks.children.length].members[0]:name
+ if(r.clips?.some(c=>c.players.includes(target))){
+ select.replaceChildren(new Option('Group vote','no'));select.disabled=true
+ }
  label.append(select);playerMarks.append(label)
  }
  return
@@ -1000,7 +1036,7 @@ function cancelGame(){
  if(confirm(active?'Cancel this game for everyone? It will be saved as unfinished and won’t count towards wins or points.':'Close this lobby for everyone? No game will be recorded.'))play('cancelGame')
 }
 function endGame(){
- if(confirm('Finish this game and count the current scores towards wins and points? Any unscored draw will be discarded.'))play('end')
+ if(confirm('End the rounds and reveal scores? Round proof is voted on first, then secret missions before the podium. Other unscored attempts will be discarded.'))play('end')
 }
 function updateMode(){
  multiPunishment.hidden=!(loserCount.valueAsNumber>=2)
@@ -1020,7 +1056,7 @@ function openRules(){
  $('secretCount').value=r.secretCount??3
  $('secretPoints').value=r.secretPoints??1
  $('secretCount').disabled=$('secretPoints').disabled=$('presetLabel').hidden
- $('secretHelp').textContent=$('presetLabel').hidden?'These settings are locked for this game.':'Choose 0–100 missions per player from the private pool. Set 0 to switch off. Each completion adds 1–100 points to the player or team.'
+ $('secretHelp').textContent=$('presetLabel').hidden?'These settings are locked for this game.':'Choose 0–100 missions per player from the private pool. Set 0 to switch off. Each approved mission adds 1–100 points to the player or team.'
  gameMode.value=r.gameMode;gameMode.disabled=!!(game.started||game.participants?.length);gameMode.onchange()
  ruleVersion=revision;targetScore.value=r.target;ending.value=r.auto?'auto':'manual';lossSetting.value=r.loss;noRepeats.checked=!!r.noRepeats
  triggerSetting.value=r.when;loserCount.value=r.count;punishmentMode.value=r.samePunishment?'same':'different';updateMode()
@@ -1412,7 +1448,7 @@ async function play(action,opts={},version=revision){
  if(data.left){session=null;location.replace(location.pathname);return}
  if(pendingButton)pendingButton.textContent=previousLabel
  busy=false;room.inert=false;render(data)
- if(busy)return
+ if(busy||$('finale').open)return
  if(['newGame','cancelGame','restart'].includes(action)){boardView.value='live';renderBoard()}
  if(action==='settings')rulesBox.close()
  if(action==='start'&&!playArea.hidden)playArea.scrollIntoView({block:'center'})
@@ -1810,6 +1846,132 @@ handoffForm.onsubmit=e=>{
  play('leaveGroup',{player:nextHost.value,newKey:nextKey.value})
  nextKey.value=''
 }
+let finaleTimer,finaleKey='',finaleData,fetchingVote=false
+function finaleDuration(g){return (g.bonuses?9100:10100)+(g.queue.length&&!g.flip?2600:0)}
+const finaleURLs=new Set()
+function clearFinale(){
+ for(const url of finaleURLs)URL.revokeObjectURL(url)
+ finaleURLs.clear()
+ $('finale').replaceChildren()
+ $('finale').scrollTop=0
+}
+async function castFinal(action,fields){
+ for(let attempt=0;attempt<5;attempt++){
+ try{await change(action,{...fields,version:revision});return}
+ catch(e){
+ if(!e.message.includes('game changed')||attempt===4)throw e
+ await sync()
+ if(!game.jury)return
+ }
+ }
+}
+function votingPanel(data){
+ const panel=$('finale'),j=data.game.jury
+ if(!panel.firstChild){
+ panel.append(makeNode('small',j.normal?'ROUND VOTE':'FINAL VOTE'),makeNode('h2','Did they pull it off?'),makeNode('p',j.normal?'Vote on each submission before the next spin. More yes votes than no passes the challenge. Ties count as failed.':'Vote on every other player’s proof. More yes votes than no earns '+game.rules.secretPoints+' pt each. Ties score zero.'))
+ if(!j.items.length)panel.append(makeNode('p','Waiting for the players to finish voting.'))
+ for(const i of j.items){
+ const card=makeNode('article',null,'featureCard')
+ card.id='vote-'+i.id
+ card.append(makeNode('strong',j.normal?i.owner+' · Proof for '+i.players.join(', '):i.owner+' · Mission '+(i.slot+1)),makeNode('p',i.text))
+ const view=actionButton('Show proof',async button=>{
+ const res=await fetch('/api/club',{method:'POST',headers:{'Content-Type':'application/json'},body:sessionPayload('readProof',{entryId:i.id})})
+ if(!res.ok){button.textContent='Proof unavailable';return}
+ const blob=await res.blob()
+ if(!button.isConnected)return
+ const video=i.media.startsWith('video'),media=makeNode(video?'video':'img')
+ media.src=URL.createObjectURL(blob);finaleURLs.add(media.src)
+ if(video){media.controls=true;media.playsInline=true}else media.alt='Proof from '+i.owner
+ button.replaceWith(media)
+ })
+ const controls=makeNode('div',null,'featureActions')
+ if(data.lobby.joined&&data.user!==i.owner)for(const mode of [1,-1])controls.append(actionButton(mode===1?'Yes, count it':'No',()=>castFinal(j.normal?'roundVote':'secretVote',{entryId:i.id,mode}),mode===1?'accent':''))
+ card.append(view,controls,makeNode('p'))
+ panel.append(card)
+ }
+ if(data.isHost){
+ const close=actionButton('Close voting',async()=>{if(confirm('Count the votes received so far and finish voting?'))await castFinal('closeVoting',{})})
+ close.id='endVote';panel.append(close)
+ }
+ }
+ for(const i of j.items){
+ const card=$('vote-'+i.id)
+ if(i.mine)card.querySelector('.featureActions').replaceChildren()
+ card.lastChild.textContent=(i.mine?'✓ Vote saved · ':data.user===i.owner?'Your mission · ':'')+i.cast+' of '+i.needed+' votes'
+ }
+ if($('endVote')){
+ const left=Math.ceil((j.opens+60000-Date.now()-serverOffset)/1000)
+ $('endVote').disabled=left>0
+ $('endVote').textContent=left>0?'Host can close in '+left+'s':'Close voting now'
+ }
+}
+function finaleSequence(data){
+ clearTimeout(finaleTimer)
+ finaleData=data
+ const g=data.game,panel=$('finale'),now=Date.now()+serverOffset
+ const age=now-g.finishedAt,pre=g.bonuses?4000:5000
+ const phase=g.jury?(g.jury.hidden?'regular':'vote'):g.ended&&g.regular&&age<finaleDuration(g)?(age<pre?(g.bonuses?'bonus':'regular'):age<pre+5100?'podium':'forfeit'):''
+ if(!phase){
+ if(panel.open){
+ clearFinale();panel.close();finaleKey=''
+ returnToPlay()
+ if(g.queue.length)penalties.scrollIntoView({block:'center'})
+ else if(g.ended){boardView.value='live';renderBoard();switchView('scores');history.replaceState(null,'','#scores')}
+ }
+ return
+ }
+ const key=[data.title,g.number,phase,g.jury?.opens,g.finishedAt].join('/')
+ if(!panel.open){
+ for(const el of document.querySelectorAll('dialog[open]'))el.close()
+ panel.oncancel=e=>e.preventDefault()
+ panel.showModal()
+ }
+ if(key!==finaleKey){
+ clearFinale();finaleKey=key
+ const base=teamBoard(g.regular||[],g.teams).slice().sort((a,b)=>b.points-a.points)
+ const final=g.final?teamBoard(g.final,g.teams):[]
+ if(phase==='regular'||phase==='bonus'){
+ const bonus=phase==='bonus'
+ panel.append(makeNode('small',bonus?'VOTES LOCKED':'ROUND COMPLETE'),makeNode('h2',bonus?'Secret mission points':'Round scores'))
+ const rows=bonus?final:base
+ rows.forEach((s,i)=>{
+ const row=makeNode('div',null,'scoreRise')
+ row.style.animationDelay=(Math.min(1900/rows.length,320)*i)+'ms'
+ const before=base.find(b=>b.name===s.name)?.points||0
+ row.append(makeNode('strong',s.name),makeNode('b',bonus?before+' + '+(s.points-before)+' = '+s.points:s.points+' pts'))
+ panel.append(row)
+ })
+ if(bonus)for(const b of g.bonuses)panel.append(makeNode('p',b.name+' · Mission '+(b.slot+1)+' · '+b.yes+' yes / '+b.no+' no · +'+b.points))
+ else panel.append(makeNode('p',g.jury?'Up next · Secret mission voting':'No secret submissions · Podium next'))
+ }
+ if(phase==='forfeit'){
+ panel.append(makeNode('small','PUNISHMENT WHEEL'),makeNode('h2','Time to spin'))
+ for(const name of g.queue)panel.append(makeNode('div',name,'scoreRise medal'))
+ panel.append(makeNode('p',g.queue[0]+(g.rules.samePunishment&&g.queue.length>1?' spins for everyone.':' spins first.')))
+ }
+ if(phase==='podium'){
+ panel.append(makeNode('small','FINAL STANDINGS'),makeNode('h2','The podium'))
+ const places=[...new Set(final.map(s=>s.points))].slice(0,3)
+ for(let rank=places.length-1;rank>=0;rank--){
+ const row=makeNode('div',null,'scoreRise medal rank'+rank)
+ row.style.animationDelay=Math.max(0,(places.length-1-rank)*1450-(age-pre))+'ms'
+ row.append(makeNode('small',['1ST','2ND','3RD'][rank]),makeNode('strong',final.filter(r=>r.points===places[rank]).map(r=>r.name).join(' & ')),makeNode('b',places[rank]+' pts'))
+ panel.append(row)
+ }
+ }
+ }
+ if(phase==='vote')votingPanel(data)
+ finaleTimer=setTimeout(()=>{
+ if(finaleData!==data||!session)return
+ if(g.jury?.hidden&&!fetchingVote&&Date.now()+serverOffset>=g.jury.opens){
+ fetchingVote=true
+ sync().finally(()=>{fetchingVote=false})
+ }
+ if(!g.jury&&Date.now()+serverOffset>=g.finishedAt+finaleDuration(g)){render(data);return}
+ finaleSequence(data)
+ },phase==='vote'?1000:240)
+}
+
 function render(data){
  if(busy)return
  if(!data.lobby)throw Error('Refresh to reconnect to the game lobby.')
@@ -1829,13 +1991,17 @@ function render(data){
  addDeleteControl(p,data,'challenge',r.mission,r.id);list.prepend(p)})
  lastRefresh=Date.now()
  game=data.game;tableState=data.lobby
- const missionNumber=!game.ended&&data.lobby.joined&&(game.started||game.participants?.length)?game.number||1:null
+ const missionNumber=!game.jury&&!game.ended&&data.lobby.joined&&(game.started||game.participants?.length)?game.number||1:null
  if(todayState&&todayState.number!==missionNumber){
  todayState=null
  if($('todayBox').open)$('todayBox').close()
  }
  if(!todayState||!todayState.daily||todayState.count!==game.rules.secretCount)refreshDay()
  updateDemo()
+ if(game.jury||game.ended&&game.regular&&Date.now()+serverOffset<game.finishedAt+finaleDuration(game)){
+ showGame(data);finaleSequence(data);return
+ }
+ if($('finale').open)finaleSequence(data)
  if(displaySpin(data))return
  showGame(data);tickTimer();syncReactions()
  if(game.round.player)angles[0]=-2*Math.PI*playerNames().indexOf(game.round.player)/playerNames().length
@@ -2103,31 +2269,29 @@ async function getToday(){
  daily.append(controls,makeNode('p',d.done.length?'Completed by '+d.done.map(x=>x.owner).join(', '):'Nobody has marked this complete yet.'))
  }
  const box=makeNode('section',null,'featureCard')
- const completed=d.secrets.filter(m=>m.completed).length
+ const completed=d.secrets.filter(m=>m.upload||m.completed).length
  box.append(makeNode('h3',d.number?'Game '+d.number+' · Secret missions':'Secret missions'))
  $('todayBody').append(box,daily)
  if(!d.secrets.length){
  box.append(makeNode('p',!d.count?'Secret missions are off.':d.other?'Open your missions on the original device.':'Join the lobby and wait for the host to start.'))
  return
  }
- box.append(makeNode('p',completed+' of '+d.count+' complete · '+d.points+(d.points===1?' point':' points')+' each'))
- box.append(makeNode('strong','Proof required for every secret mission'),makeNode('p','Share a photo or video with your group before claiming points. Ask permission before recording. Your mission text stays private.'))
+ box.append(makeNode('p',completed+' of '+d.count+' submitted · '+d.points+(d.points===1?' point':' points')+' each'))
+ box.append(makeNode('strong','Proof required for every secret mission'),makeNode('p','Submit a photo or video before the game ends. Only the final vote reveals your task and proof. Ask permission before recording.'))
  for(const m of d.secrets){
  const item=makeNode('details')
- item.open=m.hasProof&&!m.completed
- item.append(makeNode('summary','Mission '+(m.slot+1)+(m.completed?' · ✓ Completed':' · Reveal')),makeNode('p',m.text,'featureMission'))
+ item.open=false
+ item.append(makeNode('summary','Mission '+(m.slot+1)+(m.completed?' · ✓ Completed':m.upload?' · ✓ Submitted':' · Reveal')),makeNode('p',m.text,'featureMission'))
  const actions=makeNode('div',null,'featureActions')
  if(!m.completed){
- if(!m.hasProof){
+ if(!m.upload){
  item.append(makeNode('strong','Proof required · No points without a photo or video'))
  actions.append(actionButton('Upload proof',()=>openProof('Game '+d.number+' · Secret mission '+(m.slot+1),true),'accent'))
  }else{
- item.append(makeNode('strong','✓ Proof shared'))
- actions.append(actionButton('Claim +'+d.points,async()=>{
- await change('claimSecret',{version:revision,options:{number:d.number,slot:m.slot}})
- if(game.ended){$('todayBox').close();location.hash='scores';return}
- await getToday()
- },'accent'))
+ item.append(makeNode('strong','✓ Submitted privately · Awaiting final vote'))
+ actions.append(actionButton('Withdraw proof',async()=>{
+ await api('deleteProof',{entryId:m.upload});await getToday()
+ }))
  }
  }
  item.append(actions);box.append(item)
@@ -2155,13 +2319,25 @@ function releaseProof(){
  proofURLs.clear()
 }
 $('proofBox').onclose=()=>{releaseProof();$('proofList').replaceChildren();$('proofForm').reset()}
-async function openProof(caption='',secret=false){
- $('proofTask').readOnly=secret
- $('proofSend').textContent=secret?'Share proof with group':'Share with group'
+async function openProof(caption='',secret=false,roundId=''){
+ if(!caption&&game.started&&game.round.proofKey&&tableState.joined){
+ roundId=game.round.proofKey
+ caption=rows.find(row=>row.id===game.round.item)?.mission||'Round proof'
+ }
+ $('proofTask').dataset.round=roundId
+ const privateUpload=secret||!!roundId
+ $('proofTask').readOnly=privateUpload
+ $('proofSend').textContent=privateUpload?'Submit privately':'Share with group'
+ $('proofBox').querySelector('h2').textContent=roundId?'Round proof':secret?'Secret mission proof':'Group proof'
+ $('proofBox').querySelector('p').hidden=privateUpload
+ $('proofForm').querySelector('p').textContent=(roundId?'Players see who submitted proof. The file opens only during the round vote before the next spin. ':secret?'Only revealed during final voting. Players and the host will see your task and upload. ':'Anyone with the group code can see this. ')+'Only upload with everyone’s permission. Avoid sensitive details and location data.'
+ $('proofStatus').nextElementSibling.hidden=privateUpload
+ $('proofList').hidden=privateUpload
  $('proofTask').value=caption
  $('proofUpload').open=!!caption
  $('proofStatus').textContent=''
  $('proofBox').showModal()
+ if(privateUpload)return
  try{await listProofs()}catch(e){$('proofStatus').textContent=e.message}
 }
 async function listProofs(){
@@ -2212,13 +2388,13 @@ $('proofForm').onsubmit=async event=>{
  const file=$('proofFile').files[0],status=$('proofStatus')
  if(!file||file.size>12*1024*1024){status.textContent='Select a file up to 12 MB.';return}
  const form=new FormData()
- form.append('data',sessionPayload('uploadProof',{mission:$('proofTask').value}))
+ form.append('data',sessionPayload('uploadProof',{mission:$('proofTask').value,options:{roundId:$('proofTask').dataset.round}}))
  form.append('file',file)
  $('proofSend').disabled=true;status.textContent='Uploading…'
  try{
  const res=await fetch('/api/club',{method:'POST',body:form})
  if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||'Upload failed.')
- if($('proofTask').readOnly){$('proofBox').close();await getToday();return}
+ if($('proofTask').readOnly){$('proofBox').close();if($('proofTask').dataset.round)await sync();else await getToday();return}
  $('proofForm').reset();$('proofUpload').open=false;status.textContent='Shared with your group.'
  await listProofs()
  }catch(err){status.textContent=err.message}finally{$('proofSend').disabled=false}
@@ -2341,9 +2517,9 @@ $('recapShare').onclick=async()=>{
 async function watchLobby(){
  if(!document.hidden&&!room.hidden&&session&&!busy&&!polling){
  polling=true
- try{await sync(Date.now()-lastRefresh<12000)}finally{polling=false}
+ try{if(!fetchingVote)await sync(Date.now()-lastRefresh<12000)}finally{polling=false}
  }
- setTimeout(watchLobby,tableState?.started||game?.queue?.length||game?.openLobby?700:1800)
+ setTimeout(watchLobby,game?.jury||tableState?.started||game?.queue?.length||game?.openLobby?700:1800)
 }
 watchLobby()
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!room.hidden)sync()})

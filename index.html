@@ -476,6 +476,13 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 #installNow{background:#ffcf49;color:#102741;padding:12px 16px;font-weight:850}
 #installLater{font-size:24px;padding:4px 8px;box-shadow:none;background:transparent;color:white;border:0}
 @media(max-width:620px){#installCard{grid-template-columns:auto 1fr auto;gap:10px;padding:12px}#installNow{grid-row:2;grid-column:1/-1}#installLater{grid-column:3;grid-row:1}}
+#room .groupTop{flex-wrap:wrap;gap:12px}
+.groupTop>div{flex:1 1 152px;min-width:0;overflow-wrap:anywhere}
+#quickInvite{max-width:100%}
+#seatsList,.seat,#lobbyMessage,#boardNote,.memberLine,#due,#turnText,#tableHelp{overflow-wrap:anywhere}
+#storyBox,#recapBox{max-height:90dvh;overflow-y:auto}
+@media(max-width:380px){#quickInvite{flex:1 0 100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition-duration:0s!important}}
 </style>
 </head>
 <body>
@@ -895,6 +902,7 @@ function readTimer(){
  }else if(readingActive){
  readingActive=false
  showLobby(lobbyData)
+ if(!playArea.hidden){if(game.rules.gameMode==='individual')draw(0);draw(1)}
  }
 }
 $('readReady').onclick=async()=>{
@@ -1290,7 +1298,7 @@ function showLobbyAlert(){
  const opening=game?.openLobby
  const seated=tableState?.joined
  const startedHere=seated&&opening?.by===lobbyData?.user
- lobbyAlert.hidden=room.hidden||!opening||opening.id===dismissedLobby||game.ended||tableState.started||(seated&&!startedHere)
+ lobbyAlert.hidden=(room.hidden&&community.hidden)||!opening||opening.id===dismissedLobby||game.ended||tableState.started||(seated&&!startedHere)
  if(lobbyAlert.hidden)return
  joinAlert.hidden=startedHere
  joinAlert.textContent=tableState.players.includes(lobbyData.user)?'View lobby':'Join lobby'
@@ -1306,7 +1314,7 @@ joinAlert.onclick=async()=>{
  if(busy)return
  if(tableState.players.includes(lobbyData.user)){returnToPlay();gameLobby.scrollIntoView({block:'center'});return}
  joinAlert.disabled=true
- try{await play('sit',{openingId:game.openLobby.id})}
+ try{await play('sit',{openingId:game.openLobby.id});if(tableState.joined)returnToPlay()}
  finally{joinAlert.disabled=false}
 }
 function showLobby(data){
@@ -1364,7 +1372,7 @@ function showLobby(data){
  const chip=document.createElement('span')
  chip.className='seat'+(started&&(queue.length?name===queue[0]:!i)?' next':'')
  chip.textContent=(i+1)+'. '+name+(joined&&name===data.user?' (you)':'')
- if(host&&(!joined||name!==data.user)){
+ if(host&&!queue.length&&!ended&&(!joined||name!==data.user)){
  const remove=document.createElement('button')
  remove.textContent='×';remove.setAttribute('aria-label','Remove '+name+' from the lobby')
  remove.onclick=()=>{if(confirm('Remove '+name+' from this lobby? They will stay in the group.'))play('remove',{player:name})}
@@ -1388,7 +1396,7 @@ function showLobby(data){
  if(started&&empty&&!active)tableHelp.textContent="Add a challenge for this game mode or edit a challenge type."
  if(started&&!ended&&!queue.length&&game.rules.noRepeats){
  const left=wheelRows.length-(round.item?1:0)
- tableHelp.textContent+=empty?' No challenges left. Add more, or ask the host to allow repeats or end the game.':' '+left+' of '+rows.length+' challenges left.'
+ tableHelp.textContent+=empty?' No challenges left. Add more, or ask the host to allow repeats or end the game.':' '+left+' of '+matches+' challenges left.'
  }
  playArea.hidden=!started||ended||!!queue.length||empty
  endBtn.hidden=!locked||ended||!!queue.length
@@ -1425,7 +1433,9 @@ function displaySpin(data){
  if(!event||event.id===lastEvent)return false
  lastEvent=event.id
  const remaining=event.end-Date.now()-serverOffset
- if(remaining<=0||document.hidden||room.hidden)return false
+ if(remaining<=0||document.hidden)return false
+ if(room.hidden&&data.lobby.joined&&!community.hidden)returnToPlay()
+ if(room.hidden)return false
  if(!document.querySelector('dialog[open]'))returnToPlay()
  busy=true;room.inert=true
  if(win.open)win.close()
@@ -1862,6 +1872,7 @@ function switchView(view){
  }
 }
 function returnToPlay(){
+ if(room.hidden&&session){history.replaceState(null,'','#play');page();return}
  if(playPage.hidden){history.replaceState(null,'','#play');switchView('play')}
 }
 function page(){
@@ -2005,6 +2016,11 @@ function finaleSequence(data){
  return
  }
  const key=[data.title,g.number,phase,g.jury?.opens,g.finishedAt].join('/')
+ if(g.jury&&!data.isHost&&!data.lobby.joined){
+ if(panel.open){clearFinale();panel.close();finaleKey=''}
+ playArea.hidden=true;turnText.textContent='Players are voting';liveTurn.textContent='Voting in progress'
+ return
+ }
  if(!panel.open){
  for(const el of document.querySelectorAll('dialog[open]'))el.close()
  panel.oncancel=e=>e.preventDefault()
@@ -2031,15 +2047,16 @@ function finaleSequence(data){
  if(phase==='forfeit'){
  panel.append(makeNode('small','PUNISHMENT WHEEL'),makeNode('h2','Time to spin'))
  for(const name of g.queue)panel.append(makeNode('div',name,'scoreRise medal'))
- panel.append(makeNode('p',g.queue[0]+(g.rules.samePunishment&&g.queue.length>1?' spins for everyone.':' spins first.')))
+ panel.append(makeNode('p',g.queue[0]+(g.rules.samePunishment&&g.queue.length>1?' spins for everyone.':g.queue.length===1?' spins the wheel.':' spins first.')))
  }
  if(phase==='podium'){
  panel.append(makeNode('small','FINAL STANDINGS'),makeNode('h2','The podium'))
- const places=[...new Set(final.map(s=>s.points))].slice(0,3)
+ const places=podiumPlaces(final)
  for(let rank=places.length-1;rank>=0;rank--){
- const row=makeNode('div',null,'scoreRise medal rank'+rank)
+ const {value,position}=places[rank]
+ const row=makeNode('div',null,'scoreRise medal rank'+position)
  row.style.animationDelay=Math.max(0,(places.length-1-rank)*1450-(age-pre))+'ms'
- row.append(makeNode('small',['1ST','2ND','3RD'][rank]),makeNode('strong',final.filter(r=>r.points===places[rank]).map(r=>r.name).join(' & ')),makeNode('b',places[rank]+' pts'))
+ row.append(makeNode('small',['1ST','2ND','3RD'][position]),makeNode('strong',final.filter(r=>r.points===value).map(r=>r.name).join(' & ')),makeNode('b',value+(value===1?' pt':' pts')))
  panel.append(row)
  }
  }
@@ -2082,6 +2099,7 @@ function render(data){
  }
  if((!game.reading||game.reading.until<=Date.now()+serverOffset)&&(!todayState||!todayState.daily||todayState.count!==game.rules.secretCount))refreshDay()
  updateDemo()
+ if(game.jury&&community.hidden===false&&data.lobby.joined)returnToPlay()
  if(game.jury||game.ended&&game.regular&&Date.now()+serverOffset<game.finishedAt+finaleDuration(game)){
  showGame(data);finaleSequence(data);return
  }
@@ -2160,8 +2178,16 @@ async function copyInvitation(numberOnly=false){
  else linkState.textContent=message
  }catch{
  if(!invitePanel.open)openInvite()
- inviteAddress.select()
- inviteFeedback.textContent='Select and copy the link above.'
+ if(numberOnly){
+ const selection=window.getSelection()
+ const range=document.createRange()
+ range.selectNodeContents(inviteNumber)
+ selection.removeAllRanges();selection.addRange(range)
+ inviteFeedback.textContent='Copy the selected group code.'
+ }else{
+ inviteAddress.focus();inviteAddress.select()
+ inviteFeedback.textContent='Copy the selected invite link.'
+ }
  }
 }
 copyLink.onclick=copyInvite.onclick=()=>copyInvitation()
@@ -2333,10 +2359,12 @@ function actionButton(text,fn,cls){
 function sessionPayload(action,values={}){
  return JSON.stringify({...session,seat:seatToken,action,...values})
 }
-let todayState=null
+let todayState=null,todayRequest=0
 async function getToday(){
  if(!session)return
+ const request=++todayRequest
  const d=await api('today')
+ if(request!==todayRequest||!session||d.number!=null&&d.number!==(game.number||1))return
  todayState=d
  $('dailySummary').textContent=d.daily||'Add a challenge to unlock today’s pick.'
  $('todayBody').replaceChildren()
@@ -2389,7 +2417,7 @@ async function openToday(){
 $('todayBox').onclose=()=>$('todayBody').replaceChildren()
 let todayBusy=false
 async function refreshDay(){
- if(!session||document.hidden||todayBusy||$('todayBox').open)return
+ if(!session||document.hidden||todayBusy||$('todayBox').open||game.jury)return
  const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Dublin'}).format(Date.now())
  if(todayState?.day===day&&todayState.daily&&todayState.count===game.rules.secretCount)return
  if(!rows.length&&!game.started){$('dailySummary').textContent='Add a challenge to begin.';return}
@@ -2669,6 +2697,10 @@ function brandCard(ctx,y){
  }
  ctx.restore()
 }
+// Match the leaderboard: two joint winners take up the first two places.
+function podiumPlaces(board){
+ return board.slice(0,3).flatMap(({points},position)=>position&&board[position-1].points===points?[]:[{value:points,position}])
+}
 function openStory(){
  const games=finishedBoards.slice()
  if(!games.length)return
@@ -2680,7 +2712,7 @@ function openStory(){
  function paint(){
  const g=games[choose.selectedIndex]
  const board=teamBoard(g.board,g.teams).slice().sort((a,b)=>b.points-a.points)
- const levels=[...new Set(board.map(r=>r.points))]
+ const levels=podiumPlaces(board)
  const winner=style.value==='winner'
  const bg=ctx.createLinearGradient(0,0,1080,1520)
  bg.addColorStop(0,'#1c4663');bg.addColorStop(1,'#102741')
@@ -2697,14 +2729,14 @@ function openStory(){
  ctx.beginPath();ctx.arc(0,0,55,0,Math.PI*2);ctx.fillStyle='#102741';ctx.fill();ctx.restore()
  line('STITCH UP   /   GAME '+g.number,76,290,38,'#65e8c8',540)
  line($('storyGroup').checked?group:'FINAL SCORES',76,420,48,'#fff5dc')
- line(winner?(board.filter(s=>s.points===levels[0]).length>1?'Joint winners':'Champion'):'The podium',70,575,124,'#ffcd49')
+ line(winner?(board.filter(s=>s.points===levels[0].value).length>1?'Joint winners':'Champion'):'The podium',70,575,124,'#ffcd49')
  const shown=winner?levels.slice(0,1):levels.slice(0,3)
- shown.forEach((value,i)=>{
+ shown.forEach(({value,position},i)=>{
  const y=winner?760:665+i*240
- const color=['#ffcd49','#e0f1ff','#ff9972'][i]
+ const color=['#ffcd49','#e0f1ff','#ff9972'][position]
  ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(70,y,940,winner?450:214,36);ctx.fill()
  const names=board.filter(r=>r.points===value).map(r=>r.name).join(' & ')
- line(['1ST','2ND','3RD'][i],110,y+(winner?88:69),43,'#102741')
+ line(['1ST','2ND','3RD'][position],110,y+(winner?88:69),43,'#102741')
  line(names,110,y+(winner?235:162),winner?106:76,'#102741',845)
  const pts=value+(value===1?' PT':' PTS')
  if(winner)line(pts,110,y+367,74,'#102741')
@@ -2723,6 +2755,16 @@ $('storyShare').onclick=()=>shareCard('storyCanvas','story')
 $('storySave').onclick=()=>shareCard('storyCanvas','story',true)
 $('recapShare').onclick=()=>shareCard('recapImage','recap')
 async function shareCard(id,name,save=false){
+ const buttons=name==='story'?[$('storySave'),$('storyShare')]:[$('recapShare')]
+ if(buttons.some(b=>b.disabled))return
+ const active=save?buttons[0]:buttons.at(-1),label=active.textContent
+ buttons.forEach(b=>b.disabled=true)
+ active.textContent='Preparing image…'
+ try{await exportCard(id,name,save)}
+ catch{alert('Could not export this image. Try again with fewer photos.')}
+ finally{buttons.forEach(b=>b.disabled=false);active.textContent=label}
+}
+async function exportCard(id,name,save){
  const blob=await new Promise(resolve=>$(id).toBlob(resolve,'image/png'))
  if(!blob){alert('Could not create the image. Please try again.');return}
  const file=new File([blob],'stitch-up-'+name+'.png',{type:'image/png'})
@@ -2734,15 +2776,15 @@ async function shareCard(id,name,save=false){
 }
 
 async function watchLobby(){
- if(!document.hidden&&!room.hidden&&session&&!busy&&!polling){
+ if(!document.hidden&&(!room.hidden||!community.hidden)&&session&&!busy&&!polling){
  polling=true
  try{if(!fetchingVote)await sync(Date.now()-lastRefresh<12000)}finally{polling=false}
  }
  setTimeout(watchLobby,game?.jury||tableState?.started||game?.queue?.length||game?.openLobby?700:1800)
 }
 watchLobby()
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!room.hidden)sync()})
-window.addEventListener('focus',()=>{if(!room.hidden)sync()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session)sync()})
+window.addEventListener('focus',()=>{if(session)sync()})
 logOut.onclick=()=>signOut()
 async function signOut(nextHash=''){
  if(modeSave)await modeSave
@@ -2825,7 +2867,7 @@ function drawQR(){
  container.innerHTML=qr.createSvgTag(6,24)
 }
 function countdown(){
- const start=currentTrip.starts||(/^\d{4}-\d{2}-\d{2}$/.test(currentTrip.timing)?currentTrip.timing:null)
+ const start=currentTrip?.starts||(/^\d{4}-\d{2}-\d{2}$/.test(currentTrip?.timing)?currentTrip.timing:null)
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Dublin'}).format(Date.now())
  const days=(Date.parse(start)-Date.parse(today))/86400000
  $('countdown').hidden=!(days>=0)

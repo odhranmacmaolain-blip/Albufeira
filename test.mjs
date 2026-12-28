@@ -977,3 +977,17 @@ console.log('Filters on shared, imported and edited entries passed')
  }
  console.log('30 destination matches and 120 wheels passed')
 }
+{
+ const page=await (await publicGet('/invite')).text()
+ const head=page.split('</head>')[0]
+ assert.match(head,/property="og:title" content="Join your group on Stitch Up"/)
+ assert.equal(head.match(/property="og:image"/g).length,1)
+ assert.match(head,/name="robots" content="noindex"/)
+ assert.ok(!xml.includes('/invite'))
+ const res=await publicGet('/invite-v1.png')
+ assert.equal(res.headers.get('Content-Type'),'image/png')
+ const image=Buffer.from(await res.arrayBuffer())
+ assert.equal(image.readUInt32BE(16),1200)
+ assert.equal(image.readUInt32BE(20),630)
+ console.log('Private invitation preview metadata and image passed')
+}

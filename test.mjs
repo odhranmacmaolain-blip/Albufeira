@@ -17,7 +17,7 @@ assert.deepEqual((await call('invite',{title:'Jo'})).names,['Sam','Kim','Jo'])
 assert.equal((await call('join',{name:'kim'})).names.length,3)
 await call('add',{mission:'Private'})
 await call('add',{mission:'Public',shared:true,name:'Kim'})
-assert.deepEqual(await call('feed'),[{mission:'Public',challengeType:'both'}])
+assert.deepEqual(await call('feed'),[{mission:'Public',challengeType:'both',filters:{}}])
 assert.equal((await call('sync')).rows[1].author,'Kim')
 const other={title:'Friends',code:'000002'}
 assert.equal((await call('create',other)).rows.length,0)
@@ -149,8 +149,8 @@ await call('join',task)
 await call('add',{...task,mission:'Private task'})
 const updated=await call('add',{...task,mission:'Public task',shared:true})
 assert.equal(updated.game.posts[1].author,'Jo')
-assert.deepEqual(await call('feed',{kind:'punishment'}),[{mission:'Public task'}])
-assert.deepEqual(await call('feed'),[{mission:'Public',challengeType:'both'}])
+assert.deepEqual(await call('feed',{kind:'punishment'}),[{mission:'Public task',challengeType:'both',filters:{}}])
+assert.deepEqual(await call('feed'),[{mission:'Public',challengeType:'both',filters:{}}])
 assert.ok((await call('import',{...other,kind:'punishment',mission:'Private task'})).error)
 assert.deepEqual((await call('import',{...other,kind:'punishment',mission:'Public task'})).game.rules.tasks,['Public task'])
 const changed=await call('editTrip',{...config,newKey:'New key here',trip:{scene:'aurora'}})
@@ -664,3 +664,22 @@ for(const route of ['/6th-year-holidays','/challenge-wheel','/holiday-activity-p
  }
 }
 console.log('Public guides, links, sitemap and destination preview passed')
+const tagged={code:'tags001',title:'Filter tests'},copied={code:'tags002',title:'Copies'}
+await call('create',tagged);await call('create',copied)
+for(const kind of ['challenge','punishment']){
+ const mission='Filter test '+kind
+ const filters={place:'Albufeira',players:6,format:'Teams',duration:'Under 5 minutes',cost:'Free',setting:'Outdoors'}
+ const payload={kind,mission,challengeType:'individual',filters}
+ const added=await call('add',{...tagged,...payload,shared:true})
+ assert.ok(!added.error,added.error)
+ const item=(await call('feed',{kind})).find(x=>x.mission===mission)
+ assert.deepEqual(item.filters,filters)
+ const imported=await call('import',{...copied,kind,...item})
+ assert.ok(!imported.error,imported.error)
+ const row=kind==='challenge'?imported.rows[0]:imported.game.posts[0]
+ assert.deepEqual(row.filters,filters)
+ const edited=await call(kind==='challenge'?'editChallenge':'editPunishment',{...copied,...payload,version:imported.revision,filters:{players:4},entryId:row.id||mission,challengeType:'everyone'})
+ assert.ok(!edited.error,edited.error)
+ assert.deepEqual((kind==='challenge'?edited.rows[0]:edited.game.posts[0]).filters,{players:4})
+}
+console.log('Filters on shared, imported and edited entries passed')

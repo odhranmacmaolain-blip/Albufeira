@@ -49,7 +49,7 @@ const guides={
  <h2>On day one</h2><p>Open a new game and wait for everyone to join the lobby. For six friends, try three teams of two in <b>Everyone</b> mode. Each spin gives all three pairs the same task. Turn off repeats if you want to get through the whole wheel.</p>
  <h2>For the rest of the week</h2><p>Play two rounds a day for six days. For a single leaderboard, keep the same game open and set the target above the points available. If each round is worth one point, a target of 13 leaves the host in control of when to finish.</p>
  <p>Prefer a fresh start each day? Use <b>End game</b> after the last round. Compare finished games under Scores using Total Wins or Total Points. Unfinished games don’t count.</p>
- <h2>What if nobody can agree on a plan?</h2><p>Try the <a href="/holiday-activity-picker">holiday activity picker</a> for Albufeira, Zante and eighteen more destinations. Inside a group, everyone can see the latest pick without spending a turn.</p>`
+ <h2>What if nobody can agree on a plan?</h2><p>Try the <a href="/holiday-activity-picker">holiday activity picker</a> for Albufeira, Zante and 28 more destinations. Inside a group, everyone can see the latest pick without spending a turn.</p>`
  },
  '/challenge-wheel':{
  title:'Challenge Wheel and Forfeit Game for Friends',label:'Challenge and forfeit wheels',purpose:'night',
@@ -64,11 +64,11 @@ const guides={
  },
  '/holiday-activity-picker':{
  title:'Holiday Activity Picker for Albufeira, Zante and More',label:'Holiday activity picker',purpose:'trip',
- description:'Choose a destination and randomly pick a beach, local dish, activity or sight. Try twenty holiday destinations with no sign-in.',
+ description:'Choose a destination and randomly pick a beach, local dish, activity or sight. Try 30 holiday destinations with no sign-in.',
  heading:'What should we do today?',
  intro:'Choose a holiday destination and a category for a random pick. Try it here without signing in.',
  body:`<div id="picker" hidden><label>Destination<select id="city"></select></label><label>Category<select id="kind"></select></label><button id="pick">Pick a plan</button><output aria-live="polite" id="result"></output></div>
- <h2>Where can we use it?</h2><p>Choose Albufeira in Portugal, Ayia Napa in Cyprus, Hvar in Croatia, Zante, Malia or Hersonissos in Greece, or Santa Ponsa, Magaluf, Ibiza or Tenerife in Spain. Also available in Lagos, Faro, Cascais, Barcelona, Málaga, Alicante, Valencia, Nice, Split and Dubrovnik.</p>
+ <h2>Where can we use it?</h2><p>Choose Albufeira in Portugal, Ayia Napa in Cyprus, Hvar in Croatia, Zante, Malia or Hersonissos in Greece, or Santa Ponsa, Magaluf, Ibiza or Tenerife in Spain. Also available in Lagos, Faro, Cascais, Barcelona, Málaga, Alicante, Valencia, Nice, Split and Dubrovnik. You can also pick Benidorm, Salou, Lloret de Mar, Marbella, Lanzarote, Gran Canaria, Corfu, Rhodes, Paphos or Malta.</p>
  <h2>Four ways to narrow it down</h2><p>Choose <b>Beaches</b> for a day by the water, <b>Activities</b> for things to book, <b>Sights</b> for a place to explore or <b>Local food</b> for a dish to look for. Each category has six picks per destination.</p><p>Picks cover the surrounding area. Check travel time, availability and opening hours before setting off.</p>
  <h2>Want the whole group to see the pick?</h2><p>Set your destination when you create a group. Open Wheels and choose your destination tab. Spins there are shared with your friends and don’t affect game scores.</p>`
  }

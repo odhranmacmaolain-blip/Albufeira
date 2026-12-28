@@ -621,6 +621,21 @@ function draw(k){
  const c=wheels[k].getContext('2d'),data=k===2?(busy&&game.spin?.kind==='punish'&&game.spin.tasks||penaltyPool()):k?(wheelRows.length?wheelRows.map(r=>wheelRows.length>14?String(rows.indexOf(r)+1):r.mission):Array(8).fill('?')):playerNames()
  paintWheel(c,data,k,angles[k])
 }
+const fittedLabels=new Map()
+function fitLabel(c,v){
+ const key=c.font+'|'+v
+ if(fittedLabels.has(key))return fittedLabels.get(key)
+ let lo=0,hi=v.length
+ while(lo<hi){
+ const mid=Math.ceil((lo+hi)/2)
+ if(c.measureText(v.slice(0,mid)).width<=134)lo=mid
+ else hi=mid-1
+ }
+ if(fittedLabels.size>=512)fittedLabels.clear()
+ const label=v.slice(0,lo)
+ fittedLabels.set(key,label)
+ return label
+}
 function paintWheel(c,data,k,angle){
  const step=2*Math.PI/data.length,ink='#132e58',cream='#fff8e6'
  c.setTransform(2,0,0,2,450,460);c.clearRect(-225,-230,450,450)
@@ -637,7 +652,7 @@ function paintWheel(c,data,k,angle){
  if(Math.cos(i*step-Math.PI/2)<-.01){c.rotate(Math.PI);c.fillText(v,-117,0,134)}else c.fillText(v,117,0,134)
  c.restore();return
  }
- let s=v;while(c.measureText(s).width>134)s=s.slice(0,-1)
+ const s=fitLabel(c,v)
  if(Math.cos(i*step-Math.PI/2)<-.01){c.rotate(Math.PI);c.fillText(s===v?s:s.trim().slice(0,-1)+'…',-117,0,136)}else c.fillText(s===v?s:s.trim().slice(0,-1)+'…',117,0,136)}
  c.restore()});c.restore()
  if(data.length===1){
@@ -785,7 +800,7 @@ function showGame(data){
  if(queue.length){
  const note=emptyPool?'No unused punishments left. Add another below or skip.':together?queue[0]+' spins once for everyone listed.':(ownSpin?'Your turn to spin.':'Waiting for their spin.')+(queue.length>1?' Up next · '+queue.slice(1).join(', '):'')
  due.replaceChildren(punishmentText(together?queue.join(', '):queue[0],note))
- if(!emptyPool)draw(2)
+ if(queue.length&&!emptyPool)draw(2)
  }
  playArea.hidden=ended||!!queue.length
  activeRound.hidden=!(round.player||round.item)
@@ -944,6 +959,63 @@ try{
  else sessionStorage.setItem('mission-seat',seatToken)
 }catch{}
 const playerNames=()=>tableState?.players.length?tableState.players:names
+let teamSave=null
+const pendingTeams=[]
+function projectedTeams(data){
+ let teams=data.game.teams||[]
+ for(const {action,opts} of pendingTeams){
+ if(action==='setTeams')teams=Array.from({length:opts.teamCount},(_,i)=>teams[i]||[])
+ if(action==='chooseTeam'&&teams[opts.team]){
+ teams=teams.map(t=>t.filter(n=>n!==data.user))
+ teams[opts.team].push(data.user)
+ }
+ }
+ return teams
+}
+function queueTeam(action,opts){
+ if(action==='setTeams'&&opts.teamCount!==0&&(!Number.isInteger(opts.teamCount)||opts.teamCount<2||opts.teamCount>Math.max(2,names.length)))return
+ if(action==='chooseTeam'&&pendingTeams.length>1&&pendingTeams.at(-1).action===action)pendingTeams.pop()
+ pendingTeams.push({action,opts})
+ ++seq
+ gameError.textContent=''
+ showLobby(lobbyData)
+ teamSave??=Promise.resolve().then(flushTeams)
+ return teamSave
+}
+async function flushTeams(){
+ let latest=lobbyData,success=true
+ const openingId=latest.game.openLobby?.id
+ try{
+ while(pendingTeams.length){
+ const {action,opts}=pendingTeams[0]
+ if(action==='chooseTeam'&&latest.game.teams?.[opts.team]?.includes(latest.user)){
+ pendingTeams.shift()
+ continue
+ }
+ for(let attempt=0;;attempt++){
+ try{
+ latest=await api(action,{...opts,openingId,version:latest.revision})
+ break
+ }catch(err){
+ if(attempt>=3||!err.message.startsWith('The game changed.'))throw err
+ latest=await api('sync')
+ if(latest.game.openLobby?.id!==openingId||latest.game.started||latest.game.ended||latest.game.number!==game.number)throw err
+ }
+ }
+ pendingTeams.shift()
+ }
+ }catch(err){
+ success=false
+ gameError.textContent='Team change could not be saved. '+err.message
+ pendingTeams.length=0
+ }finally{
+ teamSave=null
+ ++seq
+ render(latest)
+ if(!success)void sync()
+ }
+ return success
+}
 let pendingMode=null,modeSave=null,lobbyData
 async function saveMode(){
  let latest=lobbyData
@@ -977,6 +1049,7 @@ async function saveMode(){
 }
 for(const card of modeCards.querySelectorAll('button')){
  card.onclick=()=>{
+ if(teamSave){teamSave.then(ok=>{if(ok)card.click()});return}
  if(busy||card.dataset.mode===(pendingMode||game.rules.gameMode))return
  pendingMode=card.dataset.mode
  gameError.textContent=''
@@ -991,7 +1064,7 @@ teamControls.onsubmit=e=>{
  play('setTeams',{teamCount:teamCount.valueAsNumber})
 }
 function showTeams(data,together,locked){
- const teams=game.teams||[],enabled=together&&teams.length>=2
+ const teams=projectedTeams(data),enabled=together&&teams.length>=2
  const {players,joined}=data.lobby
  teamArea.hidden=!together||locked&&!enabled
  scoreChoice.hidden=locked
@@ -1003,7 +1076,10 @@ function showTeams(data,together,locked){
  teamControls.hidden=!host||!enabled||locked
  teamCount.max=Math.max(2,names.length)
  if(document.activeElement!==teamCount)teamCount.value=teams.length||2
- randomTeams.disabled=players.length<teams.length
+ const shuffling=pendingTeams.some(t=>t.action==='randomTeams')
+ randomTeams.disabled=shuffling||players.length<teams.length
+ randomTeams.textContent=shuffling?'Shuffling…':'Random teams'
+ teamTitle.textContent=pendingTeams.length?'Saving teams…':teamTitle.textContent
  teamGrid.replaceChildren()
  teamNote.textContent='Everyone attempts the challenge and scores separately.'
  if(!enabled)return true
@@ -1013,7 +1089,7 @@ function showTeams(data,together,locked){
  teams.forEach((members,i)=>{
  const btn=document.createElement('button'),title=document.createElement('b')
  const mine=joined&&members.includes(data.user)
- btn.disabled=!joined||locked||mine
+ btn.disabled=!joined||locked||mine||shuffling
  btn.setAttribute('aria-pressed',String(mine))
  title.textContent='Team '+(i+1)+(mine?' ✓':'')
  btn.append(title,members.join(', ')||'Open')
@@ -1221,14 +1297,22 @@ async function play(action,opts={},version=revision){
  version=revision
  }
  if(busy)return
+ if(['chooseTeam','randomTeams','setTeams'].includes(action))return queueTeam(action,opts)
+ if(teamSave){
+ if(!await teamSave||busy)return
+ if(arguments.length<3)version=revision
+ }
  memberError.textContent=''
  busy=true;++seq;gameError.textContent='';room.inert=true
+ const pendingButton={sit:seatBtn,leave:seatBtn,newGame:newGameBtn,start:startBtn}[action]
+ const previousLabel=pendingButton?.textContent
+ if(pendingButton)pendingButton.textContent={sit:'Joining…',leave:'Leaving…',newGame:'Opening lobby…',start:'Starting…'}[action]
  try{
  let data
  for(let attempt=0;attempt<4;attempt++){
  try{data=await api(action,{version,...opts});break}
  catch(err){
- if(!['sit','chooseTeam','randomTeams','setTeams','leaveGroup'].includes(action)||attempt===3||!err.message.startsWith('The game changed.'))throw err
+ if(!['sit','leaveGroup'].includes(action)||attempt===3||!err.message.startsWith('The game changed.'))throw err
  const fresh=await api('sync')
  if((fresh.game.number||1)!==(game.number||1))throw err
  if(action==='sit'&&!fresh.lobby.players.length&&!fresh.game.openLobby&&!fresh.game.participants?.length)throw err
@@ -1237,6 +1321,7 @@ async function play(action,opts={},version=revision){
  }
  }
  if(data.left){session=null;location.replace(location.pathname);return}
+ if(pendingButton)pendingButton.textContent=previousLabel
  busy=false;room.inert=false;render(data)
  if(busy)return
  if(['newGame','cancelGame','restart'].includes(action)){boardView.value='live';renderBoard()}
@@ -1251,6 +1336,7 @@ async function play(action,opts={},version=revision){
  if(action==='answer')message(game.ended?'GAME OVER':'RESULT',(Array.isArray(opts.completed)?game.history.slice(0,opts.completed.length).reverse().join('\n'):game.history[0])+(game.ended?'\n'+finalText.textContent:'')+(game.queue.length?'\n'+game.queue[0]+' spins next.':''))
  }
  }catch(err){
+ if(pendingButton)pendingButton.textContent=previousLabel
  if(['removeMember','leaveGroup'].includes(action))memberError.textContent=err.message
  gameError.textContent=err.message;ruleError.textContent=err.message+' Reopen settings if the game changed.'
  busy=false;await sync()
@@ -1657,7 +1743,7 @@ function render(data){
  showGame(data);
  if(game.round.player)angles[0]=-2*Math.PI*playerNames().indexOf(game.round.player)/playerNames().length
  if(game.round.item&&wheelRows.length)angles[1]=-2*Math.PI*wheelRows.findIndex(x=>x.id===game.round.item)/wheelRows.length
- $('status').textContent='● Group up to date';draw(0);draw(1)
+ $('status').textContent='● Group up to date';if(!playArea.hidden){if(!together)draw(0);draw(1)}
 }
 login.onsubmit=async e=>{
  e.preventDefault();enter.disabled=true;loginError.textContent=''
@@ -1675,15 +1761,30 @@ login.onsubmit=async e=>{
  catch(err){loginError.textContent=err.message}finally{enter.disabled=false}
 }
 async function sync(fast=false){
- if(!session||busy||modeSave)return
+ if(!session||busy||modeSave||teamSave||savingChange)return
  const id=++seq
- try{const data=await api(fast?'pulse':'sync',{version:revision,outingId});if(id===seq&&!data.unchanged)render(data)}
+ try{const data=await api(fast?'pulse':'sync',{version:revision,outingId});if(id===seq&&!data.unchanged){
+ // Full refreshes include non-game changes (membership, profile, archives).
+ // Keep focused controls intact if the server only updated its clock.
+ const {serverTime,transit,inviteCode,leaveToken,...snapshot}=data
+ const {serverTime:oldTime,transit:oldTransit,inviteCode:oldCode,leaveToken:oldToken,...previous}=lobbyData||{}
+ if(data.revision===revision&&JSON.stringify(snapshot)===JSON.stringify(previous)){
+ lastRefresh=Date.now()
+ $('status').textContent='● Group up to date'
+ }else render(data)
+ }}
  catch{$('status').textContent='Couldn’t sync. Please refresh.'}
 }
+let savingChange=0
 async function change(action,data){
  if(modeSave)await modeSave
+ if(teamSave)await teamSave
+ ++seq;savingChange++
+ try{
+ const updated=await api(action,data)
  ++seq
- const updated=await api(action,data);++seq;render(updated)
+ if(!teamSave&&!modeSave&&updated.revision>=revision)render(updated)
+ }finally{savingChange--}
 }
 invite.onsubmit=async e=>{
  e.preventDefault();linkState.textContent=''
@@ -1866,7 +1967,7 @@ async function watchLobby(){
  polling=true
  try{await sync(Date.now()-lastRefresh<12000)}finally{polling=false}
  }
- setTimeout(watchLobby,tableState?.started||game?.queue?.length?700:1800)
+ setTimeout(watchLobby,tableState?.started||game?.queue?.length||game?.openLobby?700:1800)
 }
 watchLobby()
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!room.hidden)sync()})
@@ -1874,6 +1975,7 @@ window.addEventListener('focus',()=>{if(!room.hidden)sync()})
 logOut.onclick=()=>signOut()
 async function signOut(nextHash=''){
  if(modeSave)await modeSave
+ if(teamSave)await teamSave
  if(busy){switchText.textContent='Wait for the spin to finish before switching groups.';return}
  logOut.disabled=true
  try{

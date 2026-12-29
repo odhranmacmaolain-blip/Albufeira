@@ -483,6 +483,11 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 #storyBox,#recapBox{max-height:90dvh;overflow-y:auto}
 @media(max-width:380px){#quickInvite{flex:1 0 100%}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition-duration:0s!important}}
+#proofFile{padding:9px;border:2px dashed var(--sea);border-radius:16px;background:var(--wash);color:var(--ink);width:100%;font-size:14px}
+#proofFile::file-selector-button{border:0;border-radius:12px;padding:12px 14px;background:#ffcf49;color:#102741;font:800 14px system-ui;margin-right:10px;cursor:pointer}
+#contestResult{padding:14px;background:#ffcf49;color:#102741;font-weight:850;border-radius:14px}
+.voteStatus{display:block;color:var(--ink);background:var(--wash);padding:10px;border-radius:12px}
+#finale .featureCard video,#finale .featureCard img{margin:8px auto;max-height:34dvh}
 </style>
 </head>
 <body>
@@ -565,7 +570,7 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 <div id=drawArea><div class="reactionBar spinReactions" hidden></div><div id="spinStatus" hidden role="status"></div>
 <section id=tieBreak hidden><h2>Punishment tie-break</h2><p id=tieNames></p><div id=tieCoin aria-hidden=true><span></span><span></span></div><strong id=tieResult aria-live=polite></strong></section>
 <div id=penalties hidden><h2>Punishment wheel</h2><p id=due></p><canvas width=900 height=900 aria-label="Punishment wheel"></canvas><button id=punishSpin class=accent onclick="play('punish')">Spin punishment</button> <button id=punishSkip onclick="play('skip')">Skip</button></div>
-<div id=activeRound hidden><p id=assignment></p><button id=roundProof onclick="openProof(rows.find(r=>r.id===game.round.item)?.mission,false,game.round.proofKey)">Submit round proof</button> <button id=cancelBtn hidden onclick="play('cancel')">Cancel draw</button> <button class=accent id=review onclick="ask()">Record result</button></div>
+<p id=contestResult role=status hidden></p><div id=activeRound hidden><p id=assignment></p><button id=roundProof onclick="openProof(rows.find(r=>r.id===game.round.item)?.mission,false,game.round.proofKey)">Submit round proof</button> <button id=cancelBtn hidden onclick="play('cancel')">Cancel draw</button> <button class=accent id=review onclick="ask()">Record result</button></div>
 <section id=playArea><article><h2>Who?</h2><canvas width=900 height=900 aria-label="Friends wheel"></canvas><button onclick="spin(0)">Spin names</button></article>
 <article><h2>What?</h2><canvas width=900 height=900 aria-label="Challenge wheel"></canvas><button onclick="spin(1)">Spin challenges</button></article><button id=both onclick="spin(2)">Spin both</button></section></div><a href="#scores" id=checkScores>View leaderboard →</a></div>
 <div data-view=wheels hidden><div id=wheelSwitch hidden role=group aria-label="Wheel collection"><button id=showGame aria-pressed=true onclick="switchWheels(false)">Game wheels</button><button id=showTravel aria-pressed=false onclick="switchWheels(true)"></button></div>
@@ -700,7 +705,7 @@ section.featureCard{display:block}#dailyStrip,.featureCard{background:var(--wash
 </dialog><dialog id=installHelp class=features><button class=close aria-label=Close onclick="installHelp.close()">×</button><h2>Install Stitch Up</h2><p>Open this site in your phone’s browser. You’ll still need internet to play.</p><p><b>iPhone or iPad</b><br>In Safari, tap Share, choose Add to Home Screen and tap Add.</p><p><b>Android or desktop</b><br>In Chrome or Edge, open the browser menu and look for Install app or Add to Home screen.</p></dialog>
 <footer id="infoLinks"><button id=installApp>Install Stitch Up</button><a href="#about">About Us</a><a href="#contact">Contact Us</a><a href="#privacy">Privacy Policy</a></footer><dialog id=holiday><button class=close aria-label=Close onclick="holiday.close()">×</button><h2>Edit group details</h2><form autocomplete=off id=tripForm><label>Group name<input required maxlength=50 id=editName></label><label>Change host key <em>Optional</em><input id=replaceKey type=password autocomplete=new-password minlength=8 maxlength=100 placeholder="Leave blank to keep current key"><em>Changing the key signs out your other host devices.</em></label><div id=editFields></div><button class=accent>Save changes</button><p id=tripError role=alert></p></form></dialog>
 <dialog id=handoff><button class=close aria-label=Close onclick="handoff.close()">×</button><h2>Pass on hosting</h2><form id=handoffForm><label>New host<select id=nextHost required></select></label><label>New host key<input id=nextKey type=password required minlength=8 maxlength=100 autocomplete=new-password></label><p>Share the new key privately with your replacement. They’ll need to sign in again with their name and this key.</p><button>Transfer hosting and leave</button></form></dialog>
-<dialog id=edit><button class=close aria-label=Close onclick="edit.close()">×</button><h2 id=entryTitle>Add a challenge</h2><form id=entry autocomplete=off><label><span id=entryLabel>Challenge</span><textarea id=task required maxlength=200 placeholder="What’s the challenge?"></textarea></label><label id=typeLabel>Game mode<select id=challengeType><option value=everyone>Everyone</option><option value=individual>Individual</option><option value=both>Both modes</option></select></label><label id=suggestionLabel>Suggested time <em>Optional · seconds</em><input id=suggestTime type=number min=1 max=3600 placeholder="No suggested time"></label><details id=entryFilters><summary>Additional Filters</summary></details><label><input id=share type=checkbox checked> Add to community page</label><p id=sharingNote>Anyone can see and reuse the text if checked. Your name and group stay private. Leave out personal details.</p><button id=save>Add to wheel</button><p id=error role=alert></p></form></dialog>
+<dialog id=edit><button class=close aria-label=Close onclick="edit.close()">×</button><h2 id=entryTitle>Add a challenge</h2><form id=entry autocomplete=off><label><span id=entryLabel>Challenge</span><textarea id=task required maxlength=200 placeholder="What’s the challenge?"></textarea></label><label id=formatLabel>Challenge type<select required id=challengeFormat><option value="">Choose a type…</option><option value=normal>Normal · Pass or fail</option><option value=competition>Competition · Best entry wins</option></select><em id=formatHelp></em></label><label id=typeLabel>Game mode<select id=challengeType><option value=everyone>Everyone</option><option value=individual>Individual</option><option value=both>Both modes</option></select></label><label id=suggestionLabel>Suggested time <em>Optional · seconds</em><input id=suggestTime type=number min=1 max=3600 placeholder="No suggested time"></label><details id=entryFilters><summary>Additional Filters</summary></details><label><input id=share type=checkbox checked> Add to community page</label><p id=sharingNote>Anyone can see and reuse the text if checked. Your name and group stay private. Leave out personal details.</p><button id=save>Add to wheel</button><p id=error role=alert></p></form></dialog>
 <dialog id=rulesBox><button class=close aria-label=Close onclick="rulesBox.close()">×</button><h2>Game settings</h2>
 <form id=ruleForm>
 <label id=presetLabel>Game preset<select id=preset><option value="">Current settings</option><option value=classic>Classic</option><option value=quick>Quick Game</option><option value=teams>Team Tournament</option><option value=week>Week-Long Holiday</option></select></label><p id=presetNote></p>
@@ -795,7 +800,7 @@ function paintWheel(c,data,k,angle){
  c.beginPath();c.moveTo(-20,-226);c.lineTo(20,-226);c.lineTo(0,-181);c.closePath();c.fillStyle='#ff502c';c.fill();c.lineWidth=5;c.strokeStyle=ink;c.stroke()
 }
 let game,revision,host,ruleVersion,answerVersion
-function points(id){return game.rules.weights[id]||1}
+function points(id){return game.rules.weights[id]||(rows.find(row=>row.id===id)?.filters?.competition?3:1)}
 let currentBoard=[],finishedBoards=[],totalsData
 function teamBoard(board,teams){
  if(!teams?.length)return board
@@ -984,6 +989,8 @@ function showGame(data){
  logBox.hidden=!game.history.length
  filterGroup()
  showLobby(data)
+ $('contestResult').hidden=!game.contestResult
+ $('contestResult').textContent=game.contestResult||''
  roundNotices();readTimer()
 }
 function punishmentText(who,task){
@@ -1005,7 +1012,7 @@ function description(){
  else line(r.player?'drawPlayer':'drawTask',r.player||'Spin names next')
  if(item){
  const value=points(item.id)
- line('drawTask',item.mission+' · '+value+(value===1?' pt':' pts'))
+ line('drawTask',(r.competition?'Competition · ':'')+item.mission+' · '+value+(value===1?' pt':' pts'))
  line('drawCredit','Added by '+item.author)
  if(r.deadline)line('roundClock','…')
  }else line('drawTask','Spin challenges next')
@@ -1027,6 +1034,16 @@ function ask(){
  return
  }
  noBtn.hidden=false
+ if(r.competition){
+ message('BEST ENTRY WINS',description())
+ result.append(makeNode('p',(r.clips?.length||0)+' entries · Submit one proof per player or team. At least two entries required.'))
+ groupResults.hidden=false;doneBtn.hidden=true;playerMarks.replaceChildren()
+ groupResults.querySelector('h3').textContent='Ready to judge?'
+ const submit=groupResults.querySelector('button')
+ submit.textContent='Show entries & vote';submit.disabled=!(r.clips?.length>=2)
+ return
+ }
+ groupResults.querySelector('button').disabled=false
  if(r.players){
  message(r.teams?'TEAM CHALLENGE':'EVERYONE',description())
  doneBtn.hidden=true;groupResults.hidden=false;playerMarks.replaceChildren()
@@ -1047,6 +1064,7 @@ function ask(){
 }
 groupResults.onsubmit=e=>{
  e.preventDefault()
+ if(game.round.competition)return answer((game.round.teams||game.round.players).map(()=>false))
  answer(Array.from(playerMarks.querySelectorAll('select'),s=>s.value==='yes'))
 }
 function answer(completed){
@@ -1960,10 +1978,98 @@ async function castFinal(action,fields){
  }
  }
 }
+let expiring=false
+function proofReactions(card,item){
+ const bar=makeNode('div',null,'reactionBar')
+ card.append(bar)
+ async function refresh(){
+ if(!bar.isConnected)return
+ try{
+ if(!document.hidden&&card.getBoundingClientRect().bottom>0&&card.getBoundingClientRect().top<innerHeight){
+ const data=await api('reactionList',{entryId:item.id})
+ reactionBar(bar,item.id,data.reactions)
+ }
+ }catch{}
+ if(bar.isConnected)setTimeout(refresh,2400)
+ }
+ setTimeout(refresh,50)
+}
+async function loadEntry(container,item){
+ try{
+ const res=await fetch('/api/club',{method:'POST',headers:{'Content-Type':'application/json'},body:sessionPayload('readProof',{entryId:item.id})})
+ if(!res.ok)throw Error()
+ const blob=await res.blob()
+ if(!container.isConnected)return
+ const video=item.media.startsWith('video'),el=makeNode(video?'video':'img')
+ el.src=URL.createObjectURL(blob);finaleURLs.add(el.src)
+ if(video){el.controls=true;el.playsInline=true;el.muted=true;el.autoplay=!game?.jury?.competition||Date.now()+serverOffset<game.jury.deadline}
+ else el.alt='Proof from '+item.owner
+ container.replaceChildren(el)
+ }catch{container.replaceChildren(actionButton('Retry loading proof',()=>loadEntry(container,item)))}
+}
+function roundPanel(data){
+ const panel=$('finale'),j=data.game.jury,now=Date.now()+serverOffset
+ const contest=j.competition,choose=contest&&now>=j.deadline
+ const index=j.items.reduce((n,i,k)=>i.start<=now?k:n,0)
+ const current=j.items[index]
+ if(!current)return
+ const voting=choose||!contest&&now>=current.voteAt
+ const remaining=Math.max(0,Math.ceil(((voting?current.voteAt+10000:current.voteAt)-now)/1000))
+ const stage=choose?'choose':String(index)
+ if(panel.dataset.stage!==stage||!panel.firstChild){
+ panel.dataset.stage=stage;clearFinale();panel.scrollTop=0
+ panel.append(makeNode('small',contest?'COMPETITION':'ROUND PROOF'),makeNode('h2',current.text),makeNode('strong',null,'voteStatus'))
+ panel.append(makeNode('p',contest?'Watch every entry, then pick the best. One vote each. A tie is decided at random.':'10 seconds to vote. Missing votes count as yes. A tie passes.'))
+ for(const item of choose?j.items:[current]){
+ const card=makeNode('article',null,'featureCard')
+ card.id='entry-'+item.id
+ const label=item.players.join(', ')
+ card.append(makeNode('strong',label))
+ const container=makeNode('div','Loading proof…')
+ card.append(container);panel.append(card)
+ loadEntry(container,item)
+ proofReactions(card,item)
+ const buttons=makeNode('div',null,'featureActions')
+ if(data.lobby.joined&&(contest||data.user!==item.owner)){
+ for(const mode of contest?[1]:[1,-1])buttons.append(actionButton(contest?'Vote for '+label:mode===1?'Yes, count it':'No',()=>castFinal('roundVote',{entryId:item.id,mode}),mode===1?'accent':''))
+ }
+ card.append(buttons,makeNode('p'))
+ }
+ if(choose&&data.isHost)panel.append(actionButton('Close voting',async()=>{if(confirm('Count the votes received so far?'))await castFinal('closeVoting',{})},'closeContest'))
+ }
+ const mine=j.items.some(i=>i.mine)
+ const count=j.items.reduce((n,i)=>n+i.cast,0)
+ panel.querySelector('.voteStatus').textContent=choose?'Pick the best · '+count+' of '+data.lobby.players.length+' voted':(index+1)+' / '+j.items.length+' · '+(voting?'Vote now':'Watch proof')+' · '+remaining+'s'
+ for(const item of choose?j.items:[current]){
+ const card=$('entry-'+item.id)
+ card.querySelector('.featureActions').hidden=!voting||(contest?mine:item.mine)||!contest&&!remaining
+ card.lastChild.textContent=item.mine?'✓ Vote saved':!contest&&data.user===item.owner?'Your submission':''
+ }
+ const close=panel.querySelector('.closeContest')
+ if(close)close.hidden=now<j.deadline+60000
+ if(!contest&&now>=j.deadline&&!expiring){
+ expiring=true
+ change('expireVote',{version:revision}).catch(()=>sync()).finally(()=>expiring=false)
+ }
+}
+async function videoSeconds(file){
+ if(!file.type.startsWith('video'))return 0
+ const video=document.createElement('video'),url=URL.createObjectURL(file)
+ try{
+ video.preload='metadata'
+ return await new Promise(resolve=>{
+ const timer=setTimeout(()=>resolve(10),3500)
+ video.onloadedmetadata=video.onerror=()=>{clearTimeout(timer);resolve(Number.isFinite(video.duration)?video.duration:10)}
+ video.src=url
+ })
+ }finally{URL.revokeObjectURL(url)}
+}
+
 function votingPanel(data){
+ if(data.game.jury.normal&&data.game.jury.deadline)return roundPanel(data)
  const panel=$('finale'),j=data.game.jury
  if(!panel.firstChild){
- panel.append(makeNode('small',j.normal?'ROUND VOTE':'FINAL VOTE'),makeNode('h2','Did they pull it off?'),makeNode('p',j.normal?'Vote on each submission before the next spin. More yes votes than no passes the challenge. Ties count as failed.':'Vote on every other player’s proof. More yes votes than no earns '+game.rules.secretPoints+' pt each. Ties score zero.'))
+ panel.append(makeNode('small',j.normal?'ROUND VOTE':'FINAL VOTE'),makeNode('h2','Did they pull it off?'),makeNode('p',j.normal?'Vote on each submission before the next spin. Ties and missed votes count as yes.':'Vote on every other player’s proof. More yes votes than no earns '+game.rules.secretPoints+' pt each. Ties score zero.'))
  if(!j.items.length)panel.append(makeNode('p','Waiting for the players to finish voting.'))
  for(const i of j.items){
  const card=makeNode('article',null,'featureCard')
@@ -1981,7 +2087,7 @@ function votingPanel(data){
  })
  const controls=makeNode('div',null,'featureActions')
  if(data.lobby.joined&&data.user!==i.owner)for(const mode of [1,-1])controls.append(actionButton(mode===1?'Yes, count it':'No',()=>castFinal(j.normal?'roundVote':'secretVote',{entryId:i.id,mode}),mode===1?'accent':''))
- card.append(view,controls,makeNode('p'))
+ card.append(view,controls,makeNode('p'));proofReactions(card,i)
  panel.append(card)
  }
  if(data.isHost){
@@ -2033,6 +2139,7 @@ function finaleSequence(data){
  if(phase==='regular'||phase==='bonus'){
  const bonus=phase==='bonus'
  panel.append(makeNode('small',bonus?'VOTES LOCKED':'ROUND COMPLETE'),makeNode('h2',bonus?'Secret mission points':'Round scores'))
+ if(!bonus&&g.contestResult)panel.append(makeNode('p',g.contestResult))
  const rows=bonus?final:base
  rows.forEach((s,i)=>{
  const row=makeNode('div',null,'scoreRise')
@@ -2070,7 +2177,7 @@ function finaleSequence(data){
  }
  if(!g.jury&&Date.now()+serverOffset>=g.finishedAt+finaleDuration(g)){render(data);return}
  finaleSequence(data)
- },phase==='vote'?1000:240)
+ },phase==='vote'?350:240)
 }
 
 function render(data){
@@ -2086,7 +2193,7 @@ function render(data){
  wheelRows=rows.filter(row=>(row.challengeType==='both'||row.challengeType===data.game.rules.gameMode)&&(!used.has(row.id)||row.id===data.game.round.item))
  count.textContent='('+rows.length+')';list.replaceChildren()
  if(!rows.length)list.textContent='Add your first challenge or pick one from the community.'
- rows.forEach((r,i)=>{const p=document.createElement('p'),a=document.createElement('em');p.textContent=(i+1)+'. '+r.mission+' · '+(data.game.rules.weights[r.id]||1)+' pts';a.textContent=typeNames[r.challengeType]+' · Added by '+r.author+(r.shared?' · Shared publicly':'')+(used.has(r.id)&&data.game.round.item!==r.id?' · Drawn this game':'');p.append(a)
+ rows.forEach((r,i)=>{const p=document.createElement('p'),a=document.createElement('em');p.textContent=(i+1)+'. '+r.mission+' · '+(data.game.rules.weights[r.id]||(r.filters?.competition?3:1))+' pts';a.textContent=typeNames[r.challengeType]+' · Added by '+r.author+(r.shared?' · Shared publicly':'')+(used.has(r.id)&&data.game.round.item!==r.id?' · Drawn this game':'');p.append(a)
  tagEntry(p,r)
  addEditControl(p,data,'challenge',r)
  addDeleteControl(p,data,'challenge',r.mission,r.id);list.prepend(p)})
@@ -2214,6 +2321,13 @@ function readInvitation(){
 }
 let entryKind='challenge',feedKind='challenge',feedRequest=0
 let editingRow=null
+function updateFormat(){
+ const contest=$('challengeFormat').value==='competition'
+ if(contest)challengeType.value='everyone'
+ challengeType.disabled=contest
+ $('formatHelp').textContent=contest?'Everyone mode · One entry per player or team. Winner earns 3 points by default. Change points in Game settings.':''
+}
+$('challengeFormat').onchange=updateFormat
 function add(kind='challenge',row=null){if(!busy){
  editingRow=row?{id:row.id,version:revision}:null
  entryKind=kind;entryTitle.textContent='Add a '+kind;entryLabel.textContent=kind==='challenge'?'Challenge':'Punishment'
@@ -2223,6 +2337,9 @@ function add(kind='challenge',row=null){if(!busy){
  $('entryFilters').open=false
  fillFilters($('entryFilters'),row?.filters)
  challengeType.value=row?.challengeType||(kind==='punishment'?'both':pendingMode||game.rules.gameMode)
+ $('formatLabel').hidden=$('challengeFormat').disabled=kind==='punishment'
+ $('challengeFormat').value=kind==='punishment'?'':row?(row.filters?.competition?'competition':'normal'):''
+ updateFormat()
  share.parentElement.hidden=!!row
  sharingNote.textContent=row?(row.shared?'Edits to text and filters also appear in Community.':'This '+kind+' stays in your group.'):'Tick to share the text and filters publicly without your name or group. Leave out personal details.'
  save.textContent=row?'Save changes':'Add to wheel'
@@ -2231,7 +2348,7 @@ function add(kind='challenge',row=null){if(!busy){
  share.checked=row?!!row.shared:true;error.textContent='';edit.showModal()}}
 entry.onsubmit=async e=>{
  e.preventDefault();save.disabled=true;error.textContent=''
- try{await change(editingRow?(entryKind==='punishment'?'editPunishment':'editChallenge'):'add',{entryId:editingRow?.id,version:editingRow?.version,challengeType:challengeType.value,filters:{...filterValues($('entryFilters')),seconds:$('suggestTime').value},kind:entryKind,mission:task.value,shared:share.checked});entry.reset();edit.close()
+ try{await change(editingRow?(entryKind==='punishment'?'editPunishment':'editChallenge'):'add',{entryId:editingRow?.id,version:editingRow?.version,challengeType:challengeType.value,filters:{...filterValues($('entryFilters')),competition:$('challengeFormat').value==='competition',seconds:$('suggestTime').value},kind:entryKind,mission:task.value,shared:share.checked});entry.reset();edit.close()
  if(!playPage.hidden){notice.textContent=entryKind==='challenge'?'Challenge added to Wheels.':'Punishment added to Wheels.';setTimeout(()=>notice.textContent='',3000)}}
  catch(err){error.textContent=err.message}finally{save.disabled=false}
 }
@@ -2301,6 +2418,7 @@ function matchesFilters(row,query){
 function tagEntry(p,row){
  p.filterRow=row
  const tags=filterFields.map(([key])=>key==='players'&&row.filters?.players?row.filters.players+' player'+(row.filters.players===1?'':'s'):row.filters?.[key]).filter(Boolean)
+ if(row.filters?.competition)tags.push('Competition')
  if(row.filters?.seconds)tags.push(row.filters.seconds+'s suggested')
  if(tags.length){
  const line=document.createElement('span');line.className='filterTags';line.textContent=tags.join(' · ');p.append(line)
@@ -2502,8 +2620,10 @@ $('proofForm').onsubmit=async event=>{
  event.preventDefault()
  const file=$('proofFile').files[0],status=$('proofStatus')
  if(!file||file.size>12*1024*1024){status.textContent='Select a file up to 12 MB.';return}
+ $('proofSend').disabled=true;status.textContent='Preparing proof…'
  const form=new FormData()
- form.append('data',sessionPayload('uploadProof',{mission:$('proofTask').value,options:{roundId:$('proofTask').dataset.round,recap:$('keepPhoto').checked}}))
+ const duration=await videoSeconds(file)
+ form.append('data',sessionPayload('uploadProof',{mission:$('proofTask').value,options:{duration,roundId:$('proofTask').dataset.round,recap:$('keepPhoto').checked}}))
  form.append('file',file)
  $('proofSend').disabled=true;status.textContent='Uploading…'
  try{
@@ -2962,7 +3082,7 @@ function renderReactions(values){
  for(const box of document.querySelectorAll('.spinReactions'))reactionBar(box,reactionSubject,values)
 }
 function syncReactions(){
- const subject=game.spin?.id||''
+ const subject=''
  if(subject===reactionSubject)return
  reactionSubject=subject
  const serial=++reactionSerial

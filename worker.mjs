@@ -212,11 +212,14 @@ export default {async fetch(req,{DB,BUCKET}){
  return reply({ok:true},201)
  }
  if(path!=='/api/club'||req.method!=='POST')return reply({},404)
+ const maxProofBytes=40*1024*1024
  const multipart=req.headers.get('Content-Type')?.startsWith('multipart/form-data')
  if(!multipart&&!req.headers.get('Content-Type')?.startsWith('application/json'))return reply({},404)
  let upload,payload
  if(multipart){
- if(req.headers.get('Origin')!==new URL(req.url).origin||Number(req.headers.get('Content-Length'))>13*1024*1024)return fail('Invalid upload or file too large.')
+ if(req.headers.get('Origin')!==new URL(req.url).origin)return fail('Reopen the site and try uploading again.')
+ // Allow room for the multipart headers and session data in addition to the file.
+ if(Number(req.headers.get('Content-Length'))>maxProofBytes+1024*1024)return fail('Choose a photo or video up to 40 MB.')
  const form=await req.formData().catch(()=>null)
  upload=form?.get('file')
  try{payload=JSON.parse(form?.get('data'))}catch{return fail('Invalid upload.')}
@@ -453,7 +456,7 @@ export default {async fetch(req,{DB,BUCKET}){
  return reply({entries:entries.filter(e=>!e.id.startsWith('R')&&!privateTask.test(e.mission)).map(e=>({...e,reactions:votes.filter(v=>v.subject===e.id)}))})
  }
  if(action==='uploadProof'){
- if(!BUCKET||!upload||typeof upload.arrayBuffer!=='function'||!upload.size||upload.size>40*1024*1024)return fail('Choose a photo or video up to 40 MB.')
+ if(!BUCKET||!upload||typeof upload.arrayBuffer!=='function'||!upload.size||upload.size>maxProofBytes)return fail('Choose a photo or video up to 40 MB.')
  const caption=clean(mission,200)
  const secret=privateTask.exec(caption)
  if(secret){
@@ -463,13 +466,13 @@ export default {async fetch(req,{DB,BUCKET}){
  if(!match.started||match.jury||Number(secret[1])!==(match.number||1)||!deck||deck.device!==await deviceTag()||JSON.parse(deck.mission)[slot]===undefined||caption!==secretCaption(match.number||1,slot))return fail('Open your own mission during the live game.')
  }
  if(!caption)return fail('Name the challenge.')
- const bytes=new Uint8Array(await (upload.slice?.(0,16)??upload).arrayBuffer())
+ const bytes=new Uint8Array(await upload.arrayBuffer())
  const mark=String.fromCharCode(...bytes.slice(0,16))
  const media=mark.startsWith('\xff\xd8\xff')?'image/jpeg':mark.startsWith('\x89PNG\r\n\x1a\n')?'image/png':mark.startsWith('RIFF')&&mark.slice(8,12)==='WEBP'?'image/webp':mark.startsWith('\x1aE\xdf\xa3')?'video/webm':mark.slice(4,8)==='ftyp'&&/^(isom|iso[2-9]|mp4[12]|avc1|M4V |qt  )/.test(mark.slice(8))?(mark.slice(8,10)==='qt'?'video/quicktime':'video/mp4'):null
  if(!media)return fail('Use JPG, PNG, WebP, MP4, MOV or WebM.')
  const clip=!secret&&options?.roundId
  const proof=(clip?'R':'')+crypto.randomUUID(),path='proof/'+key+'/'+proof
- try{await BUCKET.put(path,upload.slice?upload:bytes)}catch{return fail('Upload failed. Please retry.')}
+ try{await BUCKET.put(path,bytes)}catch{return fail('Upload failed. Please retry.')}
  if(clip){
  const seatId=await digest(trusted&&id?'seat:'+id:'temporary:'+seat)
  for(let tries=0;tries<4;tries++){

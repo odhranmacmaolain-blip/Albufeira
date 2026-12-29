@@ -246,6 +246,9 @@ export default {async fetch(req,{DB,BUCKET}){
  if(!Number.isInteger(seconds)||seconds<1||seconds>3600)return fail('Choose 1 to 3600 seconds.')
  filters.seconds=seconds
  }
+ if(kind!=='punishment'&&rawFilters?.competition===true){
+ filters.competition=true;challengeType='everyone'
+ }
  const encoded=JSON.stringify(filters)
  const publicTasks="SELECT json_extract(t.value,'$.text') AS mission,coalesce(json_extract(t.value,'$.challengeType'),'both') AS challengeType,coalesce(json_extract(t.value,'$.filters'),'{}') AS filters FROM games g,json_each(g.state,'$.posts') t WHERE json_extract(t.value,'$.shared')=1"
  const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),b=>b.toString(16).padStart(2,'0')).join('')
@@ -478,7 +481,7 @@ export default {async fetch(req,{DB,BUCKET}){
  const players=r.teams?.find(t=>t.members.includes(target))?.members||[target]
  r.clips??=[]
  if(r.clips.some(c=>c.players.includes(target)))break
- r.clips.push({owner:user,players,media,id:proof,keep:options?.recap===true&&media.startsWith('image/')})
+ r.clips.push({owner:user,players,media,id:proof,duration:media.startsWith('video')?Math.max(5,Math.min(600,Math.ceil(Number(options.duration)||10))):4,keep:options?.recap===true&&media.startsWith('image/')})
  const result=await DB.batch([
  q('UPDATE games SET state=?,revision=revision+1 WHERE club=? AND revision=?',JSON.stringify(match),key,current.revision),
  q('INSERT INTO evidence SELECT ?,?,?,?,?,? WHERE changes()=1',proof,key,user,caption,media,hubNow)
@@ -623,10 +626,10 @@ export default {async fetch(req,{DB,BUCKET}){
  if(!stat){stat={name,attempts:0,passed:0,streak:0,best:0};game.recap.records.push(stat)}
  stat.attempts++;stat.passed+=Number(passed);stat.streak=passed?stat.streak+1:0;stat.best=Math.max(stat.best,stat.streak)
  if(passed)game.recap.passes++
- const delta=passed?(game.rules.weights[r.item]||1):-Math.min(s.points,game.rules.loss)
+ const delta=passed?(game.rules.weights[r.item]||(r.competition?3:1)):r.competition?0:-Math.min(s.points,game.rules.loss)
  s.points+=delta
  if(!r.teams)event(name+' · '+(passed?'Completed +':'Failed ')+delta+' · '+task)
- if(!passed&&roster().includes(name)&&eligibleTasks().length&&['fail','both'].includes(game.rules.when))game.queue.push(name)
+ if(!passed&&!r.competition&&roster().includes(name)&&eligibleTasks().length&&['fail','both'].includes(game.rules.when))game.queue.push(name)
  if(passed&&game.rules.auto&&s.points>=game.rules.target)reached=true
  })
  if(r.teams)r.teams.filter(t=>!end||r.clips.some(c=>c.players.includes(t.members[0]))).forEach((t,i)=>event('Team '+t.number+' · '+(results[players.indexOf(t.members[0])]?'Completed':'Failed')+' · '+task))
@@ -657,12 +660,25 @@ export default {async fetch(req,{DB,BUCKET}){
  game.recap.photos??=[]
  for(const item of j.items)if(item.keep&&valid.has(item.id))game.recap.photos.push({id:item.id,owner:item.owner,round:game.recap.rounds+1})
  const r=game.round,players=r.players||[r.player]
+ let winner
+ if(j.competition){
+ j.results.fill(false)
+ const eligible=j.items.filter(i=>valid.has(i.id))
+ const high=Math.max(...eligible.map(i=>i.votes.length))
+ const best=eligible.filter(i=>i.votes.length===high)
+ if(best.length&&high>0){
+ winner=pick(best)
+ const label=r.teams?'Team '+r.teams.find(t=>t.members.includes(winner.players[0])).number:winner.players[0]
+ game.contestResult=label+' won · '+high+' vote'+(high===1?'':'s')+' · +'+(game.rules.weights[r.item]||3)+' pts'+(best.length>1?' · Random tiebreak':'')
+ }else game.contestResult='No votes counted · No winner'
+ }
  for(const item of j.items){
- const passed=valid.has(item.id)&&item.votes.filter(v=>v.yes).length>item.votes.length/2
+ const passed=j.competition?item===winner:valid.has(item.id)&&item.votes.filter(v=>!v.yes).length*2<=roster().filter(n=>n!==item.owner).length
  players.forEach((name,i)=>{if(item.players.includes(name))j.results[i]=passed})
  }
  delete game.jury
  await scoreRound(r,players,j.results,j.end)
+ if(j.competition)event(game.contestResult)
  return
  }
  game.bonuses=[]
@@ -709,7 +725,7 @@ export default {async fetch(req,{DB,BUCKET}){
  let departureWrites
  let deleteMission
  const previousClips=game.round.clips
- const ballot=['secretVote','roundVote','closeVoting'].includes(action)
+ const ballot=['expireVote','secretVote','roundVote','closeVoting'].includes(action)
  if(action==='claimSecret')return fail('Proof is scored by vote at the end.')
  if(departing||editing||deleting||adding||ballot||['ready','setTeams','chooseTeam','randomTeams','setMode','sit','leave','remove','start','pass','settings','draw','answer','end','punish','skip','restart','newGame','cancelGame','cancel'].includes(action)){
  if((deleting||['setTeams','randomTeams','removeMember','setMode','start','pass','remove','settings','end','restart','newGame','cancelGame','cancel'].includes(action))&&!isHost)return fail('Only the host can do this.')
@@ -735,15 +751,25 @@ export default {async fetch(req,{DB,BUCKET}){
  if(ballot){
  const j=game.jury
  if(!j||Date.now()<j.opens)return fail('Voting is not open.')
- if(action==='closeVoting'){
- if(!isHost||Date.now()<j.opens+60000)return fail('The host can close voting after one minute.')
+ const now=Date.now()
+ if(action==='expireVote'){
+ if(!j.normal||j.competition||!j.deadline||now<j.deadline||(!joined()&&!isHost))return fail('Voting is still open.')
+ }else if(action==='closeVoting'){
+ if(j.normal&&!j.competition&&j.deadline||!isHost||now<(j.competition?j.deadline:j.opens)+60000)return fail('Voting is still open.')
  }else{
  if((action==='roundVote')!==!!j.normal)return fail('This vote has closed.')
  const item=j.items.find(i=>i.id===entryId)
- if(!item||!joined()||item.owner===user||![1,-1].includes(mode)||item.votes.some(v=>v.name===user))return fail('You cannot vote on this mission.')
+ if(!item||!joined()||![1,-1].includes(mode))return fail('Invalid ballot.')
+ if(j.competition){
+ if(now<j.deadline||mode!==1||j.items.some(i=>i.votes.some(v=>v.name===user)))return fail('Wait for all entries. One vote per person.')
+ }else{
+ if(item.owner===user||item.votes.some(v=>v.name===user))return fail('You cannot vote on this entry.')
+ if(j.normal&&item.voteAt&&(now<item.voteAt||now>=item.voteAt+10000))return fail('This voting window is closed.')
+ }
  item.votes.push({name:user,yes:mode===1})
  }
- if(action==='closeVoting'||j.items.every(i=>roster().every(n=>n===i.owner||i.votes.some(v=>v.name===n))))await settle()
+ const complete=j.competition?j.items.reduce((n,i)=>n+i.votes.length,0)===roster().length:j.items.every(i=>roster().every(n=>n===i.owner||i.votes.some(v=>v.name===n)))
+ if(action==='closeVoting'||action==='expireVote'||complete)await settle()
  }
  if(action==='editPunishment'){
  const index=game.posts.findIndex(post=>post.text===entryId)
@@ -765,6 +791,7 @@ export default {async fetch(req,{DB,BUCKET}){
  if(!text)return fail('Enter a challenge of up to 200 characters.')
  if(rows.some(x=>x.id!==entryId&&x.mission===text))return fail('Already on your wheel.')
  deleteMission=q('UPDATE missions SET mission=?,challengeType=?,filters=? WHERE changes()=1 AND club=? AND id=?',text,challengeType,encoded,key,entryId)
+ if(!!row.filters?.competition!==!!filters.competition)delete game.rules.weights[row.id]
  Object.assign(row,{mission:text,challengeType,filters})
  }
  if(deleting){
@@ -899,7 +926,7 @@ export default {async fetch(req,{DB,BUCKET}){
  if(!valid(target,9999)||typeof auto!=='boolean'||!['fail','end','both','off'].includes(when)||!valid(count,100)||!Number.isInteger(loss)||loss<0||loss>100||!Array.isArray(tasks)||tasks.length>100||!tasks.every(t=>clean(t,120)))return fail('Check settings. Use up to 100 punishments of up to 120 characters each.')
  const values={}
  for(const row of rows){
- const v=weights?.[row.id]??game.rules.weights[row.id]??1
+ const v=weights?.[row.id]??game.rules.weights[row.id]??(row.filters?.competition?3:1)
  if(!valid(v,100))return fail('Choose 1–100 points for each challenge.')
  values[row.id]=v
  }
@@ -940,7 +967,9 @@ export default {async fetch(req,{DB,BUCKET}){
  if(!r.item&&!pool.length)return fail('No challenges left. Add a challenge or ask the host to allow repeats.')
  if(mode!==1)r.player=pick(roster())
  if(mode!==0){
+ delete game.contestResult
  r.item=pick(pool).id
+ if(rows.find(x=>x.id===r.item).filters.competition)r.competition=true
  if(!used.has(r.item)){game.drawn.push(r.item);r.firstDraw=true}
  }
  beginSpin('draw',[mode===1?null:roster().indexOf(r.player),mode===0?null:pool.findIndex(x=>x.id===r.item)],[seats.length,pool.length])
@@ -955,7 +984,9 @@ export default {async fetch(req,{DB,BUCKET}){
  if(r.firstDraw)game.drawn=game.drawn.filter(id=>id!==r.item)
  game.round={}
  }
+ if(r.competition&&action==='answer'&&!(r.clips?.length>=2))return fail('At least two entries are needed for a competition.')
  if(action==='answer'||action==='end'&&r.clips?.length){
+ if(r.competition&&r.clips.length<2)return fail('Cancel this draw or collect two entries before ending.')
  if(action==='end')completed=r.teams?r.teams.map(()=>false):r.players?r.players.map(()=>false):false
  const players=r.players||(r.player?[r.player]:[])
  let results=r.players?completed:[completed]
@@ -966,7 +997,13 @@ export default {async fetch(req,{DB,BUCKET}){
  if(!r.item||!players.length||!Array.isArray(results)||results.length!==players.length||!results.every(v=>typeof v==='boolean'))return fail('Record a result for each player.')
  if(r.clips?.length){
  const text=rows.find(x=>x.id===r.item).mission
- game.jury={normal:true,opens:Date.now(),end:action==='end',results,items:r.clips.map(c=>({...c,text,votes:[]}))}
+ let cursor=Date.now()+1800
+ const items=r.clips.map(c=>{
+ const start=cursor, voteAt=start+(c.duration||5)*1000
+ cursor=voteAt+(r.competition?0:10000)
+ return {...c,text,votes:[],start,voteAt}
+ })
+ game.jury={normal:true,competition:!!r.competition,deadline:cursor,opens:Date.now(),end:action==='end',results,items}
  }else await scoreRound(r,players,results,false)
  }else if(action==='end')await endRounds('host')
  const opening=action==='newGame'
@@ -982,7 +1019,7 @@ export default {async fetch(req,{DB,BUCKET}){
  seats.length=0
  const board=game.final||participants().map(name=>({name,points:score(name)})).sort((a,b)=>b.points-a.points)
  if(archive)snapshot=JSON.stringify({recap:game.recap,cancelled:cancelling,teams:game.teams,number:game.number||1,ended:game.ended===true,finishReason:game.finishReason,finishedAt:game.finishedAt,board,target:game.rules.target,history:game.history,player:r.player,mission:rows.find(m=>m.id===r.item)?.mission,queue:game.queue})
- Object.assign(game,{reading:null,regular:null,bonuses:null,secretDone:[],recap:null,teams:[],usedTasks:[],flip:null,drawn:[],started:false,seats,participants:[],spin:null,turn:1,number:(game.number||1)+(archive?1:0),scores:[],history:[],ended:false,finishReason:null,finishedAt:null,final:null,round:{},queue:[],last:null})
+ Object.assign(game,{contestResult:null,reading:null,regular:null,bonuses:null,secretDone:[],recap:null,teams:[],usedTasks:[],flip:null,drawn:[],started:false,seats,participants:[],spin:null,turn:1,number:(game.number||1)+(archive?1:0),scores:[],history:[],ended:false,finishReason:null,finishedAt:null,final:null,round:{},queue:[],last:null})
  delete game.openLobby
  }
  if(opening){
@@ -1048,7 +1085,7 @@ export default {async fetch(req,{DB,BUCKET}){
  const lobby={players:roster(),joined:joined(),myTurn:hasTurn(),started:!!game.started,turn:game.turn||1}
  if(game.jury){
  const {opens,items}=game.jury
- game.jury={normal:!!game.jury.normal,opens,hidden:Date.now()<opens,items:Date.now()>=opens&&(joined()||isHost)?items.map(({votes,...i})=>({...i,cast:votes.length,needed:roster().filter(n=>n!==i.owner).length,mine:votes.some(v=>v.name===user)})):[]}
+ game.jury={competition:!!game.jury.competition,deadline:game.jury.deadline,normal:!!game.jury.normal,opens,hidden:Date.now()<opens,items:Date.now()>=opens&&(joined()||isHost)?items.map(({votes,...i})=>({...i,cast:votes.length,needed:roster().filter(n=>n!==i.owner).length,mine:votes.some(v=>v.name===user)})):[]}
  }
  if(game.round.clips)game.round.clips=game.round.clips.map(({owner,media,players})=>({owner,media,players}))
  delete game.secretDone

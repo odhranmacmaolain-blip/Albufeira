@@ -797,6 +797,7 @@ console.log('Filters on shared, imported and edited entries passed')
  assert.equal((await watch(movie.proof)).headers.get('Content-Type'),'video/webm')
  assert.ok((await watch(secondProof)).error)
  assert.ok((await call('draw',{...member,mode:1,version:round.revision})).error)
+ clock=round.game.jury.items[0].voteAt
  round=await proofCall('roundVote',{...club,entryId:movie.proof,mode:1,version:round.revision})
  assert.ok(!round.error,round.error)
  assert.ok(!round.game.jury&&round.game.started)
@@ -923,6 +924,7 @@ console.log('Filters on shared, imported and edited entries passed')
  assert.ok(!state.game.reading)
  const draws=new Set()
  async function vote(item,pass){
+ if(item.voteAt)clock=item.voteAt
  let n=0
  for(let i=0;i<6;i++)if(players[i]!==item.owner)await send(i,state.game.jury.normal?'roundVote':'secretVote',{entryId:item.id,mode:++n<=(pass?3:2)?1:-1})
  }
@@ -1020,4 +1022,61 @@ console.log('Filters on shared, imported and edited entries passed')
  assert.deepEqual(podium(current.game.final),[{value:1,position:0},{value:0,position:2}])
  assert.deepEqual(podium([5,4,4,2].map(points=>({points}))).map(r=>r.position),[0,1])
  console.log('Cancelled spins, departed players and tied podium positions passed')
+}
+{
+ const files=new Map(),BUCKET={put:(id,bytes)=>files.set(id,bytes),get:id=>({body:files.get(id)}),delete:id=>files.delete(id)}
+ let g
+ async function move(i,action,opts={},reject=false){
+ const payload=JSON.stringify({name:['Jo','Sam','Ben','Alex'][i],seat:'test-secret-browser-'+i,code:'contest99',hostKey:i?'':'private host pass',version:g?.revision,action,...opts})
+ const upload=action==='uploadProof',form=new FormData()
+ form.append('data',payload);form.append('file',new Blob([new Uint8Array([255,216,255,1])]))
+ const res=await worker.fetch(new Request('https://test/api/club',{method:'POST',headers:upload?{Origin:'https://test'}:{'Content-Type':'application/json'},body:upload?form:payload}),{DB,BUCKET})
+ const value=await res.json()
+ assert.equal(!!value.error,reject,action+' '+value.error)
+ if(value.game)g=value
+ return value
+ }
+ await move(0,'create',{title:'Contest'})
+ for(let i=1;i<4;i++)await move(i,'join')
+ await move(0,'add',{mission:'Best photo',filters:{competition:true}})
+ const id=g.rows[0].id
+ assert.equal(g.rows[0].challengeType,'everyone')
+ for(const custom of [0,5,1]){
+ await move(0,'newGame')
+ if(custom===1)await move(0,'editChallenge',{entryId:id,mission:'Photo',filters:{}})
+ await move(0,'settings',{options:{...g.game.rules,secretCount:0,weights:custom===5?{[id]:5}:{},loss:1}})
+ assert.equal(g.game.rules.weights[id],custom||3)
+ for(let i=1;i<(custom===1?3:4);i++)await move(i,'sit')
+ if(custom===5){
+ await move(0,'setTeams',{teamCount:2})
+ for(let i=0;i<4;i++)await move(i,'chooseTeam',{team:i%2})
+ }
+ await move(0,'start');await move(0,'draw',{mode:1});tick()
+ const submit=(i,reject)=>move(i,'uploadProof',{mission:'Proof',options:{roundId:g.game.round.proofKey}},reject)
+ const first=await submit(0)
+ if(custom===5)await submit(2,true)
+ const second=await submit(1)
+ await move(0,'sync')
+ await move(0,'answer',{completed:Array(custom===5?2:custom===1?3:4).fill(false)})
+ const vote=(i,entryId,mode=1,reject=false)=>move(i,'roundVote',{entryId,mode},reject)
+ await vote(1,first.proof,1,true)
+ if(custom===1){
+ clock=g.game.jury.items[0].voteAt
+ await vote(1,first.proof,-1)
+ await vote(2,first.proof,1)
+ clock=g.game.jury.deadline
+ await move(0,'expireVote')
+ assert.deepEqual(g.game.scores.map(s=>s.points),[1,1,0])
+ }else{
+ clock=g.game.jury.deadline
+ await vote(0,second.proof)
+ await vote(0,first.proof,1,true)
+ for(let i=1;i<4;i++)await vote(i,first.proof)
+ assert.match(g.game.contestResult,/won/)
+ assert.equal(g.game.scores.find(s=>s.name==='Jo').points,custom||3)
+ if(custom===5)assert.equal(g.game.scores.find(s=>s.name==='Ben').points,5)
+ }
+ await move(0,'end')
+ }
+ console.log('Timed votes, competition scores and team proof passed')
 }

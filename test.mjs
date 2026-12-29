@@ -725,13 +725,13 @@ console.log('Filters on shared, imported and edited entries passed')
  await step('start')
  const daily=await call('today',club)
  const objects=new Map()
- const BUCKET={put:(id,bytes)=>objects.set(id,bytes),get:id=>({body:objects.get(id)}),delete:id=>objects.delete(id)}
+ const BUCKET={put:(id,bytes)=>{assert.ok(bytes instanceof Uint8Array);objects.set(id,bytes)},get:id=>({body:objects.get(id)}),delete:id=>objects.delete(id)}
  async function proofCall(action,opts,file){
  const payload=JSON.stringify({...opts,action,name:opts.name||'Sam'})
  const body=new FormData()
  body.append('data',payload)
  if(file)body.append('file',file)
- const res=await worker.fetch(new Request('https://test/api/club',{method:'POST',headers:file?{Origin:'https://test'}:{'Content-Type':'application/json'},body:file?body:payload}),{DB,BUCKET})
+ const res=await worker.fetch(new Request('https://test/api/club',{method:'POST',headers:file?{Origin:'https://test','Content-Length':String(file.size+1024)}:{'Content-Type':'application/json'},body:file?body:payload}),{DB,BUCKET})
  return res.headers.get('Content-Type').includes('json')?res.json():res
  }
  const mark=(number=daily.number,slot=0)=>proofCall('claimSecret',{...club,version:round.revision,options:{number,slot}})
@@ -836,6 +836,16 @@ console.log('Filters on shared, imported and edited entries passed')
  assert.equal((await call('proofList',club)).entries[0].yes,1)
  await proofCall('deleteProof',{...club,entryId})
  assert.equal(objects.size,0)
+ const clip=new Uint8Array(40*1024*1024)
+ clip.set([26,69,223,163]);clip[clip.length-1]=91
+ const saved=await proofCall('uploadProof',{...club,mission:'Limit test'},new Blob([clip]))
+ assert.ok(saved.proof,saved.error)
+ const replay=await proofCall('readProof',{...member,entryId:saved.proof})
+ assert.deepEqual(new Uint8Array(await replay.arrayBuffer()),clip)
+ await proofCall('deleteProof',{...club,entryId:saved.proof})
+ assert.match((await proofCall('uploadProof',{...club,mission:'Oversize'},new Blob([clip,'!']))).error,/40 MB/)
+ assert.equal(objects.size,0)
+ console.log('40 MB upload and replay, oversized rejection passed')
  console.log('Daily and private missions, packs, voting and proof isolation passed')
 }
 {

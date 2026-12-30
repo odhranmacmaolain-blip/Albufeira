@@ -669,9 +669,16 @@ for(const [,link] of [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].slice(4)){
  assert.equal(page.match(/<li>/g).length,48)
  assert.ok(page.includes('/#setup-trip?'))
  const controls={}
- new Function('document','Option',page.split('<script>')[1].split('</script>')[0])({getElementById:id=>controls[id]??={value:'0',add(){}}},function(){})
+ const element=()=>({value:'0',style:{},add(){},append(){}})
+ new Function('document','Option','matchMedia','setTimeout','Math',page.split('<script>')[1].split('</script>')[0])({getElementById:id=>controls[id]??=element(),createElement:element},function(){},()=>({matches:true}),fn=>fn(),{floor:Math.floor,random:()=>0.999})
+ for(let i=0;i<4;i++){
+ controls.kind.value=String(i)
+ controls.kind.onchange()
  controls.pick.onclick()
  assert.ok(controls.result.textContent)
+ assert.ok(controls.map.href.includes('google.com/maps'))
+ assert.equal(controls.disc.style.transform,'rotate(1470deg)')
+ }
 }
 for(const route of ['/6th-year-holidays','/challenge-wheel','/holiday-activity-picker']){
  const url='https://lads-holiday-wheel.live'+route

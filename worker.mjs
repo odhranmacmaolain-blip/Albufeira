@@ -129,11 +129,48 @@ for(const [city,values] of Object.entries(PLACES.destinations)){
  guides[path]={
  city,title:city+' Holiday Challenges & Things to Do with Friends',label:city,purpose:'trip',
  description:'Plan a group holiday in '+city+' with 48 picks for activities, beaches, sights and food. Try a photo challenge and pick your next stop for free.',
- heading:city+' holiday challenges',intro:values[0]+' · Pick a plan for your group or try a photo challenge on your sixth-year holiday.',
- body:'<div id="picker" hidden><label>Choose a category<select id="kind"></select></label><button id="pick">Pick a plan in '+city+'</button><output aria-live="polite" id="result"></output></div>'+
- '<h2>A challenge for your group</h2><p>'+escapeText(missions[city])+'</p><h2>48 ideas in and around '+city+'</h2><p>Check travel times, access and availability before setting out.</p>'+
- PLACES.outingTypes.map((name,i)=>'<h3>'+name+'</h3><ul>'+values[2+i].split('|').map(v=>'<li>'+escapeText(v)+'</li>').join('')+'</ul>').join(''),
- script:'const wheels='+JSON.stringify(values.slice(2).map(s=>s.split('|')))+';const kind=document.getElementById("kind"),out=document.getElementById("result");'+JSON.stringify(PLACES.outingTypes)+'.forEach((v,i)=>kind.add(new Option(v,i)));kind.onchange=()=>out.textContent="";document.getElementById("pick").onclick=()=>{const a=wheels[kind.value];out.textContent=a[Math.floor(Math.random()*a.length)]};document.getElementById("picker").hidden=false'
+ heading:city+' holiday wheel',intro:'Choose a category and spin for one of 12 ideas in and around '+city+'. No sign-in needed.',
+ body:`<div id="picker" hidden>
+ <label for="kind">What do you want to pick?</label><select id="kind"></select>
+ <div class="dial" aria-hidden="true"><div id="disc"></div></div>
+ <button id="pick">Spin the wheel</button><output aria-live="polite" id="result"></output>
+ <a id="map" hidden target="_blank" rel="noopener noreferrer">Search on Google Maps ↗</a></div>
+ <h2>Browse all 48 ideas</h2><p>Check travel times and opening hours before you go. Some picks are outside the centre.</p>`+
+ PLACES.outingTypes.map((name,i)=>'<details><summary>'+escapeText(name)+' · 12</summary><ul>'+values[2+i].split('|').map(v=>'<li>'+escapeText(v)+'</li>').join('')+'</ul></details>').join('')+
+ '<p><a href="/holiday-activity-picker">Choose another destination</a></p><h2>Playing with friends?</h2><p>This wheel picks a plan on this device. Set up a group to share spins, play challenges and keep score.</p><blockquote><b>Try this in '+city+'</b><br>'+escapeText(missions[city])+'</blockquote>',
+ script:'const wheels='+JSON.stringify(values.slice(2).map(s=>s.split('|')))+',categories='+JSON.stringify(PLACES.outingTypes)+',city='+JSON.stringify(city)+`
+ const get=id=>document.getElementById(id)
+ const kind=get('kind'),out=get('result'),disc=get('disc'),spin=get('pick'),map=get('map')
+ categories.forEach((v,i)=>kind.add(new Option(v,i)))
+ let rotation=0
+ kind.onchange=()=>{
+ out.textContent='';map.hidden=true;spin.textContent='Spin the wheel'
+ disc.textContent='';disc.style.transition='none';disc.style.transform='rotate(0deg)';rotation=0
+ wheels[kind.value].forEach((v,i)=>{
+ const label=document.createElement('span')
+ const title=v.split(' · ')[0].replace(/^(Praia|Playa|Platja) (de |da |do )?/,'')
+ label.textContent=title.length>14?title.slice(0,13).trim()+'…':title
+ label.style.transform='rotate('+(i*30-90)+'deg)'
+ disc.append(label)
+ })
+ }
+ spin.onclick=()=>{
+ if(spin.disabled)return
+ const options=wheels[kind.value],index=Math.floor(Math.random()*options.length)
+ const ms=matchMedia('(prefers-reduced-motion: reduce)').matches?0:2600
+ rotation+=1440+(360-index*30-rotation%360+360)%360
+ spin.disabled=kind.disabled=true;spin.textContent='Spinning…';out.textContent='';map.hidden=true
+ disc.style.transition='transform '+ms+'ms cubic-bezier(.15,.65,.15,1)'
+ disc.style.transform='rotate('+rotation+'deg)'
+ setTimeout(()=>{
+ const pick=options[index]
+ out.textContent=pick
+ map.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(pick.split(' · ').pop()+', '+city)
+ map.hidden=false;spin.disabled=kind.disabled=false;spin.textContent='Spin again'
+ },ms)
+ }
+ kind.onchange();get('picker').hidden=false`
+
  }
 }
 guides['/holiday-activity-picker'].body+='<h2>Explore all 30 destinations</h2><ul style="columns:2;column-width:140px">'+directory.sort().join('')+'</ul>'
@@ -143,7 +180,14 @@ function guidePage(path){
  return `<!doctype html><html lang="en-IE"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
  <title>${title}</title><meta name="description" content="${g.description}"><link rel="canonical" href="${url}"><link rel="icon" href="/favicon.svg">
  <meta property="og:title" content="${title}"><meta property="og:description" content="${g.description}"><meta property="og:url" content="${url}"><meta property="og:site_name" content="Stitch Up"><meta property="og:type" content="website">
- <style>*{box-sizing:border-box}body{margin:auto;max-width:760px;padding:20px;color:#102741;background:#f8f8f2;font:17px/1.6 system-ui,sans-serif}a{color:#00675e;text-underline-offset:3px}nav,nav a{display:flex;align-items:center;gap:8px}nav{justify-content:space-between;margin-bottom:32px}nav a:first-child{color:#102741;font:italic 950 25px system-ui;letter-spacing:-.06em;text-decoration:none}header{background:#102741;color:white;padding:clamp(20px,5vw,36px);border-radius:24px}h1,h2{letter-spacing:-.045em;line-height:1.12}h1{font-size:clamp(30px,6vw,48px);margin:0;color:#ffcf49}h2{margin-top:36px}header p{margin-bottom:0}li{margin:12px 0}button,.start,select{display:block;font:700 16px system-ui;border:0;border-radius:12px;padding:14px 18px;background:#ffcf49;color:#102741;text-decoration:none;cursor:pointer;text-align:center}select{background:white;border:1px solid #879eaa;width:100%;margin:5px 0 16px}#picker{padding:22px;background:#dfefeb;margin-top:20px;border-radius:20px}output{display:block;font-weight:bold;font-size:22px}output:not(:empty){margin-top:18px}footer{margin:32px 0}footer a{display:block;margin:10px 0}</style></head>
+ <style>*{box-sizing:border-box}body{margin:auto;max-width:760px;padding:20px;color:#102741;background:#f8f8f2;font:17px/1.6 system-ui,sans-serif}a{color:#00675e;text-underline-offset:3px}nav,nav a{display:flex;align-items:center;gap:8px}nav{justify-content:space-between;margin-bottom:32px}nav a:first-child{color:#102741;font:italic 950 25px system-ui;letter-spacing:-.06em;text-decoration:none}header{background:#102741;color:white;padding:clamp(20px,5vw,36px);border-radius:24px}h1,h2{letter-spacing:-.045em;line-height:1.12}h1{font-size:clamp(30px,6vw,48px);margin:0;color:#ffcf49}h2{margin-top:36px}header p{margin-bottom:0}li{margin:12px 0}button,.start,select{display:block;font:700 16px system-ui;border:0;border-radius:12px;padding:14px 18px;background:#ffcf49;color:#102741;text-decoration:none;cursor:pointer;text-align:center}select{background:white;border:1px solid #879eaa;width:100%;margin:5px 0 16px}#picker{padding:22px;background:#dfefeb;margin-top:20px;border-radius:20px}output{display:block;font-weight:bold;font-size:22px}output:not(:empty){margin-top:18px}footer{margin:32px 0}footer a{display:block;margin:10px 0}${g.city?`body{padding:14px}nav{margin-bottom:14px}header{padding:16px 20px}header p{font-size:16px;line-height:1.35;margin-top:8px}#picker{text-align:center;padding:14px;margin-top:12px}#picker label,summary{font-weight:750}#kind,#pick{width:100%;max-width:380px;margin:6px auto;padding:12px}#pick{box-shadow:0 3px #102741}#pick:disabled{box-shadow:none}details{border-bottom:1px solid #bacbc9;padding:12px 0}summary{cursor:pointer}blockquote{margin:18px 0;padding:16px;background:#dfefeb;border-radius:14px}
+.dial{width:min(100%,350px,43svh);aspect-ratio:1;margin:20px auto 16px;position:relative;container-type:inline-size}
+#disc{position:absolute;inset:0;border:6px solid #102741;border-radius:50%;box-shadow:0 4px #102741;background:repeating-conic-gradient(from -15deg,#102741 0 1deg,#ffcf49 1deg 30deg,#102741 30deg 31deg,#ff896b 31deg 60deg,#102741 60deg 61deg,#83dfce 61deg 90deg,#102741 90deg 91deg,#fff3ca 91deg 120deg)}
+#disc span{position:absolute;top:45%;height:10%;left:50%;width:48%;padding-left:12%;display:flex;align-items:center;justify-content:center;transform-origin:left center;font:800 3.25cqi/1.05 system-ui;overflow-wrap:break-word}
+.dial:before,.dial:after{content:'';position:absolute;z-index:1;left:50%;transform:translateX(-50%)}
+.dial:before{top:-3%;border:5cqi solid transparent;border-top:10cqi solid #102741}
+.dial:after{top:40%;width:20%;height:20%;box-sizing:border-box;border-radius:50%;border:1.5cqi solid #102741;background:#fff url(/favicon.svg) center/85% no-repeat}
+`:''}</style></head>
  <body><nav><a href="/"><img src="/favicon.svg" width="36" height="36" alt="">Stitch Up</a><a href="/">Join game</a></nav>
  <main><header><h1>${g.heading}</h1><p>${g.intro}</p></header>${g.body}<a id="setupLink" class="start" href="/#setup-${g.purpose}${g.city?"?"+encodeURIComponent(g.city):""}">Set up your group</a></main>
  <footer><b>More from Stitch Up</b>${Object.entries(guides).filter(([key])=>key!==path&&!guides[key].city).map(([key,v])=>'<a href="'+key+'">'+v.label+'</a>').join('')}<a href="/#privacy">Privacy policy</a></footer>

@@ -69,7 +69,7 @@ const guides={
  intro:'Choose a holiday destination and a category for a random pick. Try it here without signing in.',
  body:`<div id="picker" hidden><label>Destination<select id="city"></select></label><label>Category<select id="kind"></select></label><button id="pick">Pick a plan</button><output aria-live="polite" id="result"></output></div>
  <h2>Where can we use it?</h2><p>Choose Albufeira in Portugal, Ayia Napa in Cyprus, Hvar in Croatia, Zante, Malia or Hersonissos in Greece, or Santa Ponsa, Magaluf, Ibiza or Tenerife in Spain. Also available in Lagos, Faro, Cascais, Barcelona, Málaga, Alicante, Valencia, Nice, Split and Dubrovnik. You can also pick Benidorm, Salou, Lloret de Mar, Marbella, Lanzarote, Gran Canaria, Corfu, Rhodes, Paphos or Malta.</p>
- <h2>Four ways to narrow it down</h2><p>Choose <b>Beaches</b> for a day by the water, <b>Activities</b> for things to book, <b>Sights</b> for a place to explore or <b>Local food</b> for a dish to look for. Each category has six picks per destination.</p><p>Picks cover the surrounding area. Check travel time, availability and opening hours before setting off.</p>
+ <h2>Four ways to narrow it down</h2><p>Choose <b>Beaches &amp; waterfront</b> for a day by the water, <b>Activities</b> for quick group games and excursions, <b>Sights</b> for a place to explore or <b>Local food</b> for a dish to look for. Each category has twelve picks per destination.</p><p>Picks cover the surrounding area. Check travel time, availability and opening hours before setting off.</p>
  <h2>Want the whole group to see the pick?</h2><p>Set your destination when you create a group. Open Wheels and choose your destination tab. Spins there are shared with your friends and don’t affect game scores.</p>`
  }
 }
@@ -128,10 +128,10 @@ for(const [city,values] of Object.entries(PLACES.destinations)){
  directory.push('<li><a href="'+path+'">'+city+'</a></li>')
  guides[path]={
  city,title:city+' Holiday Challenges & Things to Do with Friends',label:city,purpose:'trip',
- description:'Plan a group holiday in '+city+' with 24 picks for activities, beaches, sights and food. Try a photo challenge and pick your next stop for free.',
+ description:'Plan a group holiday in '+city+' with 48 picks for activities, beaches, sights and food. Try a photo challenge and pick your next stop for free.',
  heading:city+' holiday challenges',intro:values[0]+' · Pick a plan for your group or try a photo challenge on your sixth-year holiday.',
  body:'<div id="picker" hidden><label>Choose a category<select id="kind"></select></label><button id="pick">Pick a plan in '+city+'</button><output aria-live="polite" id="result"></output></div>'+
- '<h2>A challenge for your group</h2><p>'+escapeText(missions[city])+'</p><h2>24 ideas in and around '+city+'</h2><p>Check travel times, access and availability before setting out.</p>'+
+ '<h2>A challenge for your group</h2><p>'+escapeText(missions[city])+'</p><h2>48 ideas in and around '+city+'</h2><p>Check travel times, access and availability before setting out.</p>'+
  PLACES.outingTypes.map((name,i)=>'<h3>'+name+'</h3><ul>'+values[2+i].split('|').map(v=>'<li>'+escapeText(v)+'</li>').join('')+'</ul>').join(''),
  script:'const wheels='+JSON.stringify(values.slice(2).map(s=>s.split('|')))+';const kind=document.getElementById("kind"),out=document.getElementById("result");'+JSON.stringify(PLACES.outingTypes)+'.forEach((v,i)=>kind.add(new Option(v,i)));kind.onchange=()=>out.textContent="";document.getElementById("pick").onclick=()=>{const a=wheels[kind.value];out.textContent=a[Math.floor(Math.random()*a.length)]};document.getElementById("picker").hidden=false'
  }
@@ -535,7 +535,7 @@ export default {async fetch(req,{DB,BUCKET}){
  const byte=new Uint8Array(1)
  do{crypto.getRandomValues(byte)}while(byte[0]>=252)
  const now=Date.now()
- const result=JSON.stringify({id:crypto.randomUUID(),kind,index:byte[0]%6,by:user,at:now})
+ const result=JSON.stringify({id:crypto.randomUUID(),kind,index:byte[0]%12,by:user,at:now})
  const saved=await q("UPDATE trips SET outing=? WHERE club=? AND destination=? AND (outing IS NULL OR json_extract(outing,'$.at')<=?)",result,key,info.destination,now-3000).run()
  if(!saved.meta.changes)return fail('Someone just spun. Check the latest pick.')
  info.outing=result

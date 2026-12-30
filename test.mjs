@@ -42,7 +42,7 @@ const outingRequest={code:'travel1',trip,kind:2}
 assert.ok((await call('outing',{...outingRequest,kind:4})).error)
 assert.ok((await call('outing',{...outingRequest,name:'Stranger'})).error)
 const pickData=await call('outing',outingRequest)
-assert.ok(pickData.outing.index>=0&&pickData.outing.index<6)
+assert.ok(pickData.outing.index>=0&&pickData.outing.index<12)
 assert.equal(pickData.outing.kind,2)
 assert.equal(pickData.revision,guest.revision)
 assert.ok((await call('outing',outingRequest)).error)
@@ -666,7 +666,7 @@ for(const [,link] of [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].slice(4)){
  assert.ok(directory.includes('href="'+route+'"'))
  const page=await (await publicGet(route)).text()
  assert.ok(page.includes('rel="canonical" href="'+link+'"'))
- assert.equal(page.match(/<li>/g).length,24)
+ assert.equal(page.match(/<li>/g).length,48)
  assert.ok(page.includes('/#setup-trip?'))
  const controls={}
  new Function('document','Option',page.split('<script>')[1].split('</script>')[0])({getElementById:id=>controls[id]??={value:'0',add(){}}},function(){})
@@ -984,8 +984,8 @@ console.log('Filters on shared, imported and edited entries passed')
  assert.equal(values.length,6)
  for(const wheel of values.slice(2)){
  const choices=wheel.split('|')
- assert.equal(choices.length,6)
- assert.equal(new Set(choices.filter(x=>x.trim())).size,6)
+ assert.equal(choices.length,12)
+ assert.equal(new Set(choices.filter(x=>x.trim())).size,12,name)
  }
  }
  console.log('30 destination matches and 120 wheels passed')

@@ -674,7 +674,10 @@ for(const [,link] of [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].slice(4)){
  for(let i=0;i<4;i++){
  controls.kind.value=String(i)
  controls.kind.onchange()
+ assert.equal(controls.together.hidden,true)
+ assert.equal(page.match(/id="setupLink"/g).length,1)
  controls.pick.onclick()
+ assert.equal(controls.together.hidden,false)
  assert.ok(controls.result.textContent)
  assert.ok(controls.map.href.includes('google.com/maps'))
  assert.equal(controls.disc.style.transform,'rotate(1470deg)')

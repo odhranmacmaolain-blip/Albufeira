@@ -618,7 +618,7 @@ body:has(#finale.viewer[open]){overflow:hidden}
 <button id=outingSpin class=accent>Spin</button>
 <div role=status id=outingError></div>
 <div id=lastOuting role=status hidden><small id=outingBy></small><strong id=outingResult></strong><a id=outingMap target=_blank rel="noopener noreferrer"></a></div>
-<details><summary>See all 6 options</summary><ol id=outingOptions></ol></details>
+<details><summary>See all 12 options</summary><ol id=outingOptions></ol></details>
 </div></div>
 <small>Check travel time, opening hours and availability before setting off.</small>
 </div>
@@ -810,7 +810,8 @@ function paintWheel(c,data,k,angle){
  if(data.length<=60&&data.length!==1){c.fillStyle=ink;c.font='bold '+(k?Math.min(23,650/data.length):Math.min(31,650/data.length))+'px Arial';c.textAlign='center';c.textBaseline='middle'
  if(c.canvas.id==='outingWheel'){
  c.font='bold 22px Arial'
- if(Math.cos(i*step-Math.PI/2)<-.01){c.rotate(Math.PI);c.fillText(v,-117,0,134)}else c.fillText(v,117,0,134)
+ const short=v.length>15?v.slice(0,14).trim()+'…':v
+ if(Math.cos(i*step-Math.PI/2)<-.01){c.rotate(Math.PI);c.fillText(short,-117,0,134)}else c.fillText(short,117,0,134)
  c.restore();return
  }
  const s=fitLabel(c,v)
@@ -1610,7 +1611,7 @@ const scenes={
 }
 const mallorcaFood='Pa amb oli|Ensaimada|Tumbet|Coca de trampó|Gató de almendra|Frito mallorquín'
 const creteFood='Dakos|Kalitsounia|Cretan salad|Loukoumades|Bougatsa|Chaniotiko boureki'
-// Each destination has a map region, alternative names and six options per wheel.
+// Each destination has a map region, alternative names and twelve options per wheel.
 const destinations={
  Albufeira:['Algarve, Portugal','albufeira',
  'Mini golf at Adventure Mini Golfe Park|Kayaking at São Rafael|Boat trip from Albufeira Marina|Surf lesson at Galé|Bowling in Albufeira|Padel in Albufeira',
@@ -1679,7 +1680,185 @@ const destinations={
  "Paphos":["Cyprus", "paphos|pafos|coral bay", "Cycle the seafront|Mosaic photo hunt|Glass-bottom boat trip|Explore the old market|Kayak at Coral Bay|Walk the coastal path to the lighthouse", "Coral Bay Beach|Lighthouse Beach|Alykes Beach|SODAP Beach|Vrisoudia Beach|Laourou Beach", "Tombs of the Kings|Paphos Castle|House of Dionysus|Paphos Lighthouse|Agia Kyriaki Church|Petra tou Romiou", "Grilled halloumi|Koupepia|Kolokotes|Sheftalia|Loukoumades|Paphos loukoumi"],
  "Malta":["Malta", "malta|st julians|saint julians|sliema|bugibba|mellieha|valletta|st julian s", "Valletta harbour cruise|Ferry to Gozo|Walk the Sliema promenade|Mdina photo hunt|Kayak in Mellieħa Bay|Marsaxlokk market trip", "Golden Bay|Għajn Tuffieħa|Mellieħa Bay|Paradise Bay|St George’s Bay|Gnejna Bay", "Upper Barrakka Gardens|Mdina Gate|St John’s Co-Cathedral|Blue Grotto viewpoint|Fort St Elmo|Ħaġar Qim", "Pastizzi|Ftira|Bigilla|Ġbejna|Imqaret|Kapunata"]
 }
-const outingTypes=['Activities','Beaches','Sights','Local food']
+const centralStops={
+ "Albufeira": [
+  "Largo do Cais Herculano|Praça dos Pescadores|Fishermen’s Beach escalator base|Peneco tunnel seaward entrance|Peneco lift upper platform|Praia do Inatel town end",
+  "Rua 5 de Outubro|Rua Cândido dos Reis|Igreja de Sant’Ana|Capela da Misericórdia|Rua da Bateria|Praça Miguel Bombarda",
+  "pt"
+ ],
+ "Zante": [
+  "Port of Zakynthos promenade|Solomos Square sea rail|Agios Nikolaos tou Molou waterfront|Zakynthos marina frontage|Strada Marina ferry view|Kryoneri seafront town end",
+  "Agios Markos Square|Alexandrou Roma|Solomos Museum façade|Faneromeni Church|Zakynthos Town Hall|Lady of the Angels Church",
+  "gr"
+ ],
+ "Ayia Napa": [
+  "Limanaki fishing harbour|Pantachou Beach harbour end|Limanaki pier entrance|Loukkos tou Mandi Beach|Katsarka promenade|Glyki Nero seafront",
+  "Ayia Napa central square|I Love Ayia Napa monument|Panagia Ayia Napa church|Farmhouse Museum exterior|Archbishop Makarios III Avenue|Ayia Napa fountain square",
+  "cy"
+ ],
+ "Malia": [
+  "Afentis Christos islet view from shore|Malia central beach main entrance|Malia Beach western sand|Malia Beach eastern sand|Kernos Beach public shore|Glozanie Beach shoreline",
+  "Agios Nektarios Church|Agios Dimitrios Square|Panagia Galatiani Church|Malia main road junction|Dimokratias street|Malia Old Town fountain area",
+  "gr"
+ ],
+ "Hersonissos": [
+  "Hersonissos harbour quay|Agia Paraskevi waterfront|Limenas central beach|Sarakino seafront|Navarchou Nearchou promenade|Hersonissos port boat trips pier entrance",
+  "Agia Paraskevi Church|Eleftheriou Venizelou street|Agiou Paraskevis street|25is Martiou street|Hersonissos port lighthouse view|Korai street",
+  "gr"
+ ],
+ "Santa Ponsa": [
+  "Santa Ponça beach pine grove|Gran Via Puig de Galatzó beach entrance|Santa Ponça beach north end|Santa Ponça beach south end|Santa Ponça boat landing entrance|Passeig de la Mar bay view",
+  "Gran Via Puig de Galatzó|Plaça de Santa Ponça|Avinguda del Rei Jaume I|Carrer de la Mar Mediterrània|Carrer de Ramon de Montcada|Passeig de la Mar shopfronts",
+  "es"
+ ],
+ "Magaluf": [
+  "Passeig Marítim de Magaluf|Sa Porrassa island view from shore|Magaluf beach north end|Magaluf beach south end|Magaluf excursion boat landing|Carrer de la Punta Balena beach end",
+  "Katmandu upside-down house exterior|Avinguda de Magaluf|Carrer de Pere Vaquer Ramis|Avinguda de s’Olivera|Carrer de la Martin Ros García|Carrer del Galeón",
+  "es"
+ ],
+ "Ibiza": [
+  "Port d’Eivissa old quay|Passeig de les Andanes|Martell harbour viewpoint|Ibiza ferry terminal frontage|Passeig de Vara de Rey port end|Figueretes promenade",
+  "Plaça del Parc|Mercat Vell|Passeig de Vara de Rey monument|Portal Nou entrance|Plaça de la Constitució|Sant Elm church",
+  "es"
+ ],
+ "Tenerife": [
+  "Los Cristianos harbour front|Los Cristianos old pier entrance|Playa de los Tarajales town end|Paseo Marítimo de Los Cristianos|Las Vistas fountain view|Los Cristianos ferry view from shore",
+  "Plaza del Carmen Los Cristianos|Nuestra Señora del Carmen church|Avenida de Suecia Los Cristianos|Calle San Telmo Los Cristianos|Los Cristianos cultural centre|Avenida de Los Playeros",
+  "es"
+ ],
+ "Hvar": [
+  "Hvar Riva|Hvar ferry landing frontage|Mandrać harbour|Križna Luka waterfront|Franciscan monastery beach|Fabrika promenade",
+  "St Stephen’s Cathedral|Hvar clock tower|Hvar town well|Benedictine Monastery exterior|Hvar Town Hall|Hvar fish market frontage",
+  "hr"
+ ],
+ "Lagos": [
+  "Praia da Batata town entrance|Avenida dos Descobrimentos palm walk|Lagos marina footbridge town side|Ribeira de Bensafrim quay|Lagos fish market waterfront|Forte da Ponta da Bandeira sea view",
+  "Praça do Infante|Igreja de Santa Maria|Porta de São Gonçalo|Praça Luís de Camões|Rua 25 de Abril|Largo do Marquês de Pombal",
+  "pt"
+ ],
+ "Faro": [
+  "Doca de Faro south quay|Faro marina pedestrian bridge|Cais das Portas do Mar|Faro ferry departure point|Faro marina train station end|Ria Formosa view at Porta Nova",
+  "Largo da Sé|Rua de Santo António|Arco do Repouso|Paço Episcopal exterior|Praça da Liberdade|Igreja da Misericórdia",
+  "pt"
+ ],
+ "Cascais": [
+  "Praia de Santa Marta|Paredão de Cascais|Palacete Seixas bay view|Cais dos Pescadores entrance|Baía de Cascais promenade|Passeio de Dom Luís I sea rail",
+  "Praça 5 de Outubro|Rua Frederico Arouca|Jardim Visconde da Luz|Parque Marechal Carmona entrance|Igreja de Nossa Senhora da Assunção|Largo Luís de Camões",
+  "pt"
+ ],
+ "Barcelona": [
+  "Port Vell|Rambla de Mar bridge entrance|Moll de la Fusta|Passeig de Joan de Borbó|Platja de Sant Miquel|Plaça del Mar",
+  "Plaça Reial|Plaça de Catalunya|La Boqueria entrance|Plaça Sant Jaume|Pont del Bisbe|Santa Maria del Mar",
+  "es"
+ ],
+ "Málaga": [
+  "Muelle Uno|Palmeral de las Sorpresas|La Farola promenade|Playa de la Malagueta sign|Plaza de la Marina port view|Muelle Dos harbour rail",
+  "Calle Larios|Plaza de la Constitución|Plaza de la Merced|Mercado de Atarazanas façade|Parque de Málaga|Plaza del Obispo",
+  "es"
+ ],
+ "Alicante": [
+  "Paseo del Postiguet|Puerto de Alicante marina|Paseo Volado|Parque de Canalejas waterfront|Plaza del Mar|Playa del Cocó",
+  "Casa Carbonell|Plaza del Ayuntamiento|Calle San Francisco mushroom street|Concatedral de San Nicolás|Plaza Gabriel Miró|Plaza de los Luceros",
+  "es"
+ ],
+ "Valencia": [
+  "Marina de València|Veles e Vents dockside|Paseo de Neptuno|Platja del Cabanyal promenade|La Marina clock building quay|Tinglado 2 waterfront",
+  "Plaza del Ayuntamiento|Mercado Central exterior|Plaza Redonda|Plaza de la Reina|Estación del Norte façade|Palacio del Marqués de Dos Aguas",
+  "es"
+ ],
+ "Nice": [
+  "Quai des États-Unis|Plage de l’Opéra|Plage du Ruhl|Promenade du Paillon sea end|Promenade des Anglais at Jardin Albert 1er|Rauba Capeu seafront sign",
+  "Fontaine du Soleil|Place Rossetti|Cathédrale Sainte-Réparate|Opéra de Nice|Cours Saleya|Jardin Albert 1er",
+  "fr"
+ ],
+ "Split": [
+  "Riva palm promenade|Matejuška harbour|West Bank promenade|Split ferry port town end|Trumbićeva obala|Bronze Gate waterfront",
+  "People’s Square|Fruit Square|Republic Square|Silver Gate|Iron Gate|Vestibule of Diocletian’s Palace",
+  "hr"
+ ],
+ "Dubrovnik": [
+  "Old Port|Porporela waterfront entrance|Ploče Gate harbour view|Pile Bay|West Harbour boat landing|Lazareti sea view",
+  "Stradun|Luža Square|Dubrovnik Cathedral|St Blaise Church|Franciscan Monastery entrance|Gundulić Square",
+  "hr"
+ ],
+ "Benidorm": [
+  "Levante beach Old Town end|Poniente beach palm promenade|Puerto de Benidorm|Paseo de Colón|Parque de Elche sea rail|Plaza del Torrejó",
+  "Calle Mayor|Plaza Triangular|Calle Alameda|Plaza de la Constitución|Parque de l’Aigüera entrance|Avenida Martínez Alejos",
+  "es"
+ ],
+ "Salou": [
+  "Passeig Jaume I seafront|Font Lluminosa beach entrance|Port Esportiu de Salou|Platja de Ponent harbour end|Platja de Llevant palm promenade|Espigó del Moll entrance",
+  "Font Cibernètica|Xalet Torremar|Plaça d’Europa|Carrer de Barcelona|Santa Maria del Mar church|Passeig de Miramar",
+  "es"
+ ],
+ "Lloret de Mar": [
+  "Passeig de Jacint Verdaguer|Lloret beach town hall entrance|Sa Caleta fishing boats|Passeig de Camprodon i Arrieta|Lloret beach west end|Cala Banys view from Lloret seafront",
+  "Plaça de la Vila|Can Font exterior|Carrer de Sant Pere|Lloret Town Hall|Plaça de l’Església|Rambla de Romà Barnés",
+  "es"
+ ],
+ "Marbella": [
+  "Paseo Marítimo central section|Puerto Deportivo de Marbella|Faro de Marbella seafront|Playa de la Bajadilla|Avenida del Mar beach entrance|Playa de Venus promenade",
+  "Plaza de la Iglesia|Calle Ancha|Plaza de la Victoria|Capilla de San Juan de Dios|Ermita de Santiago|Calle Nueva",
+  "es"
+ ],
+ "Lanzarote": [
+  "Playa Chica|Puerto del Carmen old harbour|Playa Grande promenade|Avenida de las Playas sea rail|Playa del Barranquillo|Playa de los Pocillos west end",
+  "Plaza del Varadero Puerto del Carmen|Calle Reina Sofía Puerto del Carmen|Calle Teide Puerto del Carmen|Biosfera Plaza frontage|Calle Juan Carlos I Puerto del Carmen|Nuestra Señora del Carmen church Puerto del Carmen",
+  "es"
+ ],
+ "Gran Canaria": [
+  "La Puntilla Las Palmas|Playa Chica Las Canteras|Peña la Vieja view|Paseo de Las Canteras|Playa de las Alcaravaneras|Muelle Santa Catalina frontage",
+  "Parque Santa Catalina|Museo Elder exterior|Plaza de España Las Palmas|Mercado del Puerto|Plaza de la Música Las Palmas|Auditorio Alfredo Kraus exterior",
+  "es"
+ ],
+ "Corfu": [
+  "Garitsa Bay town end|Corfu Old Port|Faliraki Corfu Town seafront|Spianada sea rail|Mandraki marina view from town|Arseniou waterfront",
+  "Saint Spyridon Church|Old Town Hall Square|Royal Palace façade|Campiello Kremasti Square|Annunziata bell tower|Evgeniou Voulgareos street",
+  "gr"
+ ],
+ "Rhodes": [
+  "Mandraki windmills view|Deer statues harbour view|Elli Beach promenade|Evangelismos waterfront|Kolona harbour|Akti Miaouli seafront",
+  "Hippocrates Square|Liberty Gate|New Market Rhodes|Evangelismos Church|Eleftherias Square town hall|Socrates Street",
+  "gr"
+ ],
+ "Paphos": [
+  "Kato Paphos harbour|Poseidonos promenade|Alykes beach town end|Paphos Castle sea rail|Municipal Baths seafront|Paphos fishing quay",
+  "Saint Paul’s Pillar street view|Kato Paphos archaeological park entrance|Panagia Theoskepasti Church|Agiou Antoniou street|Paphos harbour bus station square|Apostolou Pavlou harbour end",
+  "cy"
+ ],
+ "Malta": [
+  "Sliema Ferries waterfront|Gżira promenade|Tigné Point harbour view|Qui-Si-Sana seafront|Fond Għadir promenade|Balluta Bay",
+  "Valletta City Gate|Triton Fountain|Republic Street Valletta|St George’s Square Valletta|Grand Master’s Palace exterior|Pjazza Teatru Rjal",
+  "mt"
+ ]
+}
+const easyFood={
+ pt:'Tosta mista|Pão de Deus|Caldo verde|Rissol de camarão|Pastel de bacalhau|Bolo de arroz',
+ gr:'Spanakopita|Tzatziki with pita|Tiropita|Koulouri|Greek yoghurt with honey|Dolmadakia',
+ cy:'Cypriot pita with hummus|Olive pie|Tzatziki|Cheese pie|Koulouri|Fried courgettes',
+ es:'Tortilla española|Croquetas|Pan con tomate|Churros with chocolate|Pimientos de Padrón|Bocadillo de queso',
+ hr:'Cheese burek|Ćevapi in flatbread|Tomato and cucumber salad|Grilled squid|Palačinke|Pizza with Dalmatian ham',
+ fr:'Fougasse|Tarte au citron|Pain au chocolat|Crêpe au sucre|Croissant|Baguette sandwich',
+ mt:'Qassatat|Ħobż biż-żejt|Kannoli|Kinnie|Maltese sausage roll|Helwa tat-Tork'
+}
+const quickPlans=[
+ ['Group album cover','One-minute colour hunt','Find the oldest date on a sign','Draw the skyline from memory','Record a ten-second travel advert','Pick the best postcard angle'],
+ ['Recreate an old group photo','Spot three languages on signs','Spot a souvenir under €5','Make a silent holiday trailer','Find a reflection photo','Count colours on the waterfront'],
+ ['Pose like a football squad','Spot your initials on signs','Spot three different typefaces','Sketch a landmark in 30 seconds','Make a panorama','Try a perspective trick photo'],
+ ['Take a group timer photo','Play a round of I Spy','Vote for the best street detail','Film a one-take weather report','Pick a colour for a photo contest','Make a five-second sound postcard'],
+ ['Shoot a pretend movie poster','Spot a local street name','Design a walking tour in two minutes','Try a no-zoom detail photo','Guess the time without phones','Find the best view from one spot']
+]
+for(const [city,[water,sights,region]] of Object.entries(centralStops)){
+ const values=destinations[city]
+ const stops=[...sights.split('|').slice(0,3),...water.split('|').slice(0,3)]
+ const plans=quickPlans[Object.keys(centralStops).indexOf(city)%quickPlans.length]
+ const actions=plans.map((plan,i)=>plan+' · '+stops[i]).join('|')
+ let food=easyFood[region]
+ if(['Barcelona','Salou','Lloret de Mar'].includes(city))food=food.replace('Pan con tomate','Olives with anchovies')
+ if(city==='Málaga')food=food.replace('Churros with chocolate','Mollete with olive oil')
+ ;[actions,water,sights,food].forEach((extra,i)=>values[i+2]+='|'+extra)
+}
+const outingTypes=['Activities','Beaches & waterfront','Sights','Local food']
 function destinationFor(value){
  const normalized=' '+(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]+/g,' ')+' '
  return Object.keys(destinations).find(city=>destinations[city][1].split('|').some(alias=>normalized.includes(' '+alias+' ')))
@@ -1694,7 +1873,7 @@ function switchWheels(travel){
  if(!travel)updateDemo()
 }
 function drawOuting(angle){
- const labels=outingOptions(outingKind).map(name=>name.replace(/^(Praia (d[aeo]s? )?|Platja (de |de la |de ses )?|Playa (de la |de las |de los |del |de )?)/i,'').replace(/ Beach$/i,'').split(/ (?:in|at|from) /)[0])
+ const labels=outingOptions(outingKind).map(name=>name.split(' · ')[0].replace(/^(Praia (d[aeo]s? )?|Platja (de |de la |de ses )?|Playa (de la |de las |de los |del |de )?)/i,'').replace(/ Beach$/i,'').split(/ (?:in|at|from) /)[0])
  paintWheel($('outingWheel').getContext('2d'),labels,0,angle)
 }
 function selectOuting(kind){
@@ -1737,7 +1916,7 @@ function showOuting(data){
  $('outingResult').textContent=answer
  $('outingBy').textContent='Latest group pick · '+outingTypes[pick.kind]+' · '+pick.by
  const location=city+', '+destinations[city][0]
- $('outingMap').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(answer+', '+location)
+ $('outingMap').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(answer.split(' · ').at(-1)+', '+location)
  $('outingMap').textContent=pick.kind===3?'Find in the area on Maps':'Search Google Maps'
  $('lastOuting').hidden=false
  }
@@ -1748,7 +1927,7 @@ function showOuting(data){
  setTimeout(()=>{if(outingId===pick.id)$('outingSpin').disabled=false},3000-age)
  }
  if(age>=duration||$('travelWheels').hidden||$('travelWheels').closest('[data-view]').hidden){
- if(changed||!duration){selectOuting(pick.kind);drawOuting(-pick.index*Math.PI/3)}
+ if(changed||!duration){selectOuting(pick.kind);drawOuting(-pick.index*2*Math.PI/outingOptions(pick.kind).length)}
  reveal();return
  }
  selectOuting(pick.kind)
@@ -1756,7 +1935,7 @@ function showOuting(data){
  const frame=now=>{
  if(outingId!==pick.id)return
  const t=Math.min(1,Math.max(0,(now-start)/duration))
- if(outingKind===pick.kind)drawOuting((8*Math.PI-pick.index*Math.PI/3)*(1-(1-t)**4))
+ if(outingKind===pick.kind)drawOuting((8*Math.PI-pick.index*2*Math.PI/outingOptions(pick.kind).length)*(1-(1-t)**4))
  if(t<1)outingFrame=requestAnimationFrame(frame)
  else reveal()
  }
@@ -1799,7 +1978,7 @@ function settings(container,prefix){
  }
  const update=()=>{
  const city=destinationFor($(prefix+'Place').value)
- $(prefix+'PlaceHint').textContent=city?'✓ '+city+' unlocks activities, beaches, sights and local food wheels.':$(prefix+'Place').value.trim()?'Game wheels only for this location.':'Choose a supported destination to add four local wheels.'
+ $(prefix+'PlaceHint').textContent=city?'✓ '+city+' unlocks activities, beaches & waterfront, sights and local food wheels.':$(prefix+'Place').value.trim()?'Game wheels only for this location.':'Choose a supported destination to add four local wheels.'
  const v=$(prefix+'Scene').value;container.querySelector('.preview').innerHTML='<svg viewBox="0 0 1200 200">'+scenes[v][1].replaceAll('palm',prefix+'Palm').replaceAll('dusk',prefix+'Dusk')+'</svg>';if(prefix==='new')banner(values(prefix))}
  container.oninput=update;update()
 }

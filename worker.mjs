@@ -73,6 +73,7 @@ const guides={
  <h2>Want the whole group to see the pick?</h2><p>Set your destination when you create a group. Open Wheels and choose your destination tab. Spins there are shared with your friends and don’t affect game scores.</p>`
  }
 }
+const soundScript=HTML.slice(HTML.indexOf('const fx=(()=>'),HTML.indexOf('function theme('))
 const pickerScript=HTML.slice(HTML.indexOf('const mallorcaFood='),HTML.indexOf('function destinationFor('))+`
 const get=id=>document.getElementById(id)
 const city=get('city'),kind=get('kind'),result=get('result')
@@ -80,6 +81,7 @@ Object.keys(destinations).forEach(name=>city.add(new Option(name,name)))
 outingTypes.forEach((name,i)=>kind.add(new Option(name,i)))
 city.onchange=kind.onchange=()=>result.textContent=''
 get('pick').onclick=()=>{
+ fx.play('land')
  const items=destinations[city.value][2+Number(kind.value)].split('|')
  result.textContent=items[Math.floor(Math.random()*items.length)]
  get('pick').textContent='Pick again'
@@ -164,7 +166,17 @@ for(const [city,values] of Object.entries(PLACES.destinations)){
  spin.disabled=kind.disabled=true;spin.textContent='Spinning…';out.textContent='';map.hidden=true
  disc.style.transition='transform '+ms+'ms cubic-bezier(.15,.65,.15,1)'
  disc.style.transform='rotate('+rotation+'deg)'
+ if(ms){
+ const tick=fx.wheel(),begin=performance.now()
+ requestAnimationFrame(function step(now){
+ const t=Math.max(0,(now-begin)/ms)
+ if(t>=1||!spin.disabled)return
+ tick(1-(1-t)**3)
+ requestAnimationFrame(step)
+ })
+ }
  setTimeout(()=>{
+ fx.play('land')
  const pick=options[index]
  out.textContent=pick
  map.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(pick.split(' · ').pop()+', '+city)
@@ -190,10 +202,10 @@ function guidePage(path){
 .dial:before{top:-3%;border:5cqi solid transparent;border-top:10cqi solid #102741}
 .dial:after{top:40%;width:20%;height:20%;box-sizing:border-box;border-radius:50%;border:1.5cqi solid #102741;background:#fff url(/favicon.svg) center/85% no-repeat}
 `:''}</style></head>
- <body><nav><a href="/"><img src="/favicon.svg" width="36" height="36" alt="">Stitch Up</a><a href="/">Join game</a></nav>
+ <body><nav><a href="/"><img src="/favicon.svg" width="36" height="36" alt="">Stitch Up</a>${g.purpose==='trip'?'<button id="soundBtn" type="button" aria-label="Sound effects" style="background:transparent;padding:6px;margin-left:auto">🔊</button>':''}<a href="/">Join game</a></nav>
  <main><header><h1>${g.heading}</h1><p>${g.intro}</p></header>${g.body}${g.city?'':'<a id="setupLink" class="start" href="/#setup-'+g.purpose+'">Set up your group</a>'}</main>
  <footer><b>More from Stitch Up</b>${Object.entries(guides).filter(([key])=>key!==path&&!guides[key].city).map(([key,v])=>'<a href="'+key+'">'+v.label+'</a>').join('')}<a href="/#privacy">Privacy policy</a></footer>
- ${g.purpose==='trip'?'<script>'+(g.script||pickerScript)+'</script>':''}</body></html>`
+ ${g.purpose==='trip'?'<script>'+soundScript+(g.script||pickerScript)+'</script>':''}</body></html>`
 }
 export default {async fetch(req,{DB,BUCKET}){
  const path=new URL(req.url).pathname

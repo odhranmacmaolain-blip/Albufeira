@@ -1100,3 +1100,30 @@ console.log('Filters on shared, imported and edited entries passed')
  }
  console.log('Timed votes, competition scores and team proof passed')
 }
+{
+ const html=fs.readFileSync('index.html','utf8')
+ const init=new Function('document','localStorage','globalThis',html.slice(html.indexOf('const fx=(()=>'),html.indexOf('function theme('))+';return fx')
+ let count=0,playing=false,setting
+ const button={},events={},doc={getElementById:()=>button,addEventListener:(k,f)=>events[k]=f,querySelectorAll:()=>playing?[{paused:false,ended:false}]:[]}
+ const parameter={setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}}
+ class AudioContext{
+ state='running'
+ createGain(){return {gain:parameter,connect(){}}}
+ createOscillator(){return {frequency:parameter,connect(){},start(){count++},stop(){}}}
+ async close(){}
+ }
+ const load=()=>init(doc,{getItem:()=>setting,setItem:(k,v)=>setting=v},{AudioContext})
+ let sound=load()
+ events.click()
+ const tick=sound.wheel()
+ tick(.2);tick(1);tick(1)
+ assert.equal(count,2)
+ playing=true;sound.play('clock');playing=false
+ assert.equal(count,2)
+ button.onclick()
+ sound=load();events.click();sound.play('land')
+ assert.equal(count,2)
+ button.onclick();sound.play('win')
+ assert.equal(count,4)
+ console.log('Sound timing, muted reload and video suppression passed')
+}

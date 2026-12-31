@@ -522,13 +522,16 @@ body:has(#finale.viewer[open]){overflow:hidden}
 .viewer .pager{display:flex;align-items:center;justify-content:space-between}
 .viewer .pager button,.viewer .closeContest{font-size:14px;padding:8px 12px}
 @media(max-height:500px){.viewer .proofHead h2{display:none}.viewer .dock{padding:2px}.viewer .dock>*{margin:2px auto}.viewer .reactionBar{position:fixed;right:4px;top:10%;flex-direction:column}.viewer .featureActions button{min-height:38px}}
+#soundBtn{margin-left:auto;background:transparent;border:0;box-shadow:none;padding:6px;min-height:38px;font-size:17px}
+#themeBtn{margin-left:0}
+@media(max-width:390px){nav{gap:2px}#navBtn{padding:7px;font-size:12px}#themeBtn{padding:6px}.brand img{width:26px;height:26px}}
 </style>
 </head>
 <body>
 <aside id=lobbyAlert hidden aria-label="Lobby notification">
 <div><span role=status id=lobbyMessage></span><button id=joinAlert>Join lobby</button><button id=dismissAlert aria-label="Dismiss lobby notification">×</button></div>
 </aside>
-<nav><a class=brand href="#"><img width="35" height="35" alt="" src="/favicon.svg"><span class=wordmark>Stitch <b>Up</b></span></a><button id=themeBtn aria-label="Toggle dark mode">☾</button><button id=navBtn onclick="location.hash=community.hidden?'community':''">Community</button></nav>
+<nav><a class=brand href="#"><img width="35" height="35" alt="" src="/favicon.svg"><span class=wordmark>Stitch <b>Up</b></span></a><button id="soundBtn" aria-label="Sound effects" type="button">🔊</button><button id=themeBtn aria-label="Toggle dark mode">☾</button><button id=navBtn onclick="location.hash=community.hidden?'community':''">Community</button></nav>
 <aside id=installCard hidden aria-label="Install Stitch Up">
 <img src="/favicon.svg" width=42 height=42 alt="">
 <div><strong>One tap back to the game</strong><span>Keep Stitch Up on your home screen.</span></div>
@@ -765,6 +768,64 @@ body:has(#finale.viewer[open]){overflow:hidden}
 </form></dialog>
 <dialog id=win><button class=close aria-label=Close onclick="win.close()">×</button><small id=drawLabel>YOUR DRAW</small><p id=result></p><div class="reactionBar spinReactions" hidden></div><button id=winSecrets hidden onclick="openToday()">Secret missions</button><button id=winProof hidden onclick="openProof(rows.find(r=>r.id===game.round.item)?.mission,false,game.round.proofKey)">Submit round proof</button><form id=groupResults hidden><h3>How did everyone do?</h3><div id=playerMarks></div><button class=accent>Save results</button></form><div id=answerBtns><p>Was the challenge completed?</p><button class=accent id=yesBtn onclick="answer(true)">Yes</button> <button id=noBtn onclick="answer(false)">Failed</button></div><button id=doneBtn onclick="win.close()">Done</button></dialog>
 <script>
+const fx=(()=>{
+ let ctx,enabled=true
+ const button=document.getElementById('soundBtn')
+ try{enabled=localStorage.getItem('stitch-sound')!=='off'}catch{}
+ function display(){
+ button.textContent=enabled?'🔊':'🔇'
+ button.title=enabled?'Mute sound effects':'Enable sound effects'
+ button.setAttribute?.('aria-pressed',String(enabled))
+ }
+ function unlock(){
+ if(!enabled)return
+ try{
+ const Audio=globalThis.AudioContext||globalThis.webkitAudioContext
+ if(!Audio)return
+ ctx??=new Audio()
+ if(ctx.state!=='running')ctx.resume().catch(()=>{})
+ }catch{}
+ }
+ const sounds={
+ tick:[1250,520,.034,.042],land:[380,940,.19,.075],coin:[2600,1700,.12,.038],
+ open:[480,750,.105,.05],clock:[850,680,.06,.04],saved:[580,1050,.085,.045],
+ medal:[280,610,.24,.065],win:[270,1250,.46,.085],start:[220,540,.18,.07]
+ }
+ function play(key){
+ if(!enabled||!ctx||ctx.state!=='running'||document.hidden)return
+ try{
+ if([...document.querySelectorAll('video')].some(v=>!v.paused&&!v.ended))return
+ const [from,to,length,volume]=sounds[key],t=ctx.currentTime
+ const osc=ctx.createOscillator(),gain=ctx.createGain()
+ osc.type=key==='tick'||key==='coin'?'triangle':'sine'
+ osc.frequency.setValueAtTime(from,t)
+ osc.frequency.exponentialRampToValueAtTime(to,t+length)
+ gain.gain.setValueAtTime(0,t)
+ gain.gain.linearRampToValueAtTime(volume,t+.004)
+ gain.gain.exponentialRampToValueAtTime(.0001,t+length)
+ osc.connect(gain);gain.connect(ctx.destination)
+ osc.start(t);osc.stop(t+length)
+ }catch{}
+ }
+ function wheel(){
+ let prior=-1,last=-100,done=false
+ return progress=>{
+ if(done||progress<=0)return
+ if(progress>=1){done=true;play('land');return}
+ const sector=Math.floor(progress*42),now=performance.now()
+ if(sector!==prior&&now-last>54){last=now;prior=sector;play('tick')}
+ }
+ }
+ button.onclick=()=>{
+ enabled=!enabled;display()
+ try{localStorage.setItem('stitch-sound',enabled?'on':'off')}catch{}
+ if(enabled){unlock();play('saved')}
+ else if(ctx){ctx.close().catch(()=>{});ctx=null}
+ }
+ display()
+ for(const event of ['pointerdown','keydown','click'])document.addEventListener?.(event,unlock,true)
+ return {play,wheel}
+})()
 function theme(dark){
  document.body.classList.toggle('dark',dark);themeBtn.textContent=dark?'☀':'☾';themeBtn.title=dark?'Light mode':'Dark mode';themeBtn.setAttribute('aria-pressed',String(dark))
 }
@@ -1499,8 +1560,11 @@ function displaySpin(data){
  tieBreak.scrollIntoView({block:'center'})
  const until=performance.now()+remaining
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ let coinStep=-1
  function toss(t){
  const p=Math.max(0,Math.min(1,1-(until-t)/(event.end-event.start)))
+ const face=Math.floor(6*(1-(1-p)**2))
+ if(p>0&&face!==coinStep){coinStep=face;fx.play(p===1?"land":"coin")}
  if(!reduced)tieCoin.style.transform='translateY('+(-23*Math.sin(Math.PI*p))+'px) rotateX('+((1800+180*flip.side)*(1-(1-p)**2))+'deg)'
  if(p<1){requestAnimationFrame(toss);return}
  busy=false;room.inert=false;render(data)
@@ -1520,10 +1584,12 @@ function displaySpin(data){
  spinStatus.textContent=event.by+' is spinning…'
  if(!document.querySelector('dialog[open]'))area.scrollIntoView({block:'center'})
  const until=performance.now()+remaining
+ const tickSpin=fx.wheel()
  const stop=event.indices.map((i,k)=>i==null?null:Math.PI*2*(6+k-i/event.sizes[k]))
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  function frame(t){
  const p=Math.min(1,Math.max(0,1-(until-t)/(event.end-event.start)))
+ tickSpin(1-(1-p)**3)
  if(p>0)spinStatus.textContent=event.by+' is spinning…'
  else spinStatus.textContent='Get ready · '+event.by+' is up'
  stop.forEach((angle,k)=>{
@@ -1931,10 +1997,12 @@ function showOuting(data){
  reveal();return
  }
  selectOuting(pick.kind)
+ const travelTick=fx.wheel()
  const start=performance.now()-age
  const frame=now=>{
  if(outingId!==pick.id)return
  const t=Math.min(1,Math.max(0,(now-start)/duration))
+ if(outingKind===pick.kind)travelTick(1-(1-t)**4)
  if(outingKind===pick.kind)drawOuting((8*Math.PI-pick.index*2*Math.PI/outingOptions(pick.kind).length)*(1-(1-t)**4))
  if(t<1)outingFrame=requestAnimationFrame(frame)
  else reveal()
@@ -2072,9 +2140,11 @@ function rotateDemo(index,spin=false){
  const start=demoAngle,target=-fullTurn*demoIndex/n
  const delta=spin?fullTurn*4+(target-start)%fullTurn:Math.atan2(Math.sin(target-start),Math.cos(target-start))
  const since=performance.now(),duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:spin?1750:200
+ const demoTick=fx.wheel()
  if(spin)demoResult.textContent='Spinning…'
  function frame(t){
  const p=duration?Math.min(1,Math.max(0,(t-since)/duration)):1
+ if(spin)demoTick(1-(1-p)**3)
  demoAngle=p===1?target:start+delta*(1-(1-p)**3)
  paintDemo()
  if(p<1)demoFrame=requestAnimationFrame(frame)
@@ -2261,6 +2331,10 @@ function roundPanel(data){
  if(choose&&data.isHost)dock.append(actionButton('Close voting',async()=>{if(confirm('Count the votes received so far?'))await castFinal('closeVoting',{})},'closeContest'))
  }
  const status=panel.querySelector('.voteStatus')
+ const eligible=data.lobby.joined&&(contest||data.user!==item.owner)
+ const cue=!eligible||!voting?'':(contest?mine:item.mine)?'saved':!contest&&remaining<=3?(remaining?'clock'+remaining:''):'open'
+ const signature=j.opens+'-'+(contest?'contest':item.id)+'-'+cue
+ if(cue&&panel.lastCue!==signature){panel.lastCue=signature;fx.play(cue.startsWith('clock')?'clock':cue)}
  status.textContent=choose?(mine?'Vote saved':'Pick the best')+' · '+count+'/'+data.lobby.players.length+' voted':(voting?(item.mine?'Vote saved':data.user===item.owner?'Group voting':'Vote now'):contest?'Watch entry':'Voting starts in')+' · '+remaining+'s'
  status.classList.toggle('urgent',!contest&&voting&&!item.mine&&remaining<=3)
  status.style.setProperty('--left',choose?'0%':Math.min(100,Math.max(0,100*((voting?item.voteAt+10000:item.voteAt)-now)/(voting?10000:item.voteAt-item.start)))+'%')
@@ -2384,6 +2458,8 @@ function finaleSequence(data){
  for(let rank=places.length-1;rank>=0;rank--){
  const {value,position}=places[rank]
  const row=makeNode('div',null,'scoreRise medal rank'+position)
+ const delay=(places.length-1-rank)*1450-(age-pre)
+ if(delay>-700)setTimeout(()=>{if(row.isConnected&&panel.open)fx.play(position===1?'win':'medal')},Math.max(0,delay))
  row.style.animationDelay=Math.max(0,(places.length-1-rank)*1450-(age-pre))+'ms'
  row.append(makeNode('small',['1ST','2ND','3RD'][position]),makeNode('strong',final.filter(r=>r.points===value).map(r=>r.name).join(' & ')),makeNode('b',value+(value===1?' pt':' pts')))
  panel.append(row)
@@ -2857,6 +2933,7 @@ $('proofForm').onsubmit=async event=>{
  try{
  const res=await fetch('/api/club',{method:'POST',body:form})
  if(!res.ok)throw Error((await res.json().catch(()=>({}))).error||'Upload failed.')
+ fx.play('saved')
  if($('proofTask').readOnly){$('proofBox').close();if($('proofTask').dataset.round)await sync();else await getToday();return}
  $('proofForm').reset();$('proofUpload').open=false;status.textContent='Shared with your group.'
  await listProofs()
